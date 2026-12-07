@@ -27,12 +27,13 @@ const categoryGroups = {
 };
 const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${categories[key][1]}"/></svg>`;
 const esc = value => String(value).replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
-let token, saved, group, id, filter = 'all', joining, editingId, dashboardMap, focusedEventId, dashboardData, dashboardChart = 'activities';
+let token, saved = {}, legacySaved = {}, group, id, filter = 'all', joining, editingId, dashboardMap, focusedEventId, dashboardData, dashboardChart = 'activities';
 
 try {
   token = localStorage.getItem('quedario.identity') || crypto.randomUUID();
   localStorage.setItem('quedario.identity', token);
-  saved = JSON.parse(localStorage.getItem('quedario.groups') || '{}');
+  // Grupos guardados antes del registro obligatorio: se traspasan a la cuenta la primera vez que se entra.
+  legacySaved = JSON.parse(localStorage.getItem('quedario.groups') || '{}');
 } catch {
   $('#notice').textContent = 'Activa el almacenamiento de este navegador para usar Quedario.';
   throw new Error('Storage unavailable');
@@ -47,7 +48,15 @@ function notice(message) {
 }
 window.addEventListener('error', event => notice(event.error?.message || event.message || 'No se pudo completar la acción. Recarga la página e inténtalo de nuevo.'));
 window.addEventListener('unhandledrejection', event => notice(event.reason?.message || 'No se pudo completar la acción. Comprueba tu conexión y vuelve a intentarlo.'));
-function remember() { saved[id] = group.name; localStorage.setItem('quedario.groups', JSON.stringify(saved)); }
+// La lista «Tus grupos» la guarda el servidor en la cuenta; aquí solo se actualiza la copia en pantalla.
+function remember() { saved[id] = group.name; }
+function forgetGroup(groupId) { delete saved[groupId]; delete legacySaved[groupId]; localStorage.setItem('quedario.groups', JSON.stringify(legacySaved)); }
+async function loadMyGroups() {
+  const response = await fetch('/api/me/groups');
+  if (response.status === 401) { account = null; return showLogin(); }
+  const data = await response.json();
+  saved = Object.fromEntries((data.groups || []).map(item => [item.id, item.name]));
+}
 
 async function api(path = '', method = 'GET', body) {
   const controller = new AbortController();
@@ -62,8 +71,9 @@ async function api(path = '', method = 'GET', body) {
   try { data = await response.json(); } catch { throw new Error('El servidor no ha podido responder. Vuelve a intentarlo en unos instantes.'); }
   if (!response.ok) {
     if (data.alternatives) $('#slug-alternatives').innerHTML = data.alternatives.map(slug => `<button type="button" class="secondary" data-slug="${esc(slug)}">${esc(slug)}</button>`).join('');
-    if (data.deleted) { delete saved[id]; localStorage.setItem('quedario.groups', JSON.stringify(saved)); $('#group').hidden = true; $('#members-section').hidden = true; $('#locked').hidden = true; }
-    if (data.locked) { group = null; $('#group').hidden = true; $('#members-section').hidden = true; $('#locked').hidden = false; delete saved[id]; localStorage.setItem('quedario.groups', JSON.stringify(saved)); }
+    if (data.login) { account = null; showLogin(); }
+    if (data.deleted) { forgetGroup(id); $('#group').hidden = true; $('#members-section').hidden = true; $('#locked').hidden = true; }
+    if (data.locked) { group = null; $('#group').hidden = true; $('#members-section').hidden = true; $('#locked').hidden = false; forgetGroup(id); const unlock = $('#unlock-form'); if (account && !unlock.elements.name.value) unlock.elements.name.value = account.name; }
     throw new Error(data.error || 'No se pudo completar.');
   }
   return data;
@@ -182,6 +192,7 @@ function agendaCapacity(event) {
 async function loadMyAgenda() {
   const panel = $('#my-agenda'), content = $('#my-agenda-items');
   panel.hidden = false; content.textContent = 'Preparando tu agenda…';
+  await loadMyGroups();
   const entries = await Promise.all(Object.entries(saved).map(async ([groupId, name]) => {
     try {
       const response = await fetch(`/api/groups/${groupId}`, {headers:{'X-Participant':token}});
@@ -197,7 +208,7 @@ async function loadMyAgenda() {
     if (!days.has(key)) days.set(key, []);
     days.get(key).push(event);
   }
-  content.innerHTML = events.length ? [...days.values()].map(day => `<section class="agenda-day personal-agenda-day"><div class="day-heading"><h3>${esc(dayLabel(new Date(day[0].date)))}</h3><span>${day.length === 1 ? '1 actividad' : `${day.length} actividades`}</span></div><div class="grid">${day.map(event => `<a class="card saved-link agenda-link agenda-accent-${categoryAccent(event)}" href="#g=${esc(event.groupId)}&e=${esc(event.id)}"><span class="badge">${icon(eventCategory(event))}${esc(eventLabel(event))}</span><h3>${esc(event.title)}</h3><p>${esc(timeLabel(new Date(event.date)))} · ${esc(event.place)}</p><p class="muted">${esc(agendaCapacity(event))}</p><p class="muted">Grupo: ${esc(event.groupName)}</p></a>`).join('')}</div></section>`).join('') : '<p class="muted">No tienes actividades futuras en los grupos guardados en este navegador.</p>';
+  content.innerHTML = events.length ? [...days.values()].map(day => `<section class="agenda-day personal-agenda-day"><div class="day-heading"><h3>${esc(dayLabel(new Date(day[0].date)))}</h3><span>${day.length === 1 ? '1 actividad' : `${day.length} actividades`}</span></div><div class="grid">${day.map(event => `<a class="card saved-link agenda-link agenda-accent-${categoryAccent(event)}" href="#g=${esc(event.groupId)}&e=${esc(event.id)}"><span class="badge">${icon(eventCategory(event))}${esc(eventLabel(event))}</span><h3>${esc(event.title)}</h3><p>${esc(timeLabel(new Date(event.date)))} · ${esc(event.place)}</p><p class="muted">${esc(agendaCapacity(event))}</p><p class="muted">Grupo: ${esc(event.groupName)}</p></a>`).join('')}</div></section>`).join('') : '<p class="muted">No tienes actividades futuras en tus grupos.</p>';
 }
 async function route() {
   if (location.pathname === '/tablero') {
@@ -205,6 +216,8 @@ async function route() {
     return;
   }
   $('#dashboard').hidden = true;
+  if (!account) return showLogin();
+  $('#login').hidden = true;
   if (location.hash === '#agenda') {
     id = undefined; $('#home').hidden = false; $('#group').hidden = true; $('#locked').hidden = true; $('#members-section').hidden = true;
     await loadMyAgenda(); return;
@@ -222,7 +235,12 @@ async function route() {
     $('#events').textContent = 'Cargando grupo…'; await action(load);
     if (focusedEventId) requestAnimationFrame(() => document.getElementById(`event-${focusedEventId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
-  else $('#saved').innerHTML = Object.entries(saved).map(([key, name]) => `<a class="card saved-link" href="#g=${esc(key)}"><h3>${esc(name)}</h3><span class="muted">Entrar al grupo →</span></a>`).join('') || '<p class="muted">Aquí encontrarás los grupos que crees o visites desde este navegador.</p>';
+  else {
+    $('#saved').innerHTML = '<p class="muted">Cargando tus grupos…</p>';
+    await loadMyGroups();
+    if (!account) return;
+    $('#saved').innerHTML = Object.entries(saved).map(([key, name]) => `<a class="card saved-link" href="#g=${esc(key)}"><h3>${esc(name)}</h3><span class="muted">Entrar al grupo →</span></a>`).join('') || '<p class="muted">Aquí verás los grupos que crees o a los que entres con tu cuenta, en cualquier dispositivo.</p>';
+  }
 }
 
 $('#group-form').onsubmit = event => { event.preventDefault(); if (!validatePasswords(event.target)) return; action(async () => { id = crypto.randomUUID(); group = await api('', 'POST', Object.fromEntries(new FormData(event.target))); remember(); history.replaceState(null, '', '/'); location.hash = `g=${id}`; event.target.reset(); }); };
@@ -475,7 +493,7 @@ async function loadDashboard(key) {
   $('#dashboard-data').innerHTML = [['groups', data.activeGroups], ['users', data.uniqueMembers], ['dailyUsers', data.averageDailyUsers], ['activities', data.currentActivities], ['signups', data.currentSignups], ['locations', data.locations.length]].map(([key, value]) => dashboardCard(key, value)).join('');
   renderDashboardExplanation();
   renderDashboardInsights(data);
-  $('#dashboard-groups').innerHTML = `<div class="toolbar"><div><h2>Grupos creados</h2><p class="muted">Actualiza los datos de todos los grupos guardados en este navegador y de los grupos registrados.</p></div><button type="button" class="secondary" id="refresh-dashboard">Actualizar datos reales</button></div>${data.groups?.length ? `<div class="agenda-list">${data.groups.map(dashboardGroup).join('')}</div>` : '<p class="muted">Pulsa “Actualizar datos reales” para incorporar los grupos existentes.</p>'}`;
+  $('#dashboard-groups').innerHTML = `<div class="toolbar"><div><h2>Grupos creados</h2><p class="muted">Actualiza los datos de todos los grupos registrados.</p></div><button type="button" class="secondary" id="refresh-dashboard">Actualizar datos reales</button></div>${data.groups?.length ? `<div class="agenda-list">${data.groups.map(dashboardGroup).join('')}</div>` : '<p class="muted">Pulsa “Actualizar datos reales” para incorporar los grupos existentes.</p>'}`;
   $('#dashboard-locations').innerHTML = `<div class="toolbar"><h2>Fichas de locales</h2><button type="button" class="secondary" id="enrich-places">Completar fichas pendientes</button></div><p class="muted">Consulta hasta 20 locales sin ficha en cada actualización. Las personas apuntadas reflejan inscripciones; podrás confirmar asistencia real cuando incorporemos ese paso.</p>${data.locations.length ? `<div class="agenda-list">${data.locations.map(location => `<article class="card location-card"><div><h3>${esc(location.google?.name || location.place)}</h3><p>${esc(location.city)}</p></div>${locationCounts(location)}${googlePlaceDetails(location)}<a class="map-link" href="${esc(location.google?.mapsUrl || mapsUrl(`${location.place}, ${location.city}`, location.location))}" target="_blank" rel="noopener noreferrer">Abrir ficha en Google Maps ↗</a></article>`).join('')}</div>` : '<p class="muted">Aún no hay locales registrados.</p>'}`;
   renderDashboardMap(data.locations);
 }
@@ -537,7 +555,7 @@ $('#members').onclick = event => {
 };
 $('#group-status').onclick = () => { const closed = !group.closed; if (!confirm(closed ? '¿Cerrar el grupo? Se conservará para consulta y se bloquearán nuevas entradas e inscripciones.' : '¿Reabrir el grupo para admitir entradas e inscripciones?')) return; action(async () => { group = await api('/status', 'PATCH', {closed}); render(); $('#settings-dialog').close(); notice(closed ? 'Grupo cerrado.' : 'Grupo reabierto.'); }); };
 $('#slug-alternatives').onclick = event => { const button = event.target.closest('[data-slug]'); if (button) { $('#group-form').elements.slug.value = button.dataset.slug; notice('Enlace seleccionado. Pulsa Crear grupo para continuar.'); } };
-$('#delete-group').onclick = () => { const name = prompt('Borrado definitivo: se eliminarán las quedadas, miembros y ajustes. Escribe el nombre exacto del grupo para confirmar: ' + group.name); if (name === null) return; if (name !== group.name) { notice('El nombre no coincide. No se ha borrado nada.'); return; } action(async () => { await api('', 'DELETE', {confirmName:name}); delete saved[id]; localStorage.setItem('quedario.groups', JSON.stringify(saved)); $('#settings-dialog').close(); group = null; history.replaceState(null, '', '/'); await route(); notice('Grupo borrado por completo.'); }); };
+$('#delete-group').onclick = () => { const name = prompt('Borrado definitivo: se eliminarán las quedadas, miembros y ajustes. Escribe el nombre exacto del grupo para confirmar: ' + group.name); if (name === null) return; if (name !== group.name) { notice('El nombre no coincide. No se ha borrado nada.'); return; } action(async () => { await api('', 'DELETE', {confirmName:name}); forgetGroup(id); $('#settings-dialog').close(); group = null; history.replaceState(null, '', '/'); await route(); notice('Grupo borrado por completo.'); }); };
 function validatePasswords(form) { const password = form.elements.password, confirmation = form.elements.passwordConfirm; confirmation.setCustomValidity(password.value === confirmation.value ? '' : 'Las contraseñas no coinciden.'); return form.reportValidity(); }
 for (const form of [$('#group-form'), $('#settings-form')]) for (const input of [form.elements.password, form.elements.passwordConfirm]) input.addEventListener('input', () => { form.elements.passwordConfirm.setCustomValidity(''); form.elements.passwordConfirm.required = !!form.elements.password.value; });
 const eye = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -556,11 +574,12 @@ function accountInitials(name) {
 }
 function renderAccount() {
   const button = $('#account');
-  if (!account) { button.textContent = '◯'; button.setAttribute('aria-label', 'Entrar con Google'); $('#account-content').innerHTML = '<p class="muted">Inicia sesión con Google para mantener tu identidad entre dispositivos.</p><div id="google-button"></div>'; return; }
+  button.hidden = !account; $('#google-home').hidden = !!account;
+  if (!account) { button.textContent = '◯'; $('#account-content').innerHTML = ''; return; }
   button.innerHTML = account.picture ? `<img src="${esc(account.picture)}" alt="">` : esc(accountInitials(account.name));
   button.setAttribute('aria-label', `Cuenta de ${account.name}`);
   $('#account-content').innerHTML = `<p><strong>${esc(account.name)}</strong><br><span class="muted">${esc(account.email)}</span></p><label>Foto de perfil<input id="profile-photo" type="file" accept="image/*"></label><p class="muted">Se reduce automáticamente a WebP antes de guardarla.</p><button id="logout" class="secondary">Cerrar sesión</button>`;
-  $('#logout').onclick = () => action(async () => { await fetch('/api/auth/logout', { method: 'POST', headers: {'Content-Type':'application/json'} }); account = null; renderAccount(); $('#account-dialog').close(); });
+  $('#logout').onclick = () => action(async () => { await fetch('/api/auth/logout', { method: 'POST', headers: {'Content-Type':'application/json'} }); account = null; saved = {}; renderAccount(); $('#account-dialog').close(); history.replaceState(null, '', '/'); showLogin(); });
   $('#profile-photo').onchange = event => action(async () => { const file = event.target.files[0]; if (!file) return; const picture = await compressProfilePhoto(file); const response = await fetch('/api/auth/profile', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ picture }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'No se pudo guardar la foto.'); account = data.account; renderAccount(); });
 }
 async function compressProfilePhoto(file) {
@@ -572,19 +591,56 @@ async function compressProfilePhoto(file) {
 async function googleCredential(response) {
   const result = await fetch('/api/auth/google', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ credential: response.credential }) });
   const data = await result.json(); if (!result.ok) throw new Error(data.error || 'No se pudo iniciar sesión.');
-  account = data.account; renderAccount(); $('#account-dialog').close(); notice('Sesión iniciada. Esta cuenta se reconocerá en tus otros dispositivos.');
+  await signedIn(data.account);
 }
-async function setupGoogle() {
-  const config = await (await fetch('/api/auth/config')).json();
-  const me = await (await fetch('/api/auth/me')).json(); account = me.account; renderAccount();
-  if (!config.googleClientId) { $('#account-content').innerHTML = '<p class="muted">El acceso con Google aún no está configurado en producción.</p>'; return; }
+// Registro obligatorio: sin sesión solo se ve la pantalla de entrada. La dirección pedida se guarda para volver a ella.
+function showLogin() {
+  for (const section of ['#home', '#group', '#locked', '#members-section', '#dashboard', '#my-agenda']) $(section).hidden = true;
+  $('#new-event-mobile').hidden = true;
+  $('#login').hidden = false;
+  const target = location.pathname + location.hash;
+  if (target !== '/') sessionStorage.setItem('quedario.afterLogin', target);
+  renderLoginButton();
+}
+let googleReady = false;
+function renderLoginButton() {
+  if (!googleReady) return;
+  $('#login-google').innerHTML = '';
+  google.accounts.id.renderButton($('#login-google'), { theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', locale: 'es' });
+}
+// Traspasa a la cuenta los grupos que este navegador usaba antes del registro obligatorio (permisos, planes e inscripciones incluidos).
+async function migrateLegacyGroups() {
+  const ids = Object.keys(legacySaved).filter(groupId => /^[a-f0-9-]{36}$/.test(groupId));
+  if (!ids.length) return;
+  await Promise.all(ids.map(groupId => fetch(`/api/groups/${groupId}`, { headers: {'X-Participant':token} }).catch(() => {})));
+  legacySaved = {}; localStorage.removeItem('quedario.groups');
+}
+async function signedIn(newAccount) {
+  account = newAccount; renderAccount();
+  $('#login-status').textContent = 'Preparando tus grupos…';
+  await migrateLegacyGroups();
+  $('#login-status').textContent = '';
+  const target = sessionStorage.getItem('quedario.afterLogin'); sessionStorage.removeItem('quedario.afterLogin');
+  history.replaceState(null, '', target || '/');
+  await route();
+  notice(`Hola, ${account.name}. Verás tus grupos y quedadas en cualquier dispositivo.`);
+}
+async function setupAuth() {
+  const [config, me] = await Promise.all([fetch('/api/auth/config').then(response => response.json()), fetch('/api/auth/me').then(response => response.json())]);
+  account = me.account; renderAccount();
+  $('#dev-login').hidden = !config.devLogin;
+  if (!config.googleClientId) { if (!config.devLogin) $('#login-status').textContent = 'El acceso con Google aún no está disponible. Vuelve a intentarlo más tarde.'; return; }
   const script = document.createElement('script'); script.src = 'https://accounts.google.com/gsi/client'; script.async = true;
-  script.onload = () => { google.accounts.id.initialize({ client_id: config.googleClientId, callback: response => action(() => googleCredential(response)), auto_select: false }); google.accounts.id.renderButton($('#google-button'), { theme: 'outline', size: 'large', text: 'continue_with', locale: 'es' }); };
+  script.onload = () => { google.accounts.id.initialize({ client_id: config.googleClientId, callback: response => action(() => googleCredential(response)), auto_select: false }); googleReady = true; renderLoginButton(); };
+  script.onerror = () => { $('#login-status').textContent = 'No se ha podido cargar el acceso con Google. Comprueba tu conexión y recarga la página.'; };
   document.head.append(script);
 }
+$('#dev-login').onsubmit = event => { event.preventDefault(); action(async () => {
+  const response = await fetch('/api/auth/dev', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) });
+  const data = await response.json(); if (!response.ok) throw new Error(data.error || 'No se pudo entrar.');
+  await signedIn(data.account);
+}); };
 $('#account').onclick = () => { $('#account-dialog').showModal(); };
-$('#google-home').onclick = () => { $('#account-dialog').showModal(); };
 $('#account-close').onclick = () => $('#account-dialog').close();
-setupGoogle().catch(() => {});
 window.addEventListener('hashchange', route);
-route();
+setupAuth().catch(() => { $('#login-status').textContent = 'No se ha podido comprobar tu sesión. Comprueba tu conexión y recarga la página.'; }).finally(route);

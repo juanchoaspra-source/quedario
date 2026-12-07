@@ -33,9 +33,20 @@ export default {
     const bodyLimit = url.pathname === '/api/auth/profile' ? 120000 : url.pathname.includes('/events') ? 200000 : 16384;
     if (Number(request.headers.get('Content-Length')) > bodyLimit) return json({ error: 'Petición demasiado grande.' }, 413);
     const clientKey = request.headers.get('CF-Connecting-IP') || 'unknown';
-    if (url.pathname === '/api/auth/config' && request.method === 'GET') return json({ googleClientId: env.GOOGLE_CLIENT_ID || '' });
+    if (url.pathname === '/api/auth/config' && request.method === 'GET') return json({ googleClientId: env.GOOGLE_CLIENT_ID || '', devLogin: env.DEV_LOGIN === '1' && ['localhost', '127.0.0.1'].includes(url.hostname) });
     const session = request.headers.get('Cookie')?.match(/(?:^|;\s*)quedario_session=([^;]+)/)?.[1];
     if (url.pathname === '/api/auth/me' && request.method === 'GET') return json(await (await authRequest(env, '/resolve', { session })).json());
+    if (url.pathname === '/api/me/groups' && request.method === 'GET') {
+      const result = await (await authRequest(env, '/groups', { session })).json();
+      return result.groups ? json(result) : json({ error: 'Inicia sesión para ver tus grupos.', login: true }, 401);
+    }
+    // Acceso de pruebas solo para el servidor local (wrangler dev --var DEV_LOGIN:1). Nunca se activa en quedario.com.
+    if (url.pathname === '/api/auth/dev' && request.method === 'POST') {
+      if (env.DEV_LOGIN !== '1' || !['localhost', '127.0.0.1'].includes(url.hostname)) return json({ error: 'Ruta no encontrada.' }, 404);
+      const { name, email } = await request.json();
+      const result = await (await authRequest(env, '/login', { provider: 'dev', subject: String(email || name), email, name })).json();
+      return json({ account: result.account }, 200, { 'Set-Cookie': `quedario_session=${result.raw}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax` });
+    }
     if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
       const result = await (await authRequest(env, '/logout', { session })).json();
       return json(result, 200, { 'Set-Cookie': 'quedario_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax' });
@@ -82,23 +93,32 @@ export default {
     }
     const match = url.pathname.match(/^\/api\/groups\/([a-f0-9-]{36})(?:\/.*)?$/);
     if (!match) return json({ error: 'Ruta no encontrada.' }, 404);
+    // Registro obligatorio: sin sesión no se puede ver, crear ni modificar ningún grupo.
+    const auth = session ? await (await authRequest(env, '/resolve', { session })).json() : null;
+    if (!auth?.account?.id) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
     if (request.method === 'POST' && url.pathname === `/api/groups/${match[1]}`) {
       const limit = await rateLimit(env, 'group-create', clientKey, 5, 3600000);
       if (!limit.allowed) return json({ error: 'Has creado demasiados grupos. Inténtalo más tarde.' }, 429, { 'Retry-After': String(limit.retryAfter) });
     }
-    const auth = session ? await (await authRequest(env, '/resolve', { session })).json() : null;
     const headers = new Headers(request.headers);
-    if (auth?.account?.id) {
-      headers.set('X-Legacy-Participant', request.headers.get('X-Participant') || '');
-      headers.set('X-Participant', auth.account.id);
-    }
+    headers.set('X-Legacy-Participant', request.headers.get('X-Participant') || '');
+    headers.set('X-Participant', auth.account.id);
+    headers.set('X-Account-Name', encodeURIComponent(auth.account.name || ''));
     headers.set('X-Quedario-Rate-Key', request.headers.get('CF-Connecting-IP') || 'unknown');
-    return secure(await env.GROUPS.get(env.GROUPS.idFromName(match[1])).fetch(new Request(request, { headers })));
+    const response = await env.GROUPS.get(env.GROUPS.idFromName(match[1])).fetch(new Request(request, { headers }));
+    // Mantiene la lista «Tus grupos» de la cuenta para que se vea igual en cualquier dispositivo.
+    const data = await response.clone().json().catch(() => null);
+    if (response.ok && data?.name && !data.deleted) await authRequest(env, '/remember', { accountId: auth.account.id, groupId: match[1], name: data.name, slug: data.slug });
+    else if (data?.deleted || response.status === 410 || (response.status === 401 && data?.locked)) await authRequest(env, '/forget', { accountId: auth.account.id, groupId: match[1] });
+    return secure(response);
   }
 };
 export class Group {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; }
-  async fetch(request) {
+  // Atiende las peticiones de una en una. Sin esto, mientras una inscripción espera al tablero (otra llamada externa),
+  // una segunda inscripción simultánea leía el grupo sin la primera y, al guardar, la borraba.
+  fetch(request) { return this.ctx.blockConcurrencyWhile(() => this.handle(request)); }
+  async handle(request) {
     try {
         const token = request.headers.get('X-Participant');
         const internal = !!this.env?.ADMIN_DASHBOARD_KEY && request.headers.get('X-Admin-Key') === this.env.ADMIN_DASHBOARD_KEY;
@@ -127,6 +147,9 @@ export class Group {
         if (request.method === 'POST' && path.length === 0) {
           if (group) return locked();
           group = migrate({ name: text(body.name, 80), city: typeof body.city === 'string' && body.city.trim() ? text(body.city, 80) : '', platform: groupPlatform(body.platform), owner: token, events: [] });
+          const ownerName = decodeURIComponent(request.headers.get('X-Account-Name') || '').trim().slice(0, 60);
+          const ownerMember = group.members.find(member => member.token === token);
+          if (ownerName && ownerMember) ownerMember.name = ownerName;
           if(body.password) await setPassword(group, body.password);
           if(this.env?.NAMES){
             const response=await namesRequest(this.env,'/claim',{slug:slugify(body.slug || group.name),id:new URL(request.url).pathname.split('/')[3]});

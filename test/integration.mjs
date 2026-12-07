@@ -1,29 +1,50 @@
-// Ejecutar con Wrangler activo: node test/integration.mjs
+// Ejecutar con Wrangler activo y el acceso de pruebas local:
+//   npx wrangler dev --var DEV_LOGIN:1
+//   node test/integration.mjs            (o QUEDARIO_ORIGIN=http://127.0.0.1:8799 node test/integration.mjs)
 import assert from 'node:assert/strict';
-const origin='http://127.0.0.1:8787', id=crypto.randomUUID(), owner=crypto.randomUUID(), guest=crypto.randomUUID();
-async function request(path,method='GET',body,token=owner){const response=await fetch(`${origin}/api/groups/${id}${path}`,{method,headers:{Origin:origin,'X-Participant':token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});return {status:response.status,data:await response.json()};}
-const name='Prueba '+id;
-const created=await request('','POST',{name,password:'Prueba segura 123'});
-assert.equal(created.status,200);
-assert.equal((await fetch(origin+'/'+created.data.slug)).status,200);
-assert.equal((await request('/unlock','POST',{name:'Bea',password:'Prueba segura 123'},guest)).status,200);
-let result=await request('/events','POST',{title:'Cena',place:'Centro',category:'cena',capacity:1,date:'2099-01-01'});
-const event=result.data.events[0].id;
-assert.equal((await request('/events','POST',{title:'No autorizado'},guest)).status,403);
-await Promise.all([request(`/events/${event}/participants`,'POST',{name:'Ana'}),request(`/events/${event}/participants`,'POST',{name:'Bea'},guest)]);
-result=await request('');
-assert.equal(result.data.events[0].participants.filter(p=>p.waiting).length,1);
-assert.equal(result.data.events[0].participants.filter(p=>!p.waiting).length,1);
-assert.equal(JSON.stringify(result.data).includes(owner),false);
-assert.equal((await request(`/events/${event}`,'DELETE',undefined,guest)).status,403);
-await request(`/events/${event}/participants`,'DELETE');
-result=await request('','GET',undefined,guest);
-assert.equal(result.data.events[0].participants[0].waiting,false);
-assert.equal(result.data.events[0].participants[0].mine,true);
-await request(`/events/${event}`,'DELETE');
-assert.equal((await request('')).data.events.length,0);
-assert.equal((await fetch(origin)).status,200);
-assert.equal((await request('','DELETE',{confirmName:name})).status,200);
-assert.equal((await request('')).status,410);
-assert.equal((await fetch(origin+'/api/resolve/'+created.data.slug)).status,404);
-console.log('Integración correcta: persistencia, concurrencia, permisos, espera, promoción, cancelación y página inicial.');
+const origin = process.env.QUEDARIO_ORIGIN || 'http://127.0.0.1:8787', id = crypto.randomUUID(), legacy = crypto.randomUUID();
+async function login(name) {
+  const response = await fetch(origin + '/api/auth/dev', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email: `${name.toLowerCase()}-${id}@prueba.test` }) });
+  assert.equal(response.status, 200, 'Arranca Wrangler con --var DEV_LOGIN:1');
+  return response.headers.get('set-cookie').split(';')[0];
+}
+async function request(path, method = 'GET', body, cookie) {
+  const response = await fetch(`${origin}/api/groups/${id}${path}`, { method, headers: { Origin: origin, 'X-Participant': legacy, 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  return { status: response.status, data: await response.json() };
+}
+const myGroups = async cookie => (await (await fetch(origin + '/api/me/groups', { headers: cookie ? { Cookie: cookie } : {} })).json()).groups;
+
+// Sin registro no se entra.
+assert.equal((await request('', 'POST', { name: 'Sin cuenta' })).status, 401);
+assert.equal((await fetch(origin + '/api/me/groups')).status, 401);
+
+const owner = await login('Ana'), guest = await login('Bea');
+const name = 'Prueba ' + id;
+const created = await request('', 'POST', { name, password: 'Prueba segura 123' }, owner);
+assert.equal(created.status, 200, JSON.stringify(created.data));
+assert.equal(created.data.members[0].name, 'Ana', 'El creador aparece con el nombre de su cuenta');
+assert.equal((await fetch(origin + '/' + created.data.slug)).status, 200);
+assert.ok((await myGroups(owner)).some(group => group.id === id), 'El grupo aparece en «Tus grupos» del creador');
+assert.equal((await myGroups(guest)).some(group => group.id === id), false);
+
+assert.equal((await request('/unlock', 'POST', { name: 'Bea', password: 'Prueba segura 123' }, guest)).status, 200);
+assert.ok((await myGroups(guest)).some(group => group.id === id), 'Al entrar, el grupo aparece en la cuenta de Bea');
+let result = await request('/events', 'POST', { title: 'Cena', place: 'Centro', category: 'cena', capacity: 1, date: '2099-01-01' }, owner);
+const event = result.data.events[0].id;
+await Promise.all([request(`/events/${event}/participants`, 'POST', { name: 'Ana' }, owner), request(`/events/${event}/participants`, 'POST', { name: 'Bea' }, guest)]);
+result = await request('', 'GET', undefined, owner);
+assert.equal(result.data.events[0].participants.filter(p => p.waiting).length, 1);
+assert.equal(result.data.events[0].participants.filter(p => !p.waiting).length, 1);
+assert.equal((await request(`/events/${event}`, 'DELETE', undefined, guest)).status, 403);
+const ownerSlot = result.data.events[0].participants.find(p => p.mine && !p.waiting);
+await request(`/events/${event}/participants`, 'DELETE', undefined, ownerSlot ? owner : guest);
+result = await request('', 'GET', undefined, ownerSlot ? guest : owner);
+assert.equal(result.data.events[0].participants[0].waiting, false);
+assert.equal(result.data.events[0].participants[0].mine, true);
+await request(`/events/${event}`, 'DELETE', undefined, owner);
+assert.equal((await request('', 'GET', undefined, owner)).data.events.length, 0);
+assert.equal((await request('', 'DELETE', { confirmName: name }, owner)).status, 200);
+assert.equal((await myGroups(owner)).some(group => group.id === id), false, 'Al borrarlo desaparece de «Tus grupos»');
+assert.equal((await request('', 'GET', undefined, owner)).status, 410);
+assert.equal((await fetch(origin + '/api/resolve/' + created.data.slug)).status, 404);
+console.log('Integración correcta: registro obligatorio, grupos por cuenta, contraseña, concurrencia, permisos, espera, promoción y borrado.');

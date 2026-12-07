@@ -22,6 +22,6 @@ Todas las personas con acceso al grupo pueden crear planes. Los administradores 
 
 Cambiar la contraseña invalida los accesos de los miembros normales en su siguiente petición; los administradores conservan acceso. No borra información que alguien ya haya visto. Retirar un administrador de un grupo protegido obliga a introducir la contraseña nuevamente.
 
-La identidad sigue vinculada al almacenamiento de este navegador y al dominio usado. Si creaste el grupo en workers.dev, vuelve a esa misma dirección para administrarlo; entrar en quedario.com no traslada la identidad automáticamente. No borres los datos del navegador. Todavía no hay cuentas ni recuperación automática de identidad.
+El registro es obligatorio: hay que entrar con una cuenta (por ahora, Google) para ver, crear o apuntarse a grupos. La identidad es la cuenta, no el navegador, así que cada persona ve sus grupos y quedadas en cualquier dispositivo. Se guardan el identificador de la cuenta, el nombre, el correo, la foto y la lista de grupos de la cuenta. Si dos proveedores de acceso dan el mismo correo verificado, se tratan como la misma cuenta. La primera vez que alguien entra desde un navegador que ya usaba Quedario sin cuenta, sus grupos, permisos, planes e inscripciones se traspasan a la cuenta.
 
 Compartir una contraseña no verifica pertenencia a WhatsApp: cualquiera que reciba la invitación y contraseña puede entrar. No existe un buscador público de grupos.

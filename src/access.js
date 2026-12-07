@@ -42,7 +42,7 @@ export function linkLegacyIdentity(group, legacyToken, accountToken) {
   }
   return true;
 }
-const DEFAULT_ITERATIONS = 600000;
+const DEFAULT_ITERATIONS = 100000; // Máximo que admite PBKDF2 en Cloudflare Workers
 export async function passwordHash(password, salt, iterations = DEFAULT_ITERATIONS) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations, hash: 'SHA-256' }, key, 256);

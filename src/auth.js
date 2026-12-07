@@ -1,28 +1,79 @@
 const hash = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))].map(byte => byte.toString(16).padStart(2, '0')).join('');
+const SESSION_DAYS = 30, MAX_GROUPS = 500;
+const json = (data, status = 200) => Response.json(data, { status });
+const publicAccount = account => account && { id: account.id, name: account.name, email: account.email || '', picture: account.picture || '', providers: account.providers || [] };
+
+// Cuentas de Quedario. Una cuenta puede entrar con varios proveedores (Google hoy; Facebook o Threads más adelante).
+// Si dos proveedores dan el mismo correo verificado, se usa la misma cuenta y la persona ve siempre sus grupos.
 export class Auth {
   constructor(ctx) { this.ctx = ctx; }
+  async account(id) { return id ? await this.ctx.storage.get(`account:${id}`) : undefined; }
+  async save(account) { await this.ctx.storage.put(`account:${account.id}`, account); return account; }
+  // Cuentas antiguas: se guardaban enteras en «google:<sub>». Se pasan al formato nuevo sin cambiar su identificador.
+  async byProvider(providerKey) {
+    const stored = await this.ctx.storage.get(providerKey);
+    if (!stored) return undefined;
+    if (typeof stored === 'string') return this.account(stored);
+    const account = (await this.account(stored.id)) || { id: stored.id, name: stored.name, email: (stored.email || '').toLowerCase(), picture: stored.picture || '', providers: [providerKey.split(':')[0]] };
+    await this.save(account);
+    await this.ctx.storage.put(providerKey, account.id);
+    if (account.email) await this.ctx.storage.put(`email:${account.email}`, account.id);
+    return account;
+  }
+  async session(raw) {
+    const key = `session:${await hash(raw || '')}`, session = await this.ctx.storage.get(key);
+    if (!session || session.expiresAt < Date.now()) { await this.ctx.storage.delete(key); return { key }; }
+    const accountId = session.accountId || session.account?.id;
+    const account = (await this.account(accountId)) || (session.account?.subject ? await this.byProvider(`google:${session.account.subject}`) : undefined);
+    return { key, session, account };
+  }
   async fetch(request) {
+    const path = new URL(request.url).pathname;
     const body = request.method === 'POST' ? await request.json() : {};
-    if (new URL(request.url).pathname === '/login') {
-      const providerKey = `google:${body.subject}`;
-      let account = await this.ctx.storage.get(providerKey);
-      if (!account) { account = { id: crypto.randomUUID(), subject: body.subject, email: body.email, name: body.name, picture: body.picture || '' }; await this.ctx.storage.put(providerKey, account); }
-      else { account.name = body.name; account.picture = body.picture || ''; await this.ctx.storage.put(providerKey, account); }
-      const raw = `${crypto.randomUUID()}${crypto.randomUUID()}`, session = { account, expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 30 };
-      await this.ctx.storage.put(`session:${await hash(raw)}`, session);
-      return Response.json({ raw, account });
+    if (path === '/login') {
+      const provider = typeof body.provider === 'string' && /^[a-z]{2,20}$/.test(body.provider) ? body.provider : 'google';
+      if (typeof body.subject !== 'string' || !body.subject) return json({ error: 'Cuenta no válida.' }, 400);
+      const providerKey = `${provider}:${body.subject}`;
+      const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+      let account = await this.byProvider(providerKey);
+      if (!account && email) account = await this.account(await this.ctx.storage.get(`email:${email}`));
+      if (!account) account = { id: crypto.randomUUID(), name: '', email, picture: '', providers: [] };
+      account.name = String(body.name || account.name || email || 'Persona').slice(0, 80);
+      if (email && !account.email) account.email = email;
+      if (body.picture && !account.picture?.startsWith('data:')) account.picture = body.picture;
+      account.providers = [...new Set([...(account.providers || []), provider])];
+      await this.save(account);
+      await this.ctx.storage.put(providerKey, account.id);
+      if (account.email) await this.ctx.storage.put(`email:${account.email}`, account.id);
+      const raw = `${crypto.randomUUID()}${crypto.randomUUID()}`;
+      await this.ctx.storage.put(`session:${await hash(raw)}`, { accountId: account.id, expiresAt: Date.now() + 1000 * 60 * 60 * 24 * SESSION_DAYS });
+      return json({ raw, account: publicAccount(account) });
     }
-    const raw = body.session || '';
-    const key = `session:${await hash(raw)}`, session = await this.ctx.storage.get(key);
-    if (!session || session.expiresAt < Date.now()) { await this.ctx.storage.delete(key); return Response.json({ account: null }); }
-    if (new URL(request.url).pathname === '/logout') { await this.ctx.storage.delete(key); return Response.json({ account: null }); }
-    if (new URL(request.url).pathname === '/profile') {
-      if (typeof body.picture !== 'string' || !body.picture.startsWith('data:image/webp;base64,') || body.picture.length > 120000) return Response.json({ error: 'La foto debe ser una imagen WebP reducida.' }, { status: 400 });
-      session.account.picture = body.picture;
-      await this.ctx.storage.put(`google:${session.account.subject}`, session.account);
-      await this.ctx.storage.put(key, session);
+    // Lista de grupos de la cuenta: la mantiene el Worker cada vez que la cuenta abre, crea o pierde un grupo.
+    if (path === '/remember' || path === '/forget') {
+      if (typeof body.accountId !== 'string' || typeof body.groupId !== 'string') return json({ error: 'Datos no válidos.' }, 400);
+      const key = `groups:${body.accountId}`, groups = (await this.ctx.storage.get(key)) || {};
+      if (path === '/remember') {
+        groups[body.groupId] = { name: String(body.name || '').slice(0, 80), slug: String(body.slug || '').slice(0, 65), at: Date.now() };
+        const ids = Object.keys(groups);
+        if (ids.length > MAX_GROUPS) for (const old of ids.sort((a, b) => groups[a].at - groups[b].at).slice(0, ids.length - MAX_GROUPS)) delete groups[old];
+      } else delete groups[body.groupId];
+      await this.ctx.storage.put(key, groups);
+      return json({ ok: true });
     }
-    return Response.json({ account: session.account });
+    const { key, session, account } = await this.session(body.session);
+    if (!session || !account) return json({ account: null });
+    if (path === '/logout') { await this.ctx.storage.delete(key); return json({ account: null }); }
+    if (path === '/groups') {
+      const groups = (await this.ctx.storage.get(`groups:${account.id}`)) || {};
+      return json({ groups: Object.entries(groups).sort(([, a], [, b]) => b.at - a.at).map(([id, item]) => ({ id, name: item.name, slug: item.slug })) });
+    }
+    if (path === '/profile') {
+      if (typeof body.picture !== 'string' || !body.picture.startsWith('data:image/webp;base64,') || body.picture.length > 120000) return json({ error: 'La foto debe ser una imagen WebP reducida.' }, 400);
+      account.picture = body.picture;
+      await this.save(account);
+    }
+    return json({ account: publicAccount(account) });
   }
 }
 export const authRequest = (env, path, body) => env.AUTH.get(env.AUTH.idFromName('accounts')).fetch(new Request(`https://auth${path}`, { method: 'POST', body: JSON.stringify(body) }));
