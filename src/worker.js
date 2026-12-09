@@ -5,6 +5,8 @@ import { analyticsRequest } from './analytics.js';
 import { rateLimit } from './limits.js';
 import { authRequest } from './auth.js';
 import { assetLinks } from './assetlinks.js';
+import { Reports, reportSnapshot, moderate, reportsRequest, REPORT_KINDS, REPORT_REASONS } from './reports.js';
+export { Reports };
 export { Names } from './names.js';
 export { Dashboard } from './analytics.js';
 export { Limits } from './limits.js';
@@ -98,6 +100,22 @@ export default {
       const synced = results.filter(result => result.status === 'fulfilled' && result.value.ok).length;
       return json({ ok: true, found: ids.length, synced });
     }
+    if (url.pathname.startsWith('/api/admin/reports')) {
+      if (!env.ADMIN_DASHBOARD_KEY || request.headers.get('X-Admin-Key') !== env.ADMIN_DASHBOARD_KEY) return json({ error: 'Acceso privado no autorizado.' }, 401);
+      if (url.pathname === '/api/admin/reports' && request.method === 'GET') return json(await (await reportsRequest(env, '/list')).json());
+      if (url.pathname === '/api/admin/reports/act' && request.method === 'POST') {
+        const body = await request.json();
+        const { report } = await (await reportsRequest(env, '/get', { id: body.id })).json();
+        if (!report) return json({ error: 'Denuncia no encontrada.' }, 404);
+        if (body.action === 'dismiss') return json(await (await reportsRequest(env, '/update', { id: report.id, status: 'descartada', action: 'Sin acción: no incumple las normas.' })).json());
+        if (body.action !== 'moderate') return json({ error: 'Acción no válida.' }, 400);
+        const response = await env.GROUPS.get(env.GROUPS.idFromName(report.groupId)).fetch(new Request(`https://groups/api/groups/${report.groupId}/moderate`, { method: 'POST', headers: { 'X-Admin-Key': env.ADMIN_DASHBOARD_KEY }, body: JSON.stringify({ kind: report.kind, targetId: report.targetId }) }));
+        const result = await response.json();
+        if (!response.ok) return json(result, response.status);
+        return json(await (await reportsRequest(env, '/update', { id: report.id, status: 'resuelta', action: result.done })).json());
+      }
+      return json({ error: 'Ruta no encontrada.' }, 404);
+    }
     const match = url.pathname.match(/^\/api\/groups\/([a-f0-9-]{36})(?:\/.*)?$/);
     if (!match) return json({ error: 'Ruta no encontrada.' }, 404);
     // Registro obligatorio: sin sesión no se puede ver, crear ni modificar ningún grupo.
@@ -107,12 +125,22 @@ export default {
       const limit = await rateLimit(env, 'group-create', clientKey, 5, 3600000);
       if (!limit.allowed) return json({ error: 'Has creado demasiados grupos. Inténtalo más tarde.' }, 429, { 'Retry-After': String(limit.retryAfter) });
     }
+    const reporting = request.method === 'POST' && url.pathname === `/api/groups/${match[1]}/report`;
+    if (reporting) {
+      const limit = await rateLimit(env, 'report', auth.account.id, 20, 86400000);
+      if (!limit.allowed) return json({ error: 'Has enviado muchas denuncias hoy. Inténtalo mañana.' }, 429);
+    }
     const headers = new Headers(request.headers);
     headers.set('X-Legacy-Participant', request.headers.get('X-Participant') || '');
     headers.set('X-Participant', auth.account.id);
     headers.set('X-Account-Name', encodeURIComponent(auth.account.name || ''));
     headers.set('X-Quedario-Rate-Key', request.headers.get('CF-Connecting-IP') || 'unknown');
     const response = await env.GROUPS.get(env.GROUPS.idFromName(match[1])).fetch(new Request(request, { headers }));
+    if (reporting && response.ok) {
+      const result = await response.json();
+      await reportsRequest(env, '/add', { report: { ...result.report, groupId: match[1], reporterId: auth.account.id, reporterName: auth.account.name || '', reporterEmail: auth.account.email || '' } });
+      return json({ ok: true, message: 'Gracias. Hemos recibido la denuncia y la revisaremos lo antes posible.' });
+    }
     // Mantiene la lista «Tus grupos» de la cuenta para que se vea igual en cualquier dispositivo.
     const data = await response.clone().json().catch(() => null);
     if (response.ok && data?.name && !data.deleted) await authRequest(env, '/remember', { accountId: auth.account.id, groupId: match[1], name: data.name, slug: data.slug });
@@ -139,6 +167,12 @@ export class Group {
           await analyticsRequest(this.env, { type: 'group-snapshot', groupId: new URL(request.url).pathname.split('/')[3], name: group.name, city: group.city, platform: group.platform, members: group.members.map(member => member.token), activities: group.events.length, signups: group.events.reduce((total, event) => total + event.participants.length, 0) });
           await this.ctx.storage.put('group', group);
           return json({ ok: true });
+        }
+        if (internal && request.method === 'POST' && path.length === 1 && path[0] === 'moderate') {
+          if (!group) return json({ error: 'El grupo ya no existe.' }, 404);
+          const order = await request.json();
+          try { const done = moderate(group, order.kind, order.targetId); await this.ctx.storage.put('group', group); return json({ ok: true, done }); }
+          catch (error) { return json({ error: error.message }, 409); }
         }
         if (group) linkLegacyIdentity(group, request.headers.get('X-Legacy-Participant'), token);
         const locked = () => json({ error: 'Introduce la contraseña del grupo para acceder.', locked: true }, 401);
@@ -167,6 +201,14 @@ export class Group {
         } else {
           if (!group) return locked();
           if (group.banned.includes(token)) return locked();
+          if (path.length === 1 && path[0] === 'report' && request.method === 'POST') {
+            if (!canRead(group, token)) return locked();
+            if (!REPORT_KINDS.includes(body.kind) || !Object.hasOwn(REPORT_REASONS, body.reason)) throw new Error('Elige qué quieres denunciar y el motivo.');
+            const targetId = String(body.targetId || '').slice(0, 80);
+            const content = reportSnapshot(group, body.kind, targetId);
+            if (!content) return json({ error: 'No se encuentra lo que quieres denunciar. Puede que ya se haya borrado.' }, 404);
+            return json({ report: { kind: body.kind, targetId, reason: body.reason, reasonLabel: REPORT_REASONS[body.reason], note: typeof body.note === 'string' ? body.note.trim().slice(0, 500) : '', groupName: group.name, slug: group.slug || '', content } });
+          }
           if(path.length===0 && request.method==='DELETE'){
             if(!isAdmin(group,token))return json({error:'Solo los administradores pueden borrar el grupo.'},403);
             if(body.confirmName!==group.name)throw new Error('Escribe el nombre exacto del grupo para confirmar el borrado.');

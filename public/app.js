@@ -119,8 +119,8 @@ function eventCard(event) {
   const embed = mapEmbedUrl(event.place, event.location);
   const comments = event.comments || [];
   const dateRange = dateRangeLabel(event);
-  const commentsMarkup = comments.length ? `<section class="event-comments" aria-label="Comentarios"><h4>Comentarios <span>${comments.length}</span></h4><ul>${comments.map(comment => `<li><strong>${esc(comment.name)}${comment.mine ? ' (tú)' : ''}</strong><p>${esc(comment.text)}</p></li>`).join('')}</ul></section>` : '<section class="event-comments"><h4>Comentarios <span>0</span></h4><p class="muted">Aún no hay comentarios.</p></section>';
-  return `<article id="event-${esc(event.id)}" class="card event-card agenda-accent-${categoryAccent(event)}${event.id === focusedEventId ? ' focused-event' : ''}">${event.image ? `<img class="event-image" src="${esc(event.image)}" alt="Cartel o imagen de ${esc(event.title)}">` : ''}<div class="event-main"><time class="event-time" datetime="${esc(event.date)}">${esc(timeLabel(new Date(event.date)))}</time><div><span class="badge">${icon(key)}${esc(eventLabel(event))}</span><h3>${esc(event.title)}</h3>${dateRange ? `<p class="event-date-range">${esc(dateRange)}</p>` : ''}<p class="event-place">${esc(event.place)}</p><a class="map-link" href="${esc(map)}" target="_blank" rel="noopener noreferrer">${event.mapUrl ? 'Abrir enlace de Google Maps ↗' : event.location ? 'Abrir ubicación exacta en Google Maps ↗' : 'Ver lugar en Google Maps ↗'}</a><p class="muted">${Math.min(event.participants.length, event.capacity)} / ${event.capacity} plazas · ${Math.max(0, event.participants.length - event.capacity)} en espera</p></div></div><details class="event-map"><summary>Ver mapa aquí</summary><iframe title="Mapa de ${esc(event.title)}" src="${esc(embed)}" loading="lazy"></iframe></details>${commentsMarkup}<div class="actions"><button data-event="${esc(event.id)}" data-action="${mine ? 'leave' : 'join'}" ${(past || group.closed) && !mine ? 'disabled' : ''}>${mine ? (mine.waiting ? 'Salir de la espera' : 'No podré ir') : (group.closed ? 'Grupo cerrado' : past ? 'Ya ha comenzado' : full ? 'Entrar en lista de espera' : 'Me apunto')}</button>${event.canEdit ? `<button class="secondary" data-event="${esc(event.id)}" data-action="edit">Editar plan</button>` : ''}${event.canCancel ? `<button class="secondary" data-event="${esc(event.id)}" data-action="cancel">Cancelar plan</button>` : ''}</div><details><summary>Participantes y lista de espera</summary><ul>${event.participants.map(participant => `<li class="${participant.waiting ? 'wait' : ''}">${participant.waiting ? 'En espera · ' : ''}${esc(participant.name)}${participant.mine ? ' (tú)' : ''}</li>`).join('') || '<li>Aún no hay nadie. ¡Abre el plan!</li>'}</ul></details></article>`;
+  const commentsMarkup = comments.length ? `<section class="event-comments" aria-label="Comentarios"><h4>Comentarios <span>${comments.length}</span></h4><ul>${comments.map(comment => `<li><strong>${esc(comment.name)}${comment.mine ? ' (tú)' : ''}</strong><p>${esc(comment.text)}</p>${comment.mine ? '' : `<button type="button" class="report-link" data-report="comment" data-target="${esc(comment.id)}">Denunciar comentario</button>`}</li>`).join('')}</ul></section>` : '<section class="event-comments"><h4>Comentarios <span>0</span></h4><p class="muted">Aún no hay comentarios.</p></section>';
+  return `<article id="event-${esc(event.id)}" class="card event-card agenda-accent-${categoryAccent(event)}${event.id === focusedEventId ? ' focused-event' : ''}">${event.image ? `<img class="event-image" src="${esc(event.image)}" alt="Cartel o imagen de ${esc(event.title)}">` : ''}<div class="event-main"><time class="event-time" datetime="${esc(event.date)}">${esc(timeLabel(new Date(event.date)))}</time><div><span class="badge">${icon(key)}${esc(eventLabel(event))}</span><h3>${esc(event.title)}</h3>${dateRange ? `<p class="event-date-range">${esc(dateRange)}</p>` : ''}<p class="event-place">${esc(event.place)}</p><a class="map-link" href="${esc(map)}" target="_blank" rel="noopener noreferrer">${event.mapUrl ? 'Abrir enlace de Google Maps ↗' : event.location ? 'Abrir ubicación exacta en Google Maps ↗' : 'Ver lugar en Google Maps ↗'}</a><p class="muted">${Math.min(event.participants.length, event.capacity)} / ${event.capacity} plazas · ${Math.max(0, event.participants.length - event.capacity)} en espera</p></div></div><details class="event-map"><summary>Ver mapa aquí</summary><iframe title="Mapa de ${esc(event.title)}" src="${esc(embed)}" loading="lazy"></iframe></details>${commentsMarkup}<div class="actions"><button data-event="${esc(event.id)}" data-action="${mine ? 'leave' : 'join'}" ${(past || group.closed) && !mine ? 'disabled' : ''}>${mine ? (mine.waiting ? 'Salir de la espera' : 'No podré ir') : (group.closed ? 'Grupo cerrado' : past ? 'Ya ha comenzado' : full ? 'Entrar en lista de espera' : 'Me apunto')}</button>${event.canEdit ? `<button class="secondary" data-event="${esc(event.id)}" data-action="edit">Editar plan</button>` : ''}${event.canCancel ? `<button class="secondary" data-event="${esc(event.id)}" data-action="cancel">Cancelar plan</button>` : ''}</div>${event.canEdit ? '' : `<button type="button" class="report-link" data-report="event" data-target="${esc(event.id)}">Denunciar esta quedada</button>`}<details><summary>Participantes y lista de espera</summary><ul>${event.participants.map(participant => `<li class="${participant.waiting ? 'wait' : ''}">${participant.waiting ? 'En espera · ' : ''}${esc(participant.name)}${participant.mine ? ' (tú)' : ''}</li>`).join('') || '<li>Aún no hay nadie. ¡Abre el plan!</li>'}</ul></details></article>`;
 }
 
 function renderEvents(events) {
@@ -140,7 +140,7 @@ function render() {
   $('#privacy-note').textContent = group.protected ? 'Grupo protegido por contraseña. Comparte el enlace solo con los tuyos.' : 'Este grupo aún no tiene contraseña. Un administrador puede establecerla en Ajustes del grupo.';
   $('#group-name').textContent = group.name;
   renderShareButton();
-  $('#members').innerHTML = (group.members || []).map(member => `<article class="card"><strong>${esc(member.name)}${member.mine ? ' (tú)' : ''}</strong><p class="muted">${member.admin ? 'Administrador' : 'Miembro'}</p>${group.owner ? `<button class="secondary" data-member="${esc(member.id)}" data-admin="${!member.admin}">${member.admin ? 'Quitar administración' : 'Nombrar administrador'}</button><button class="secondary" data-expel="${esc(member.id)}">Expulsar miembro</button>` : ''}</article>`).join('');
+  $('#members').innerHTML = (group.members || []).map(member => `<article class="card"><strong>${esc(member.name)}${member.mine ? ' (tú)' : ''}</strong><p class="muted">${member.admin ? 'Administrador' : 'Miembro'}</p>${member.mine ? '' : `<button type="button" class="report-link" data-report="member" data-target="${esc(member.id)}">Denunciar a esta persona</button>`}${group.owner ? `<button class="secondary" data-member="${esc(member.id)}" data-admin="${!member.admin}">${member.admin ? 'Quitar administración' : 'Nombrar administrador'}</button><button class="secondary" data-expel="${esc(member.id)}">Expulsar miembro</button>` : ''}</article>`).join('');
   const canCreate = !group.closed;
   $('#new-event').hidden = !canCreate;
   $('#new-event-mobile').hidden = !canCreate;
@@ -497,10 +497,49 @@ async function loadDashboard(key) {
   $('#dashboard-locations').innerHTML = `<div class="toolbar"><h2>Fichas de locales</h2><button type="button" class="secondary" id="enrich-places">Completar fichas pendientes</button></div><p class="muted">Consulta hasta 20 locales sin ficha en cada actualización. Las personas apuntadas reflejan inscripciones; podrás confirmar asistencia real cuando incorporemos ese paso.</p>${data.locations.length ? `<div class="agenda-list">${data.locations.map(location => `<article class="card location-card"><div><h3>${esc(location.google?.name || location.place)}</h3><p>${esc(location.city)}</p></div>${locationCounts(location)}${googlePlaceDetails(location)}<a class="map-link" href="${esc(location.google?.mapsUrl || mapsUrl(`${location.place}, ${location.city}`, location.location))}" target="_blank" rel="noopener noreferrer">Abrir ficha en Google Maps ↗</a></article>`).join('')}</div>` : '<p class="muted">Aún no hay locales registrados.</p>'}`;
   renderDashboardMap(data.locations);
 }
+const reportKinds = { group: 'este grupo', event: 'esta quedada', comment: 'este comentario', member: 'esta persona' };
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-report]');
+  if (!button || !group) return;
+  const form = $('#report-form');
+  form.reset();
+  form.elements.kind.value = button.dataset.report;
+  form.elements.targetId.value = button.dataset.target || '';
+  $('#report-what').textContent = `Vas a denunciar ${reportKinds[button.dataset.report] || 'este contenido'}. El equipo de Quedario lo revisará y, si incumple las condiciones de uso, lo retirará.`;
+  $('#report-status').textContent = '';
+  $('#report-dialog').showModal();
+});
+$('#report-close').onclick = () => $('#report-dialog').close();
+$('#report-form').onsubmit = event => {
+  event.preventDefault();
+  const body = Object.fromEntries(new FormData(event.currentTarget));
+  action(async () => { const result = await api('/report', 'POST', body); $('#report-dialog').close(); notice(result.message || 'Denuncia enviada.'); });
+};
+async function loadReports(key) {
+  const response = await fetch('/api/admin/reports', { headers: { 'X-Admin-Key': key } });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'No se pudieron cargar las denuncias.');
+  const actionLabel = { group: 'Cerrar el grupo', event: 'Eliminar la quedada', comment: 'Eliminar el comentario', member: 'Expulsar del grupo' };
+  const kindLabel = { group: 'Grupo', event: 'Quedada', comment: 'Comentario', member: 'Persona' };
+  $('#dashboard-reports').innerHTML = `<div class="toolbar"><h2>Denuncias <span class="muted">${data.pending === 1 ? '1 pendiente' : `${data.pending} pendientes`}</span></h2></div>${data.reports.length ? `<div class="agenda-list">${data.reports.map(report => `<article class="card report-card report-${esc(report.status)}"><p class="eyebrow">${esc(kindLabel[report.kind] || report.kind)} · ${esc(report.reasonLabel)} · ${esc(report.status)}</p><h3>${esc(report.content?.title || '')}</h3>${report.content?.detail ? `<p>${esc(report.content.detail)}</p>` : ''}${report.content?.eventTitle ? `<p class="muted">En la quedada: ${esc(report.content.eventTitle)}</p>` : ''}${report.content?.hasImage ? '<p class="muted">La quedada tiene imagen: revísala en el grupo.</p>' : ''}${report.note ? `<p><strong>Nota:</strong> ${esc(report.note)}</p>` : ''}<p class="muted">Grupo «${esc(report.groupName)}»${report.slug ? ` · <a href="/${esc(report.slug)}" target="_blank" rel="noopener">abrir</a>` : ''} · Denuncia de ${esc(report.reporterName)} (${esc(report.reporterEmail)}) · ${esc(dateTimeLabel(new Date(report.createdAt)))}</p>${report.action ? `<p class="muted">Acción: ${esc(report.action)}</p>` : ''}${report.status === 'pendiente' ? `<div class="actions"><button type="button" data-report-act="moderate" data-report-id="${esc(report.id)}">${actionLabel[report.kind]}</button><button type="button" class="secondary" data-report-act="dismiss" data-report-id="${esc(report.id)}">Descartar</button></div>` : ''}</article>`).join('')}</div>` : '<p class="muted">No hay denuncias.</p>'}`;
+  $('#dashboard-reports').onclick = event => {
+    const button = event.target.closest('[data-report-act]');
+    if (!button) return;
+    if (button.dataset.reportAct === 'moderate' && !confirm(`¿${button.textContent}? No se puede deshacer.`)) return;
+    action(async () => {
+      const result = await fetch('/api/admin/reports/act', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key }, body: JSON.stringify({ id: button.dataset.reportId, action: button.dataset.reportAct }) });
+      const answer = await result.json();
+      if (!result.ok) throw new Error(answer.error || 'No se pudo completar.');
+      await loadReports(key);
+      notice(answer.report?.action || 'Denuncia actualizada.');
+    });
+  };
+}
 $('#dashboard-form').onsubmit = event => { event.preventDefault(); action(async () => {
   const key = event.currentTarget.elements.key.value;
   const result = await refreshDashboard(key);
   await loadDashboard(key);
+  await loadReports(key);
   $('#dashboard-status').textContent = `Cifras reales actualizadas: ${result.synced} de ${result.found} grupos sincronizados.`;
 }); };
 $('#dashboard-data').onclick = event => {

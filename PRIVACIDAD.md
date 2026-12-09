@@ -29,3 +29,7 @@ Compartir una contraseña no verifica pertenencia a WhatsApp: cualquiera que rec
 ## Eliminar la cuenta
 
 Puedes eliminar tu cuenta cuando quieras desde la app o la web: pulsa el botón de tu cuenta (arriba a la derecha), abre «Eliminar mi cuenta» y confirma. Se borran al momento tu cuenta, tu nombre de cuenta, tu correo, tu foto, tus accesos con Google y otros proveedores, tu lista de grupos y todas tus sesiones. Tu nombre y comentarios pueden seguir apareciendo en las quedadas y grupos en los que participaste, porque forman parte de la organización del grupo; puedes pedir a su administrador que los borre o borrar el grupo si eres administrador. Si no puedes entrar, escribe al correo de contacto y la eliminaremos en un plazo máximo de 30 días.
+
+## Denuncias
+
+Si denuncias contenido, guardamos la denuncia (motivo, nota opcional, tu nombre y correo de cuenta) y una copia del contenido denunciado para poder revisarla. Solo la ve el equipo de Quedario; la persona denunciada no sabe quién la denunció. Las denuncias se conservan mientras sean necesarias para la moderación, con un máximo de las 2000 más recientes.

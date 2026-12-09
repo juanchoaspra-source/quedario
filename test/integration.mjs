@@ -41,10 +41,27 @@ await request(`/events/${event}/participants`, 'DELETE', undefined, ownerSlot ? 
 result = await request('', 'GET', undefined, ownerSlot ? guest : owner);
 assert.equal(result.data.events[0].participants[0].waiting, false);
 assert.equal(result.data.events[0].participants[0].mine, true);
-await request(`/events/${event}`, 'DELETE', undefined, owner);
+// Denuncias: cualquier miembro puede denunciar; el servidor guarda una copia del contenido real.
+assert.equal((await request('/report', 'POST', { kind: 'event', targetId: event, reason: 'spam' })).status, 401, 'Sin sesión no se denuncia');
+assert.equal((await request('/report', 'POST', { kind: 'event', targetId: 'no-existe', reason: 'spam' }, guest)).status, 404);
+assert.equal((await request('/report', 'POST', { kind: 'event', targetId: event, reason: 'inventado' }, guest)).status, 400);
+result = await request('/report', 'POST', { kind: 'event', targetId: event, reason: 'spam', note: 'Prueba de integración' }, guest);
+assert.equal(result.status, 200, JSON.stringify(result.data));
+const adminKey = process.env.QUEDARIO_ADMIN_KEY;
+if (adminKey) {
+  const admin = (path, body) => fetch(origin + path, { method: body ? 'POST' : 'GET', headers: { Origin: origin, 'X-Admin-Key': adminKey, 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) }).then(async response => ({ status: response.status, data: await response.json() }));
+  assert.equal((await fetch(origin + '/api/admin/reports')).status, 401, 'El listado de denuncias es privado');
+  const listed = (await admin('/api/admin/reports')).data.reports.find(report => report.groupId === id && report.targetId === event);
+  assert.ok(listed, 'La denuncia aparece en el panel');
+  assert.equal(listed.content.title, 'Cena');
+  assert.equal(listed.reporterName, 'Bea');
+  const acted = await admin('/api/admin/reports/act', { id: listed.id, action: 'moderate' });
+  assert.equal(acted.status, 200, JSON.stringify(acted.data));
+  assert.equal(acted.data.report.status, 'resuelta');
+} else await request(`/events/${event}`, 'DELETE', undefined, owner);
 assert.equal((await request('', 'GET', undefined, owner)).data.events.length, 0);
 assert.equal((await request('', 'DELETE', { confirmName: name }, owner)).status, 200);
 assert.equal((await myGroups(owner)).some(group => group.id === id), false, 'Al borrarlo desaparece de «Tus grupos»');
 assert.equal((await request('', 'GET', undefined, owner)).status, 410);
 assert.equal((await fetch(origin + '/api/resolve/' + created.data.slug)).status, 404);
-console.log('Integración correcta: registro obligatorio, grupos por cuenta, contraseña, concurrencia, permisos, espera, promoción y borrado.');
+console.log(`Integración correcta: registro obligatorio, grupos por cuenta, contraseña, concurrencia, permisos, espera, promoción, denuncias${process.env.QUEDARIO_ADMIN_KEY ? ' y moderación' : ''} y borrado.`);
