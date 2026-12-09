@@ -25,3 +25,7 @@ Cambiar la contraseña invalida los accesos de los miembros normales en su sigui
 El registro es obligatorio: hay que entrar con una cuenta (por ahora, Google) para ver, crear o apuntarse a grupos. La identidad es la cuenta, no el navegador, así que cada persona ve sus grupos y quedadas en cualquier dispositivo. Se guardan el identificador de la cuenta, el nombre, el correo, la foto y la lista de grupos de la cuenta. Si dos proveedores de acceso dan el mismo correo verificado, se tratan como la misma cuenta. La primera vez que alguien entra desde un navegador que ya usaba Quedario sin cuenta, sus grupos, permisos, planes e inscripciones se traspasan a la cuenta.
 
 Compartir una contraseña no verifica pertenencia a WhatsApp: cualquiera que reciba la invitación y contraseña puede entrar. No existe un buscador público de grupos.
+
+## Eliminar la cuenta
+
+Puedes eliminar tu cuenta cuando quieras desde la app o la web: pulsa el botón de tu cuenta (arriba a la derecha), abre «Eliminar mi cuenta» y confirma. Se borran al momento tu cuenta, tu nombre de cuenta, tu correo, tu foto, tus accesos con Google y otros proveedores, tu lista de grupos y todas tus sesiones. Tu nombre y comentarios pueden seguir apareciendo en las quedadas y grupos en los que participaste, porque forman parte de la organización del grupo; puedes pedir a su administrador que los borre o borrar el grupo si eres administrador. Si no puedes entrar, escribe al correo de contacto y la eliminaremos en un plazo máximo de 30 días.

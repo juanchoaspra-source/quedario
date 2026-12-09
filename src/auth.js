@@ -42,6 +42,7 @@ export class Auth {
       if (email && !account.email) account.email = email;
       if (body.picture && !account.picture?.startsWith('data:')) account.picture = body.picture;
       account.providers = [...new Set([...(account.providers || []), provider])];
+      account.keys = [...new Set([...(account.keys || []), providerKey])];
       await this.save(account);
       await this.ctx.storage.put(providerKey, account.id);
       if (account.email) await this.ctx.storage.put(`email:${account.email}`, account.id);
@@ -64,6 +65,17 @@ export class Auth {
     const { key, session, account } = await this.session(body.session);
     if (!session || !account) return json({ account: null });
     if (path === '/logout') { await this.ctx.storage.delete(key); return json({ account: null }); }
+    // Eliminar la cuenta: datos de la cuenta, accesos con proveedores, correo, lista de grupos y todas sus sesiones.
+    if (path === '/delete') {
+      const doomed = [`account:${account.id}`, `groups:${account.id}`, ...(account.keys || [])];
+      if (account.email) doomed.push(`email:${account.email}`);
+      for (const [storedKey, value] of await this.ctx.storage.list()) {
+        if (storedKey.startsWith('session:') && (value?.accountId || value?.account?.id) === account.id) doomed.push(storedKey);
+        else if (!account.keys && /^[a-z]{2,20}:/.test(storedKey) && !/^(account|groups|email|session):/.test(storedKey) && (value === account.id || value?.id === account.id)) doomed.push(storedKey);
+      }
+      for (let i = 0; i < doomed.length; i += 128) await this.ctx.storage.delete(doomed.slice(i, i + 128));
+      return json({ account: null, deleted: true });
+    }
     if (path === '/groups') {
       const groups = (await this.ctx.storage.get(`groups:${account.id}`)) || {};
       return json({ groups: Object.entries(groups).sort(([, a], [, b]) => b.at - a.at).map(([id, item]) => ({ id, name: item.name, slug: item.slug })) });

@@ -4,6 +4,7 @@ import { slugify, namesRequest } from './names.js';
 import { analyticsRequest } from './analytics.js';
 import { rateLimit } from './limits.js';
 import { authRequest } from './auth.js';
+import { assetLinks } from './assetlinks.js';
 export { Names } from './names.js';
 export { Dashboard } from './analytics.js';
 export { Limits } from './limits.js';
@@ -27,6 +28,7 @@ function secure(response) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/.well-known/assetlinks.json') return new Response(JSON.stringify(assetLinks()), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
     if (!url.pathname.startsWith('/api/')) return secure(await env.ASSETS.fetch(request));
     if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) return json({ error: 'Origen no permitido.' }, 403);
     if (request.method !== 'GET' && !request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) return json({ error: 'El contenido debe ser JSON.' }, 415);
@@ -49,6 +51,11 @@ export default {
     }
     if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
       const result = await (await authRequest(env, '/logout', { session })).json();
+      return json(result, 200, { 'Set-Cookie': 'quedario_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax' });
+    }
+    if (url.pathname === '/api/auth/delete' && request.method === 'POST') {
+      const result = await (await authRequest(env, '/delete', { session })).json();
+      if (!result.deleted) return json({ error: 'Inicia sesión para eliminar tu cuenta.', login: true }, 401);
       return json(result, 200, { 'Set-Cookie': 'quedario_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax' });
     }
     if (url.pathname === '/api/auth/profile' && request.method === 'POST') {

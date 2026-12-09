@@ -3,3 +3,8 @@ node_modules/
 .dev.vars
 .env*
 coverage/
+*.keystore
+*.jks
+*.apk
+*.aab
+*.idsig

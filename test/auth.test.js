@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Auth } from '../src/auth.js';
 import { setPassword, passwordMatches } from '../src/access.js';
 
-const storage = map => ({ get: async k => structuredClone(map.get(k)), put: async (k, v) => map.set(k, structuredClone(v)), delete: async k => map.delete(k) });
+const storage = map => ({ get: async k => structuredClone(map.get(k)), put: async (k, v) => map.set(k, structuredClone(v)), delete: async k => Array.isArray(k) ? k.filter(key => map.delete(key)).length : map.delete(k), list: async () => new Map([...map].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, structuredClone(v)])) });
 const call = async (auth, path, body) => (await auth.fetch(new Request('https://auth' + path, { method: 'POST', body: JSON.stringify(body) }))).json();
 
 test('la misma persona ve siempre sus grupos, entre con el proveedor que entre', async () => {
@@ -38,4 +38,24 @@ test('la contraseña del grupo usa como máximo las 100 000 iteraciones que admi
   await setPassword(group, 'Clave segura 123');
   assert.ok(group.password.iterations <= 100000);
   assert.equal(await passwordMatches('Clave segura 123', group.password), true);
+});
+
+test('eliminar la cuenta borra sus datos y todas sus sesiones, pero no las de otras personas', async () => {
+  const map = new Map();
+  const auth = new Auth({ storage: storage(map) });
+  const movil = await call(auth, '/login', { provider: 'google', subject: 'g-1', email: 'ana@example.com', name: 'Ana' });
+  const ordenador = await call(auth, '/login', { provider: 'facebook', subject: 'f-1', email: 'ana@example.com', name: 'Ana' });
+  const bea = await call(auth, '/login', { provider: 'google', subject: 'g-2', email: 'bea@example.com', name: 'Bea' });
+  await call(auth, '/remember', { accountId: movil.account.id, groupId: 'grupo-1', name: 'Los del viernes', slug: 'los-del-viernes' });
+  assert.equal((await call(auth, '/delete', { session: 'inventada' })).deleted, undefined);
+  assert.equal((await call(auth, '/delete', { session: movil.raw })).deleted, true);
+  assert.equal((await call(auth, '/resolve', { session: ordenador.raw })).account, null);
+  const quedan = [...map.keys()];
+  assert.equal(quedan.some(key => map.get(key) === movil.account.id || key.includes(movil.account.id) || key.includes('ana@')), false);
+  assert.deepEqual(quedan.filter(key => !key.startsWith('session:')).sort(), [`account:${bea.account.id}`, 'email:bea@example.com', 'google:g-2']);
+  assert.equal((await call(auth, '/resolve', { session: bea.raw })).account.id, bea.account.id);
+  // Si vuelve a entrar, empieza con una cuenta nueva y vacía.
+  const otraVez = await call(auth, '/login', { provider: 'google', subject: 'g-1', email: 'ana@example.com', name: 'Ana' });
+  assert.notEqual(otraVez.account.id, movil.account.id);
+  assert.deepEqual((await call(auth, '/groups', { session: otraVez.raw })).groups, []);
 });
