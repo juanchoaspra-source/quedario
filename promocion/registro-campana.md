@@ -13,11 +13,11 @@ Lo lleva Claude: cada publicación que se hace, con su código y variante, y cad
 
 | Variante | Enfoque | Semana |
 |---|---|---|
-| **A** | «La he creado yo»: historia personal, pide que la prueben | Semana 1 |
-| **B** | El problema y la solución: protagonista la app; al final, «es un proyecto mío» | Semana 2 |
+| **A** | «La he creado yo»: historia personal, pide que la prueben | Se alternan dentro de cada ciudad y semana |
+| **B** | El problema y la solución: protagonista la app; al final, «es un proyecto mío» | (un grupo A, el siguiente B; en Threads, un día A y otro B) |
 
 Las dos son honestas: en ninguna se presenta la app como algo «encontrado» por casualidad.
-Para comparar bien: mismos sitios y mismo día de la semana y franja horaria en las dos semanas. Se compara la **conversión** (cuentas nuevas ÷ visitas) por variante y por red.
+Para comparar bien: misma ciudad, misma semana y misma franja horaria (ver plan-ciudades.md). Se compara la **conversión** (cuentas nuevas ÷ visitas) por variante y por red.
 
 Nota: el 10/12/2026 se hizo una visita de comprobación con el código `prueba-despliegue`; se puede ignorar.
 
