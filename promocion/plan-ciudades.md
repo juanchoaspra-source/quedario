@@ -98,6 +98,28 @@ Se espera a que Google Play apruebe la app para publicar. Mientras tanto:
 - se crean y se preparan los grupos semilla;
 - se tienen listos los textos.
 
+## Tipos de grupos de Facebook (decidido el 10/12/2026)
+
+Entran todos los grupos en los que se organizan quedadas:
+- quedadas;
+- amistad y conocer gente;
+- planes y ocio;
+- **solteros**;
+- excursiones, senderismo y rutas;
+- deporte en grupo;
+- mayores de 40, 50 y 65.
+
+En los de solteros, el mensaje habla de **planes en grupo** (tardeos, cenas, rutas), nunca de citas: Quedario no es una app para ligar.
+
+Quedan fuera los grupos de anuncios, noticias, fútbol y empleo.
+
+## Arranque de la campaña
+
+Empieza cuando Google Play apruebe la app. Lo compruebo en tu Gmail (correo de Google Play) y en Play Console. El mismo día:
+1. Se pone `EN_GOOGLE_PLAY = true` en /descargar.
+2. Se crea el grupo semilla de la ciudad.
+3. Se publica en Threads y en los grupos de Facebook ya aceptados.
+
 ## Madrid: grupos de Facebook priorizados
 
 Primero los de quedadas y amistad con actividad diaria:
