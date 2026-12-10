@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Dashboard } from '../src/analytics.js';
-import { cleanOrigin, cleanVariant, detectApp, detectDevice, networkOf } from '../src/campaign.js';
+import { cleanOrigin, cleanVariant, detectApp, detectDevice, networkOf, cityOf } from '../src/campaign.js';
 
 const newDashboard = () => {
   const data = new Map();
@@ -20,6 +20,9 @@ test('limpia los códigos de origen y variante', () => {
   assert.equal(networkOf('fb-senderismo'), 'Facebook');
   assert.equal(networkOf('x'), 'X');
   assert.equal(networkOf('desconocido'), 'Otros');
+  assert.equal(cityOf('fb-madrid-el-tardeo'), 'Madrid');
+  assert.equal(cityOf('th-barcelona'), 'Barcelona');
+  assert.equal(cityOf('x-perfil'), 'Sin ciudad');
 });
 
 test('reconoce la aplicación y el dispositivo desde los que se abre el enlace', () => {
@@ -42,6 +45,7 @@ test('cuenta visitas y cuentas nuevas por publicación, red y variante sin datos
   await record({ type: 'campaign-visit', origin: 'fb-senderismo', variant: 'a', app: 'Facebook', device: 'Android' });
   await record({ type: 'campaign-visit', origin: 'fb-senderismo', variant: 'a', app: 'Facebook', device: 'Android' });
   await record({ type: 'campaign-visit', origin: 'x', variant: 'b', app: 'X', device: 'Ordenador' });
+  await record({ type: 'campaign-visit', origin: 'th-madrid', variant: 'a', app: 'Threads', device: 'Android' });
   await record({ type: 'campaign-account', origin: 'fb-senderismo', variant: 'a' });
   await record({ type: 'campaign-account', origin: '' });
   await record({ type: 'campaign-visit', origin: '../malo' });
@@ -53,11 +57,12 @@ test('cuenta visitas y cuentas nuevas por publicación, red y variante sin datos
   assert.equal(fb.network, 'Facebook');
   assert.deepEqual(fb.apps, { Facebook: 2 });
   assert.deepEqual(fb.devices, { Android: 2 });
-  assert.deepEqual(campaign.byVariant.map(item => [item.name, item.visits, item.accounts]), [['A', 2, 1], ['B', 1, 0]]);
+  assert.deepEqual(campaign.byVariant.map(item => [item.name, item.visits, item.accounts]), [['A', 3, 1], ['B', 1, 0]]);
+  assert.equal(campaign.byCity.find(item => item.name === 'Madrid').visits, 1);
   assert.equal(campaign.byNetwork.find(item => item.name === 'Facebook').accounts, 1);
   assert.equal(campaign.origins.find(item => item.origin === 'sin-campana').accounts, 1);
-  assert.equal(campaign.origins.length, 3);
-  assert.equal(campaign.days.at(-1).visits, 3);
+  assert.equal(campaign.origins.length, 4);
+  assert.equal(campaign.days.at(-1).visits, 4);
   assert.equal(campaign.days.at(-1).accounts, 2);
   assert.ok(!JSON.stringify(data.get('stats')).includes('Pixel'));
 });

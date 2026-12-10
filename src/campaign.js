@@ -59,6 +59,10 @@ export function detectDevice(userAgent) {
 const NETWORKS = { fb: 'Facebook', ig: 'Instagram', x: 'X', th: 'Threads', li: 'LinkedIn', tt: 'TikTok', wa: 'WhatsApp', tg: 'Telegram', rd: 'Reddit', pr: 'Prensa', web: 'Web' };
 export const networkOf = origin => NETWORKS[String(origin).split('-')[0]] || 'Otros';
 
+// Ciudad: segundo tramo del código (p. ej. fb-madrid-el-tardeo → Madrid). Ordenadas por población.
+const CITIES = { madrid: 'Madrid', barcelona: 'Barcelona', bcn: 'Barcelona', valencia: 'Valencia', sevilla: 'Sevilla', zaragoza: 'Zaragoza', malaga: 'Málaga', murcia: 'Murcia', palma: 'Palma', laspalmas: 'Las Palmas', bilbao: 'Bilbao', alicante: 'Alicante', cordoba: 'Córdoba', valladolid: 'Valladolid', vigo: 'Vigo', gijon: 'Gijón', hospitalet: "L'Hospitalet", vitoria: 'Vitoria', coruna: 'A Coruña', granada: 'Granada', elche: 'Elche', oviedo: 'Oviedo', asturias: 'Asturias', tenerife: 'Tenerife', pamplona: 'Pamplona', santander: 'Santander', sansebastian: 'San Sebastián', salamanca: 'Salamanca', burgos: 'Burgos', leon: 'León', cadiz: 'Cádiz', espana: 'Toda España' };
+export const cityOf = origin => CITIES[String(origin).split('-')[1]] || 'Sin ciudad';
+
 const emptyEntry = () => ({ visits: 0, accounts: 0, variants: {}, apps: {}, devices: {}, first: '', last: '' });
 const today = when => new Date(when || Date.now()).toISOString().slice(0, 10);
 
@@ -101,7 +105,7 @@ export function trimCampaign(stats, keepDays = 400) {
 const rate = (accounts, visits) => visits ? Math.round((accounts / visits) * 1000) / 10 : 0;
 export function campaignSummary(stats) {
   const origins = Object.entries(stats.campaign?.origins || {}).map(([origin, entry]) => ({
-    origin, network: origin === 'sin-campana' ? 'Sin campaña' : networkOf(origin),
+    origin, network: origin === 'sin-campana' ? 'Sin campaña' : networkOf(origin), city: cityOf(origin),
     visits: entry.visits, accounts: entry.accounts, conversion: rate(entry.accounts, entry.visits),
     variants: entry.variants, apps: entry.apps, devices: entry.devices, first: entry.first, last: entry.last
   })).sort((a, b) => b.accounts - a.accounts || b.visits - a.visits || a.origin.localeCompare(b.origin));
@@ -114,6 +118,7 @@ export function campaignSummary(stats) {
     return Object.values(totals).map(total => ({ ...total, conversion: rate(total.accounts, total.visits) })).sort((a, b) => b.accounts - a.accounts || b.visits - a.visits);
   };
   const byNetwork = group(item => [[item.network, item]]);
+  const byCity = group(item => item.origin === 'sin-campana' ? [] : [[item.city, item]]);
   const byVariant = group(item => Object.entries(item.variants || {}).map(([variant, counts]) => [variant.toUpperCase(), counts]));
   const apps = {};
   for (const item of origins) for (const [app, count] of Object.entries(item.apps || {})) apps[app] = (apps[app] || 0) + count;
@@ -122,5 +127,5 @@ export function campaignSummary(stats) {
     const day = new Date(Date.now() - (29 - index) * 86400000).toISOString().slice(0, 10);
     return { day, ...(stats.campaign?.daily?.[day] || { visits: 0, accounts: 0 }) };
   });
-  return { origins, byNetwork, byVariant, byApp, days };
+  return { origins, byNetwork, byCity, byVariant, byApp, days };
 }
