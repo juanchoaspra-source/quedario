@@ -25,3 +25,12 @@ Nota: el 10/12/2026 se hizo una visita de comprobación con el código `prueba-d
 
 | Fecha | Red | Sitio (perfil o grupo) | Código | Variante | Enlace a la publicación | Reacciones (fecha) | Notas |
 |---|---|---|---|---|---|---|---|
+| 10/12/2026 | Threads | Perfil @juanchoaspra · tema «Quedadas Madrid» | th-madrid | A | (pendiente de que pulses «Publicar») | — | Primer hilo de Madrid |
+
+## Grupos de Facebook: solicitudes para unirse (2 o 3 al día)
+
+| Fecha | Ciudad | Grupo | Estado |
+|---|---|---|---|
+| 10/12/2026 | Madrid | El Tardeo Madrid Quedadas (privado, 31,7 mil) | Pendiente de pulsar «Unirte» |
+| 10/12/2026 | Madrid | B- Grupo de Amistad en Madrid (privado, 22,3 mil) | Pendiente de pulsar «Unirte» |
+| 10/12/2026 | Madrid | Planes para el Finde en Madrid (público, 7,5 mil) | Pendiente de pulsar «Unirte» |
