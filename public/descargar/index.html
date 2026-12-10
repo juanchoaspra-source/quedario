@@ -16,12 +16,16 @@
 <a class="web button-link" href="/">Úsala ya desde el navegador (móvil u ordenador) →</a>
 <p class="muted" style="margin-top:22px"><a href="/terminos/">Condiciones</a> · <a href="/privacidad/">Privacidad</a></p>
 </section></main>
+<script src="/campana.js?v=1"></script>
 <script>
 // Cuando Google Play apruebe la app, cambiar a true.
 const EN_GOOGLE_PLAY = false;
 const play = document.getElementById('play');
+// Google Play recibe el origen de la publicación para el informe de adquisición de Play Console.
+const campana = window.quedarioCampana?.();
+const referrer = campana ? '&referrer=' + encodeURIComponent('utm_source=' + campana.o + '&utm_medium=social&utm_campaign=' + (campana.v || 'sin-variante')) : '';
 play.innerHTML = EN_GOOGLE_PLAY
-  ? '<a class="boton-play" href="https://play.google.com/store/apps/details?id=com.quedario.app">Descargar en Google Play</a>'
+  ? '<a class="boton-play" href="https://play.google.com/store/apps/details?id=com.quedario.app' + referrer + '">Descargar en Google Play</a>'
   : '<span class="pronto">Muy pronto en Google Play</span>';
 </script>
 </html>

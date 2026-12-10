@@ -478,6 +478,21 @@ function dashboardGroup(group) {
   const channels = { whatsapp:'WhatsApp', telegram:'Telegram', facebook:'Facebook', otro:'Otro canal' };
   return `<article class="card location-card"><div><h3>${esc(group.name)}</h3><p>${esc(group.city || 'Ciudad no indicada')}</p><p class="muted">Creado para ${esc(channels[group.platform] || 'WhatsApp')}</p></div><div class="location-counts"><strong>${group.members}</strong><span>${group.members === 1 ? 'persona inscrita' : 'personas inscritas'}</span><strong>${group.activities}</strong><span>planes</span><strong>${group.signups}</strong><span>inscripciones</span></div></article>`;
 }
+// Campaña de promoción: visitas y cuentas nuevas por publicación (origen), red, variante A/B y aplicación.
+function campaignTable(title, rows, columns, empty) {
+  if (!rows?.length) return `<h3>${esc(title)}</h3><p class="muted">${esc(empty)}</p>`;
+  return `<h3>${esc(title)}</h3><div class="campaign-table"><table><thead><tr>${columns.map(([label]) => `<th>${esc(label)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${columns.map(([, value]) => `<td>${esc(String(value(row)))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function renderCampaign(campaign) {
+  const top = counts => Object.entries(counts || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, count]) => `${name} (${count})`).join(', ') || '—';
+  const variants = row => Object.entries(row.variants || {}).map(([variant, counts]) => `${variant.toUpperCase()}: ${counts.visits}/${counts.accounts}`).join(' · ') || '—';
+  const totals = (campaign?.days || []).reduce((sum, day) => ({ visits: sum.visits + day.visits, accounts: sum.accounts + day.accounts }), { visits: 0, accounts: 0 });
+  $('#dashboard-campaign').innerHTML = `<div class="toolbar"><div><h2>Campaña</h2><p class="muted">Visitas y cuentas nuevas según la publicación de la que llegan (enlaces con ?o=…). Últimos 30 días: ${totals.visits} visitas y ${totals.accounts} cuentas nuevas.</p></div></div>`
+    + campaignTable('Por red', campaign?.byNetwork, [['Red', row => row.name], ['Visitas', row => row.visits], ['Cuentas nuevas', row => row.accounts], ['Conversión', row => row.conversion + ' %']], 'Aún no hay visitas de la campaña.')
+    + campaignTable('Prueba A/B', campaign?.byVariant, [['Variante', row => row.name], ['Visitas', row => row.visits], ['Cuentas nuevas', row => row.accounts], ['Conversión', row => row.conversion + ' %']], 'Aún no hay publicaciones con variante (v=a, v=b…).')
+    + campaignTable('Desde qué aplicación se abre el enlace', campaign?.byApp, [['Aplicación', row => row.name], ['Visitas', row => row.visits]], 'Aún no hay datos.')
+    + campaignTable('Por publicación', campaign?.origins, [['Publicación', row => row.origin], ['Red', row => row.network], ['Visitas', row => row.visits], ['Cuentas nuevas', row => row.accounts], ['Conversión', row => row.conversion + ' %'], ['A/B (visitas/cuentas)', variants], ['Aplicaciones', row => top(row.apps)], ['Dispositivos', row => top(row.devices)], ['Última visita', row => row.last || '—']], 'Aún no hay publicaciones con visitas.');
+}
 async function refreshDashboard(key) {
   const response = await fetch('/api/admin/dashboard/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key }, body: JSON.stringify({ groupIds: Object.keys(saved) }) });
   const result = await response.json();
@@ -493,6 +508,7 @@ async function loadDashboard(key) {
   $('#dashboard-data').innerHTML = [['groups', data.activeGroups], ['users', data.uniqueMembers], ['dailyUsers', data.averageDailyUsers], ['activities', data.currentActivities], ['signups', data.currentSignups], ['locations', data.locations.length]].map(([key, value]) => dashboardCard(key, value)).join('');
   renderDashboardExplanation();
   renderDashboardInsights(data);
+  renderCampaign(data.campaign);
   $('#dashboard-groups').innerHTML = `<div class="toolbar"><div><h2>Grupos creados</h2><p class="muted">Actualiza los datos de todos los grupos registrados.</p></div><button type="button" class="secondary" id="refresh-dashboard">Actualizar datos reales</button></div>${data.groups?.length ? `<div class="agenda-list">${data.groups.map(dashboardGroup).join('')}</div>` : '<p class="muted">Pulsa “Actualizar datos reales” para incorporar los grupos existentes.</p>'}`;
   $('#dashboard-locations').innerHTML = `<div class="toolbar"><h2>Fichas de locales</h2><button type="button" class="secondary" id="enrich-places">Completar fichas pendientes</button></div><p class="muted">Consulta hasta 20 locales sin ficha en cada actualización. Las personas apuntadas reflejan inscripciones; podrás confirmar asistencia real cuando incorporemos ese paso.</p>${data.locations.length ? `<div class="agenda-list">${data.locations.map(location => `<article class="card location-card"><div><h3>${esc(location.google?.name || location.place)}</h3><p>${esc(location.city)}</p></div>${locationCounts(location)}${googlePlaceDetails(location)}<a class="map-link" href="${esc(location.google?.mapsUrl || mapsUrl(`${location.place}, ${location.city}`, location.location))}" target="_blank" rel="noopener noreferrer">Abrir ficha en Google Maps ↗</a></article>`).join('')}</div>` : '<p class="muted">Aún no hay locales registrados.</p>'}`;
   renderDashboardMap(data.locations);
@@ -629,7 +645,7 @@ async function compressProfilePhoto(file) {
   return canvas.toDataURL('image/webp', 0.78);
 }
 async function googleCredential(response) {
-  const result = await fetch('/api/auth/google', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ credential: response.credential }) });
+  const result = await fetch('/api/auth/google', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ credential: response.credential, campaign: window.quedarioCampana?.() || null }) });
   const data = await result.json(); if (!result.ok) throw new Error(data.error || 'No se pudo iniciar sesión.');
   await signedIn(data.account);
 }
@@ -677,7 +693,7 @@ async function setupAuth() {
   document.head.append(script);
 }
 $('#dev-login').onsubmit = event => { event.preventDefault(); action(async () => {
-  const response = await fetch('/api/auth/dev', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) });
+  const response = await fetch('/api/auth/dev', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ ...Object.fromEntries(new FormData(event.target)), campaign: window.quedarioCampana?.() || null }) });
   const data = await response.json(); if (!response.ok) throw new Error(data.error || 'No se pudo entrar.');
   await signedIn(data.account);
 }); };

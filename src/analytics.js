@@ -1,3 +1,4 @@
+import { recordCampaignVisit, recordCampaignAccount, trimCampaign, campaignSummary } from './campaign.js';
 const empty = () => ({ groupsCreated: 0, groupsDeleted: 0, membersJoined: 0, activitiesCreated: 0, signups: 0, groups: {}, locations: {}, aliases: {}, daily: { activeUsers: {}, activities: {}, signups: {} } });
 const clean = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const groupMetadata = event => ({ name: clean(event.name, 80) || 'Grupo sin nombre', city: clean(event.city, 80), platform: ['whatsapp', 'telegram', 'facebook', 'otro'].includes(event.platform) ? event.platform : 'whatsapp' });
@@ -102,7 +103,8 @@ export class Dashboard {
       const timeline = lastDays().map(day => ({ day, users: (stats.daily?.activeUsers?.[day] || []).length, activities: dailyNumber(stats.daily, 'activities', day), signups: dailyNumber(stats.daily, 'signups', day) }));
       const averageDailyUsers = Math.round((timeline.reduce((sum, day) => sum + day.users, 0) / timeline.length) * 10) / 10;
       const activeGroupDetails = groups.filter(group => group.activities || group.signups).sort((a, b) => (b.activities + b.signups) - (a.activities + a.signups)).slice(0, 20);
-      return Response.json({ ...stats, activeGroups, uniqueMembers, currentActivities, currentSignups, locations, groups, timeline, averageDailyUsers, activeGroupDetails });
+      const { campaign: _campaign, ...publicStats } = stats;
+      return Response.json({ ...publicStats, campaign: campaignSummary(stats), activeGroups, uniqueMembers, currentActivities, currentSignups, locations, groups, timeline, averageDailyUsers, activeGroupDetails });
     }
     if (request.method !== 'POST') return Response.json({ error: 'Método no permitido.' }, { status: 405 });
     if (url.pathname === '/enrich') {
@@ -192,7 +194,10 @@ export class Dashboard {
         location.months[month].signups++;
       }
     }
+    if (event.type === 'campaign-visit') recordCampaignVisit(stats, event);
+    if (event.type === 'campaign-account') recordCampaignAccount(stats, event);
     trimDaily(stats);
+    trimCampaign(stats);
     await this.ctx.storage.put('stats', stats);
     return Response.json({ ok: true });
   }

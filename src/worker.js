@@ -2,6 +2,7 @@ import { text, eventInput, enroll, addComment, publicGroup } from './domain.js';
 import { migrate, isAdmin, canRead, ensureMember, linkLegacyIdentity, passwordMatches, setPassword } from './access.js';
 import { slugify, namesRequest } from './names.js';
 import { analyticsRequest } from './analytics.js';
+import { cleanOrigin, cleanVariant, detectApp, detectDevice } from './campaign.js';
 import { rateLimit } from './limits.js';
 import { authRequest } from './auth.js';
 import { assetLinks } from './assetlinks.js';
@@ -23,6 +24,11 @@ const securityHeaders = {
 };
 const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers: { ...securityHeaders, ...headers } });
 const groupPlatform = value => ['whatsapp', 'telegram', 'facebook', 'otro'].includes(value) ? value : 'whatsapp';
+// Cuenta nueva: se atribuye a la publicación de la campaña de la que llegó la persona (sin guardar quién es).
+async function recordNewAccount(env, result, campaign) {
+  if (!result?.created) return;
+  await analyticsRequest(env, { type: 'campaign-account', origin: cleanOrigin(campaign?.o), variant: cleanVariant(campaign?.v) }).catch(() => {});
+}
 function secure(response) {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(securityHeaders)) if (!headers.has(name)) headers.set(name, value);
@@ -48,8 +54,9 @@ export default {
     // Acceso de pruebas solo para el servidor local (wrangler dev --var DEV_LOGIN:1). Nunca se activa en quedario.com.
     if (url.pathname === '/api/auth/dev' && request.method === 'POST') {
       if (env.DEV_LOGIN !== '1' || !['localhost', '127.0.0.1'].includes(url.hostname)) return json({ error: 'Ruta no encontrada.' }, 404);
-      const { name, email } = await request.json();
+      const { name, email, campaign } = await request.json();
       const result = await (await authRequest(env, '/login', { provider: 'dev', subject: String(email || name), email, name })).json();
+      await recordNewAccount(env, result, campaign);
       return json({ account: result.account }, 200, { 'Set-Cookie': `quedario_session=${result.raw}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax` });
     }
     // Acceso de revisión para Google Play (ver src/review.js). Sin el secreto REVIEW_LOGIN_PASSWORD no existe.
@@ -77,13 +84,25 @@ export default {
     }
     if (url.pathname === '/api/auth/google' && request.method === 'POST') {
       if (!env.GOOGLE_CLIENT_ID) return json({ error: 'El acceso con Google aún no está configurado.' }, 503);
-      const { credential } = await request.json();
+      const { credential, campaign } = await request.json();
       if (typeof credential !== 'string' || credential.length > 4096) return json({ error: 'Credencial de Google no válida.' }, 400);
       const verified = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
       const profile = await verified.json();
       if (!verified.ok || profile.aud !== env.GOOGLE_CLIENT_ID || profile.email_verified !== 'true' || !profile.sub) return json({ error: 'Google no ha podido verificar esta cuenta.' }, 401);
       const result = await (await authRequest(env, '/login', { subject: profile.sub, email: profile.email, name: profile.name || profile.email, picture: profile.picture || '' })).json();
+      await recordNewAccount(env, result, campaign);
       return json({ account: result.account }, 200, { 'Set-Cookie': `quedario_session=${result.raw}; Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax` });
+    }
+    // Visita llegada desde una publicación de la campaña (?o=origen&v=variante). Solo se suman contadores.
+    if (url.pathname === '/api/campana/visita' && request.method === 'POST') {
+      const body = await request.json().catch(() => ({}));
+      const origin = cleanOrigin(body.o);
+      if (!origin) return json({ ok: false }, 400);
+      const limit = await rateLimit(env, 'campaign-visit', clientKey, 20, 60 * 60000);
+      if (!limit.allowed) return json({ ok: true });
+      const agent = request.headers.get('User-Agent') || '';
+      await analyticsRequest(env, { type: 'campaign-visit', origin, variant: cleanVariant(body.v), app: detectApp(agent, typeof body.ref === 'string' ? body.ref.slice(0, 300) : ''), device: detectDevice(agent) });
+      return json({ ok: true });
     }
     const named=url.pathname.match(/^\/api\/resolve\/([a-z0-9-]{1,65})$/);
     if(named && request.method==='GET') {

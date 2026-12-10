@@ -37,6 +37,7 @@ export class Auth {
       const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
       let account = await this.byProvider(providerKey);
       if (!account && email) account = await this.account(await this.ctx.storage.get(`email:${email}`));
+      const created = !account;
       if (!account) account = { id: crypto.randomUUID(), name: '', email, picture: '', providers: [] };
       account.name = String(body.name || account.name || email || 'Persona').slice(0, 80);
       if (email && !account.email) account.email = email;
@@ -48,7 +49,7 @@ export class Auth {
       if (account.email) await this.ctx.storage.put(`email:${account.email}`, account.id);
       const raw = `${crypto.randomUUID()}${crypto.randomUUID()}`;
       await this.ctx.storage.put(`session:${await hash(raw)}`, { accountId: account.id, expiresAt: Date.now() + 1000 * 60 * 60 * 24 * SESSION_DAYS });
-      return json({ raw, account: publicAccount(account) });
+      return json({ raw, account: publicAccount(account), created });
     }
     // Lista de grupos de la cuenta: la mantiene el Worker cada vez que la cuenta abre, crea o pierde un grupo.
     if (path === '/remember' || path === '/forget') {
