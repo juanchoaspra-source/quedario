@@ -669,6 +669,7 @@ async function setupAuth() {
   const [config, me] = await Promise.all([fetch('/api/auth/config').then(response => response.json()), fetch('/api/auth/me').then(response => response.json())]);
   account = me.account; renderAccount();
   $('#dev-login').hidden = !config.devLogin;
+  $('#review-login').hidden = !config.reviewLogin;
   if (!config.googleClientId) { if (!config.devLogin) $('#login-status').textContent = 'El acceso con Google aún no está disponible. Vuelve a intentarlo más tarde.'; return; }
   const script = document.createElement('script'); script.src = 'https://accounts.google.com/gsi/client'; script.async = true;
   script.onload = () => { google.accounts.id.initialize({ client_id: config.googleClientId, callback: response => action(() => googleCredential(response)), auto_select: false }); googleReady = true; renderLoginButton(); };
@@ -679,6 +680,11 @@ $('#dev-login').onsubmit = event => { event.preventDefault(); action(async () =>
   const response = await fetch('/api/auth/dev', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) });
   const data = await response.json(); if (!response.ok) throw new Error(data.error || 'No se pudo entrar.');
   await signedIn(data.account);
+}); };
+$('#review-form').onsubmit = event => { event.preventDefault(); action(async () => {
+  const response = await fetch('/api/auth/review', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) });
+  const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || 'No se pudo entrar.');
+  event.target.reset(); await signedIn(data.account);
 }); };
 $('#account').onclick = () => { $('#account-dialog').showModal(); };
 $('#account-close').onclick = () => $('#account-dialog').close();

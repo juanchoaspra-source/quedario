@@ -5,6 +5,7 @@ import { analyticsRequest } from './analytics.js';
 import { rateLimit } from './limits.js';
 import { authRequest } from './auth.js';
 import { assetLinks } from './assetlinks.js';
+import { REVIEW_EMAIL, REVIEW_NAME, reviewLoginEnabled, reviewCredentialsMatch } from './review.js';
 import { Reports, reportSnapshot, moderate, reportsRequest, REPORT_KINDS, REPORT_REASONS } from './reports.js';
 export { Reports };
 export { Names } from './names.js';
@@ -37,7 +38,7 @@ export default {
     const bodyLimit = url.pathname === '/api/auth/profile' ? 120000 : url.pathname.includes('/events') ? 200000 : 16384;
     if (Number(request.headers.get('Content-Length')) > bodyLimit) return json({ error: 'Petición demasiado grande.' }, 413);
     const clientKey = request.headers.get('CF-Connecting-IP') || 'unknown';
-    if (url.pathname === '/api/auth/config' && request.method === 'GET') return json({ googleClientId: env.GOOGLE_CLIENT_ID || '', devLogin: env.DEV_LOGIN === '1' && ['localhost', '127.0.0.1'].includes(url.hostname) });
+    if (url.pathname === '/api/auth/config' && request.method === 'GET') return json({ googleClientId: env.GOOGLE_CLIENT_ID || '', devLogin: env.DEV_LOGIN === '1' && ['localhost', '127.0.0.1'].includes(url.hostname), reviewLogin: reviewLoginEnabled(env) });
     const session = request.headers.get('Cookie')?.match(/(?:^|;\s*)quedario_session=([^;]+)/)?.[1];
     if (url.pathname === '/api/auth/me' && request.method === 'GET') return json(await (await authRequest(env, '/resolve', { session })).json());
     if (url.pathname === '/api/me/groups' && request.method === 'GET') {
@@ -50,6 +51,16 @@ export default {
       const { name, email } = await request.json();
       const result = await (await authRequest(env, '/login', { provider: 'dev', subject: String(email || name), email, name })).json();
       return json({ account: result.account }, 200, { 'Set-Cookie': `quedario_session=${result.raw}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax` });
+    }
+    // Acceso de revisión para Google Play (ver src/review.js). Sin el secreto REVIEW_LOGIN_PASSWORD no existe.
+    if (url.pathname === '/api/auth/review' && request.method === 'POST') {
+      if (!reviewLoginEnabled(env)) return json({ error: 'Ruta no encontrada.' }, 404);
+      const limit = await rateLimit(env, 'review-login', clientKey, 10, 15 * 60000);
+      if (!limit.allowed) return json({ error: 'Demasiados intentos. Inténtalo más tarde.' }, 429, { 'Retry-After': String(limit.retryAfter) });
+      const { email, password } = await request.json();
+      if (!await reviewCredentialsMatch(env, email, password)) return json({ error: 'Usuario o contraseña incorrectos.' }, 401);
+      const result = await (await authRequest(env, '/login', { provider: 'review', subject: 'google-play', email: REVIEW_EMAIL, name: REVIEW_NAME })).json();
+      return json({ account: result.account }, 200, { 'Set-Cookie': `quedario_session=${result.raw}; Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax` });
     }
     if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
       const result = await (await authRequest(env, '/logout', { session })).json();
