@@ -40,248 +40,166 @@
 <main>
 
 <div class="aviso">
-  <strong>Enlace de todas las publicaciones:</strong> <code>https://quedario.com/descargar</code>. Mientras Google revisa la app, esa página dice «Muy pronto en Google Play» y deja usarla en el navegador. Cuando la aprueben, el botón llevará directamente a Google Play, sin cambiar ninguna publicación.<br>
+  <strong>Enlace de todas las publicaciones:</strong> <code>https://quedario.com/descargar</code> con el código de cada publicación. Mientras Google revisa la app, esa página dice «Muy pronto en Google Play» y deja usarla en el navegador. Cuando la aprueben, el botón llevará directamente a Google Play, sin cambiar ninguna publicación.<br>
   <strong>Imágenes:</strong> en <code>G:\Mi unidad\Software propio\quedario\android\</code>: <code>grafico-destacado-1024x500.png</code> y la carpeta <code>capturas</code> (4 pantallas).<br>
   <strong>Ritmo recomendado:</strong> 2 o 3 sitios al día, no todo a la vez. En grupos, lee antes las normas y publica una sola vez.
 </div>
 
+<div class="aviso" style="background:#eef6f1;border-color:#b9d8c7">
+  <strong>Variante de esta semana:</strong>
+  <label><input type="radio" name="variante" value="a"> A · «La he creado yo» (historia personal)</label>
+  <label style="margin-left:12px"><input type="radio" name="variante" value="b"> B · El problema y la solución (protagonista la app)</label><br>
+  <span class="nota">Cada enlace lleva el código de la publicación y la variante (por ejemplo <code>?o=x&amp;v=a</code>). Los resultados salen en quedario.com/tablero → «Campaña».</span>
+</div>
 <div id="contenido"></div>
 
 </main>
 <div class="copiado" id="copiado">Texto copiado</div>
 
 <script>
-const ENLACE = 'https://quedario.com/descargar';
+const BASE = 'https://quedario.com/descargar';
+let variante = localStorage.getItem('quedario-promo-variante') || 'a';
+const enlace = codigo => BASE + '?o=' + codigo + '&v=' + variante;
+const corto = codigo => 'quedario.com/descargar?o=' + codigo + '&v=' + variante;
+const slug = texto => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 const enc = encodeURIComponent;
 
+// Cada tarjeta: código de origen (o), textos A y B (función que recibe el enlace) y cómo abrir la red.
 const secciones = [
 {
   titulo: '1 · Tu propia gente (lo que más funciona)',
   tarjetas: [
-    {
-      id: 'whatsapp',
-      red: 'WhatsApp: contactos y grupos',
-      donde: 'Envíalo a tus grupos de amigos, familia, deporte… y ponlo en tu estado.',
-      texto: `¡Hola! 👋 He creado una app para organizar quedadas sin perdernos en el chat: Quedario.
-
-Creas el grupo, compartes el enlace y cada plan queda con fecha, lugar, mapa y plazas. Te apuntas con un toque y, si se llena, lista de espera automática.
-
-Es gratis y sin anuncios. ¿La probáis con el próximo plan y me decís qué tal? 🙏
-${ENLACE}`,
-      abrir: t => 'https://wa.me/?text=' + enc(t)
-    },
-    {
-      id: 'telegram',
-      red: 'Telegram',
-      donde: 'Grupos y canales en los que estés.',
-      texto: `He creado Quedario 📅: una app gratis para organizar las quedadas de tus grupos sin 200 mensajes en el chat. Fecha, lugar, plazas y lista de espera en un solo enlace. ¡Probadla y contadme!`,
-      abrir: t => 'https://t.me/share/url?url=' + enc(ENLACE) + '&text=' + enc(t)
-    }
+    { id: 'wa', codigo: 'wa-contactos', red: 'WhatsApp: grupos y contactos', donde: 'Envíalo a tus grupos de amigos, familia o deporte.',
+      A: l => `¡Hola! 👋 He creado una app para organizar quedadas sin perdernos en el chat: Quedario.\n\nCreas el grupo, compartes el enlace y cada plan queda con fecha, lugar, mapa y plazas. Te apuntas con un toque y, si se llena, lista de espera automática.\n\nEs gratis y sin anuncios. ¿La probáis con el próximo plan y me decís qué tal? 🙏\n${l}`,
+      B: l => `¿Organizamos el próximo plan por aquí? 📅 Quedario: cada quedada con fecha, lugar y plazas, te apuntas con un toque y se acabó el «¿quién viene?» con 200 mensajes. Gratis y sin anuncios.\n${l}`,
+      abrir: t => 'https://wa.me/?text=' + enc(t) },
+    { id: 'wa-estado', codigo: 'wa-estado', red: 'WhatsApp: estado', donde: 'Pon una captura de la app y este texto en tu estado.',
+      A: l => `He creado Quedario 📅 para organizar quedadas sin 200 mensajes. ¡Pruébala! ${l}`,
+      B: l => `¿Cerrar una cena = 200 mensajes? 😩 Con Quedario, un enlace y listo 📅 ${l}`,
+      abrir: t => 'https://wa.me/?text=' + enc(t) },
+    { id: 'tg', codigo: 'tg-grupos', red: 'Telegram', donde: 'Grupos y canales en los que estés.',
+      A: l => `He creado Quedario 📅: una app gratis para organizar las quedadas de tus grupos sin 200 mensajes en el chat. Fecha, lugar, plazas y lista de espera en un solo enlace. ¡Probadla y contadme! ${l}`,
+      B: l => `Para organizar quedadas sin saturar el grupo: Quedario 📅 Fecha, lugar, plazas y lista de espera en un solo enlace. Gratis y sin anuncios. ${l}`,
+      abrir: t => 'https://t.me/share/url?url=' + enc(BASE) + '&text=' + enc(t) }
   ]
 },
 {
   titulo: '2 · Tus perfiles en redes',
   tarjetas: [
-    {
-      id: 'x',
-      red: 'X (Twitter)',
-      donde: 'Publicación en tu perfil. Ya va con el enlace dentro.',
-      texto: `He creado Quedario 📅 una app gratis para organizar las quedadas de tus grupos sin 200 mensajes en el chat: fecha, lugar, plazas y lista de espera en un enlace.
-
-Sin anuncios. Hecha en Asturias 💚
-👉 ${ENLACE}
-#quedadas #Asturias`,
-      abrir: t => 'https://x.com/intent/post?text=' + enc(t)
-    },
-    {
-      id: 'threads',
-      red: 'Threads',
-      donde: 'Publicación en tu perfil. En Threads funcionan las preguntas: invita a responder.',
-      texto: `¿Cuántos mensajes hacen falta en vuestro grupo para cerrar una cena? 😅
-
-En los míos, demasiados. Por eso he creado Quedario: creas el grupo, compartes el enlace por WhatsApp y cada plan queda con fecha, lugar, mapa y plazas. Te apuntas con un toque; si se llena, lista de espera automática.
-
-Gratis, sin anuncios y hecha en Asturias. Busco gente que la pruebe y me diga qué mejorar 👇
-${ENLACE}`,
-      abrir: t => 'https://www.threads.net/intent/post?text=' + enc(t)
-    },
-    {
-      id: 'facebook-perfil',
-      red: 'Facebook: tu perfil',
-      donde: '«Abrir» prepara el enlace con su vista previa; pega el texto encima (ya está copiado al pulsar «Abrir»).',
-      texto: `Os presento un proyecto personal en el que llevo tiempo trabajando: Quedario 📅
-
-Nace de algo que nos pasa a todos: para quedar a cenar, hacer una ruta o echar un pádel hacen falta cientos de mensajes en el grupo y al final nadie sabe quién va.
-
-Con Quedario:
-✅ Creas un grupo y compartes el enlace por WhatsApp
-✅ Cada quedada con fecha, lugar, mapa y número de plazas
-✅ Te apuntas con un toque y, si se llena, lista de espera automática
-✅ Tu agenda con los planes de todos tus grupos
-
-Es gratis y sin anuncios. Me ayudaría mucho que la probarais y la compartierais 🙏`,
-      copiarAlAbrir: true,
-      abrir: () => 'https://www.facebook.com/sharer/sharer.php?u=' + enc(ENLACE)
-    },
-    {
-      id: 'linkedin',
-      red: 'LinkedIn',
-      donde: 'Tu perfil profesional: aquí funciona contar la historia del proyecto.',
-      texto: `He publicado mi primera app de un proyecto personal: Quedario 📅
-
-La idea salió de un problema muy cotidiano: organizar una quedada en un grupo de WhatsApp acaba en cientos de mensajes y nadie sabe quién va.
-
-Quedario lo resuelve con un enlace: cada plan tiene fecha, lugar, mapa y plazas; la gente se apunta con un toque y hay lista de espera automática.
-
-Lo he desarrollado de principio a fin: web, app Android, privacidad, moderación y publicación en Google Play. Gratis y sin anuncios.
-
-Cualquier comentario o prueba me ayuda muchísimo 👇
-${ENLACE}
-
-#emprendimiento #proyectopersonal #apps #Asturias`,
-      abrir: t => 'https://www.linkedin.com/feed/?shareActive=true&text=' + enc(t)
-    }
+    { id: 'x', codigo: 'x-perfil', red: 'X (Twitter)', donde: 'Publicación en tu perfil.',
+      A: l => `He creado Quedario 📅 una app gratis para organizar las quedadas de tus grupos sin 200 mensajes en el chat: fecha, lugar, plazas y lista de espera en un enlace.\n\nSin anuncios. Hecha en Asturias 💚\n👉 ${l}`,
+      B: l => `Organizar una cena con el grupo: 187 mensajes y nadie sabe quién viene 🙃\n\nQuedario lo arregla: un enlace con fecha, lugar y plazas; te apuntas con un toque y hay lista de espera. Gratis.\n👉 ${l}`,
+      abrir: t => 'https://x.com/intent/post?text=' + enc(t) },
+    { id: 'th', codigo: 'th-perfil', red: 'Threads', donde: 'Publicación en tu perfil. En Threads funcionan las preguntas.',
+      A: l => `¿Cuántos mensajes hacen falta en vuestro grupo para cerrar una cena? 😅\n\nEn los míos, demasiados. Por eso he creado Quedario: creas el grupo, compartes el enlace por WhatsApp y cada plan queda con fecha, lugar, mapa y plazas. Te apuntas con un toque; si se llena, lista de espera automática.\n\nGratis, sin anuncios y hecha en Asturias. Busco gente que la pruebe y me diga qué mejorar 👇\n${l}`,
+      B: l => `¿Cuántos mensajes hacen falta en vuestro grupo para cerrar una cena? 😅\n\nCon Quedario: un enlace, fecha, lugar y plazas. Cada uno se apunta con un toque y, si se llena, lista de espera automática. Se acabó el «¿al final quién viene?».\n\nGratis y sin anuncios 👇\n${l}`,
+      abrir: t => 'https://www.threads.net/intent/post?text=' + enc(t) },
+    { id: 'fb', codigo: 'fb-perfil', red: 'Facebook: tu perfil', donde: 'En «Crear publicación» pega el texto (ya lleva el enlace).',
+      A: l => `Os presento un proyecto personal en el que llevo tiempo trabajando: Quedario 📅\n\nNace de algo que nos pasa a todos: para quedar a cenar, hacer una ruta o echar un pádel hacen falta cientos de mensajes en el grupo y al final nadie sabe quién va.\n\n✅ Creas un grupo y compartes el enlace por WhatsApp\n✅ Cada quedada con fecha, lugar, mapa y número de plazas\n✅ Te apuntas con un toque y, si se llena, lista de espera automática\n✅ Tu agenda con los planes de todos tus grupos\n\nGratis y sin anuncios. Me ayudaría mucho que la probarais y la compartierais 🙏\n${l}`,
+      B: l => `¿Os pasa que para quedar a cenar, hacer una ruta o echar un pádel hacen falta cientos de mensajes y al final nadie sabe quién va? 🙃\n\nQuedario lo soluciona:\n✅ Un grupo y un enlace para compartir por WhatsApp\n✅ Cada quedada con fecha, lugar, mapa y plazas\n✅ Te apuntas con un toque; si se llena, lista de espera automática\n✅ Una agenda con todos tus planes\n\nGratis y sin anuncios 👇\n${l}`,
+      abrir: () => 'https://www.facebook.com/' },
+    { id: 'li', codigo: 'li-perfil', red: 'LinkedIn', donde: 'Tu perfil profesional.',
+      A: l => `He publicado mi primera app de un proyecto personal: Quedario 📅\n\nLa idea salió de un problema muy cotidiano: organizar una quedada en un grupo de WhatsApp acaba en cientos de mensajes y nadie sabe quién va.\n\nQuedario lo resuelve con un enlace: cada plan tiene fecha, lugar, mapa y plazas; la gente se apunta con un toque y hay lista de espera automática.\n\nLo he desarrollado de principio a fin: web, app Android, privacidad, moderación y publicación en Google Play. Gratis y sin anuncios.\n\nCualquier comentario o prueba me ayuda muchísimo 👇\n${l}\n\n#emprendimiento #proyectopersonal #apps #Asturias`,
+      B: l => `Organizar un plan en grupo no debería costar 200 mensajes.\n\nQuedario convierte cada quedada en un enlace con fecha, lugar, mapa y plazas: la gente se apunta con un toque y hay lista de espera automática. Útil para equipos, clubes, asociaciones y grupos de amigos.\n\nGratis y sin anuncios 👇\n${l}\n\n#productividad #apps #comunidad #Asturias`,
+      abrir: t => 'https://www.linkedin.com/feed/?shareActive=true&text=' + enc(t) }
   ]
 },
 {
   titulo: '3 · Instagram y TikTok (desde el móvil)',
   tarjetas: [
-    {
-      id: 'instagram-carrusel',
-      red: 'Instagram: publicación en carrusel',
-      donde: 'Sube el gráfico destacado + las 4 capturas. En Instagram los enlaces del texto no se pueden pulsar: pon quedario.com/descargar en tu biografía.',
-      texto: `Menos mensajes. Más planes. 📅
-
-Quedario es la app gratis para organizar las quedadas de tus grupos:
-➡️ Crea un grupo y comparte el enlace por WhatsApp
-➡️ Cada plan con fecha, lugar, mapa y plazas
-➡️ Apúntate con un toque (y lista de espera si se llena)
-➡️ Tu agenda con todos tus planes
-
-Sin anuncios. Hecha en Asturias 💚
-🔗 Enlace en la bio: quedario.com/descargar
-
-#quedadas #planesconamigos #planes #grupodeamigos #asturias #oviedo #gijon #senderismo #running #padel #appgratis #android`,
-      abrir: () => 'https://www.instagram.com/'
-    },
-    {
-      id: 'instagram-historia',
-      red: 'Instagram: historia',
-      donde: 'Pon una captura de la app de fondo, el texto y la pegatina «Enlace» con quedario.com/descargar.',
-      texto: `¿Organizar una cena = 200 mensajes? 😩
-He creado Quedario para acabar con eso 📅
-👇 Pruébala gratis`,
-      abrir: () => 'https://www.instagram.com/'
-    },
-    {
-      id: 'reel',
-      red: 'Reel de Instagram / vídeo de TikTok (guion de 15-20 s)',
-      donde: 'Grábalo con el móvil (pantalla del grupo de WhatsApp y luego la app). Usa un audio en tendencia. Mismo vídeo para Instagram y TikTok.',
-      texto: `GUION (texto en pantalla en cada toma):
-0-3 s · Móvil con un grupo de WhatsApp lleno de mensajes → «Intentando cerrar una cena con el grupo…»
-3-6 s · Scroll infinito de mensajes → «…mensaje 187 y aún no sabemos quién viene 🙃»
-6-12 s · Abres Quedario, creas la quedada y la compartes → «Con Quedario: un enlace, fecha, lugar y plazas»
-12-16 s · Alguien se apunta con un toque → «Te apuntas con un toque. Si se llena, lista de espera»
-16-20 s · Logo de Quedario → «Gratis y sin anuncios · Enlace en la bio»
-
-DESCRIPCIÓN:
-Cuando organizar una cena cuesta más que la cena 😅 Quedario: menos mensajes, más planes. Gratis. Enlace en la bio.
-#quedadas #planesconamigos #grupodewhatsapp #humor #asturias #appgratis`,
-      abrir: () => 'https://www.tiktok.com/upload'
-    }
+    { id: 'ig', codigo: 'ig-bio', red: 'Instagram: carrusel', donde: 'Gráfico destacado + 4 capturas. En Instagram los enlaces del texto no se pulsan: pon en tu biografía el enlace de abajo.',
+      A: l => `La he creado yo: Quedario 📅 Menos mensajes. Más planes.\n\n➡️ Crea un grupo y comparte el enlace por WhatsApp\n➡️ Cada plan con fecha, lugar, mapa y plazas\n➡️ Apúntate con un toque (y lista de espera si se llena)\n➡️ Tu agenda con todos tus planes\n\nSin anuncios. Hecha en Asturias 💚\n🔗 Enlace en la bio\n\nEnlace para la bio: ${l}\n\n#quedadas #planesconamigos #planes #grupodeamigos #asturias #oviedo #gijon #senderismo #running #padel #appgratis #android`,
+      B: l => `Cuando organizar una cena cuesta más que la cena 😅\n\nQuedario: un enlace con fecha, lugar, mapa y plazas. Te apuntas con un toque y, si se llena, lista de espera.\n\nGratis y sin anuncios 🔗 Enlace en la bio\n\nEnlace para la bio: ${l}\n\n#quedadas #planesconamigos #planes #grupodeamigos #asturias #oviedo #gijon #senderismo #running #padel #appgratis #android`,
+      abrir: () => 'https://www.instagram.com/' },
+    { id: 'ig-historia', codigo: 'ig-historia', red: 'Instagram: historia', donde: 'Captura de fondo, el texto y la pegatina «Enlace» con el enlace de abajo.',
+      A: l => `He creado Quedario para acabar con los 200 mensajes por cena 📅\n👇 Pruébala gratis\n\nEnlace para la pegatina: ${l}`,
+      B: l => `¿Organizar una cena = 200 mensajes? 😩\nQuedario: un enlace y listo 📅\n\nEnlace para la pegatina: ${l}`,
+      abrir: () => 'https://www.instagram.com/' },
+    { id: 'tt', codigo: 'tt-bio', red: 'Reel de Instagram / TikTok (guion 15-20 s)', donde: 'Grábalo con el móvil. Mismo vídeo para Instagram (ig-reel) y TikTok.',
+      A: l => `GUION A (tú en cámara):\n0-3 s · Tú: «He hecho una app porque estaba harto de esto…» (muestras el grupo de WhatsApp lleno)\n3-10 s · Grabación de pantalla: creas la quedada en Quedario y la compartes\n10-16 s · Alguien se apunta con un toque; lista de espera\n16-20 s · «Se llama Quedario, es gratis. Enlace en la bio»\n\nEnlace para la bio: ${l}\n#quedadas #planesconamigos #appgratis #asturias`,
+      B: l => `GUION B (sin salir tú):\n0-3 s · Grupo de WhatsApp lleno → «Intentando cerrar una cena con el grupo…»\n3-6 s · Scroll infinito → «…mensaje 187 y aún no sabemos quién viene 🙃»\n6-12 s · Quedario: crear la quedada y compartir → «Un enlace: fecha, lugar y plazas»\n12-16 s · Apuntarse con un toque → «Si se llena, lista de espera»\n16-20 s · Logo → «Gratis · Enlace en la bio»\n\nEnlace para la bio: ${l}\n#quedadas #planesconamigos #grupodewhatsapp #humor #appgratis`,
+      abrir: () => 'https://www.tiktok.com/upload' }
   ]
 },
 {
   titulo: '4 · Grupos donde se organizan quedadas',
   tarjetas: [
-    {
-      id: 'facebook-grupos',
-      red: 'Grupos de Facebook',
-      donde: 'Cada botón abre la búsqueda de grupos en Facebook. Elige grupos activos (publicaciones de esta semana), lee las normas y, si piden permiso para promocionar, escribe antes al administrador.',
-      busquedas: ['quedadas Oviedo','conocer gente Oviedo','quedadas Asturias','senderismo Asturias','montaña Asturias','running Asturias','pádel Asturias','ciclismo Asturias','emprendedores Asturias','quedadas Gijón','senderismo grupo','hacer amigos España','quedadas España'],
+    { id: 'fb-grupos', codigo: 'fb-grupo', red: 'Grupos de Facebook', grupo: true,
+      donde: 'Escribe el nombre del grupo para generar su código propio (así sabremos qué grupo funciona). Lee las normas: si piden permiso para promocionar, escribe antes al administrador.',
+      busquedas: ['quedadas Oviedo','conocer gente Oviedo','quedadas Asturias','senderismo Asturias','montaña Asturias','running Asturias','pádel Asturias','ciclismo Asturias','emprendedores Asturias','quedadas Gijón','hacer amigos España','quedadas España'],
       buscar: q => 'https://www.facebook.com/search/groups/?q=' + enc(q),
-      texto: `Hola a todos 👋 Una pregunta para quienes organizáis rutas, partidos o cenas en este grupo: ¿cómo lleváis lo de saber quién se apunta?
-
-Yo me cansé de los cientos de mensajes y he creado Quedario, una app gratis y sin anuncios: creas la quedada con fecha, lugar y plazas, compartís el enlace y cada uno se apunta con un toque (si se llena, lista de espera automática).
-
-Por si a alguien le sirve: ${ENLACE}
-
-Y si a los administradores no les parece bien este mensaje, lo borro sin problema 🙏`
-    },
-    {
-      id: 'reddit',
-      red: 'Reddit: r/SideProject (en inglés)',
-      donde: 'Comunidad que permite presentar proyectos propios. En r/Asturias o r/spain pregunta antes a los moderadores.',
-      texto: `I built Quedario: a free app to organise meetups with your friend groups without 200 chat messages. Create a group, share the link on WhatsApp, and every plan gets a date, place, map and limited spots, with an automatic waiting list. No ads. Spanish-language for now. Feedback very welcome!`,
-      abrir: t => 'https://www.reddit.com/r/SideProject/submit?title=' + enc('I built Quedario, a free app to organise meetups with your friend groups (no more 200-message chats)') + '&url=' + enc(ENLACE)
-    }
+      A: l => `Hola a todos 👋 Una pregunta para quienes organizáis rutas, partidos o cenas en este grupo: ¿cómo lleváis lo de saber quién se apunta?\n\nYo me cansé de los cientos de mensajes y he creado Quedario, una app gratis y sin anuncios: creas la quedada con fecha, lugar y plazas, compartís el enlace y cada uno se apunta con un toque (si se llena, lista de espera automática).\n\nPor si a alguien le sirve: ${l}\n\nY si a los administradores no les parece bien este mensaje, lo borro sin problema 🙏`,
+      B: l => `Hola 👋 Para quienes organizáis rutas, partidos o cenas en este grupo: Quedario permite crear cada quedada con fecha, lugar y plazas en un enlace; cada uno se apunta con un toque y, si se llena, hay lista de espera automática. Gratis y sin anuncios.\n\n${l}\n\n(Es un proyecto mío: si a los administradores no les parece bien, lo retiro 🙏)` },
+    { id: 'rd', codigo: 'rd-sideproject', red: 'Reddit: r/SideProject (en inglés)', donde: 'Comunidad que permite presentar proyectos propios.',
+      A: l => `I built Quedario: a free app to organise meetups with your friend groups without 200 chat messages. Create a group, share the link on WhatsApp, and every plan gets a date, place, map and limited spots, with an automatic waiting list. No ads. Spanish-language for now. Feedback very welcome! ${l}`,
+      B: l => `Quedario: organise meetups with your groups in one link — date, place, map, limited spots, one-tap sign-up and automatic waiting list. Free, no ads, Spanish-language for now. (My own project — feedback welcome.) ${l}`,
+      abrir: () => 'https://www.reddit.com/r/SideProject/submit' }
   ]
 },
 {
-  titulo: '5 · Otras vías gratuitas que te sugiero',
+  titulo: '5 · Otras vías gratuitas',
   tarjetas: [
-    {
-      id: 'prensa',
-      red: 'Prensa local (La Nueva España, El Comercio)',
-      donde: 'A los periódicos locales les gustan las apps hechas en Asturias. Envía este correo a la redacción de tu zona (busca el correo de la sección de Oviedo o de Sociedad en su web).',
-      texto: `Asunto: Un ovetense crea Quedario, una app gratuita para organizar quedadas sin saturar los grupos de WhatsApp
-
-Buenos días:
-
-Me llamo Juancho Aspra, soy de Oviedo y acabo de lanzar Quedario, una aplicación gratuita y sin anuncios para organizar quedadas en grupo: cenas, rutas, partidos de pádel, conciertos…
-
-Nace de un problema muy común: cerrar un plan en un grupo de WhatsApp exige cientos de mensajes y al final nadie sabe quién va. En Quedario cada plan tiene fecha, lugar, mapa y plazas; la gente se apunta con un toque y, si se llena, entra en lista de espera.
-
-Es un proyecto personal, desarrollado íntegramente por mí, y está disponible en ${ENLACE}
-
-Quedo a su disposición para ampliar la información o para una entrevista.
-
-Un saludo,
-Juancho Aspra`,
-      abrir: () => 'https://www.google.com/search?q=' + enc('La Nueva España contacto redacción correo')
-    },
-    {
-      id: 'alternativeto',
-      red: 'AlternativeTo',
-      donde: 'Directorio gratuito de apps. Da de alta Quedario como alternativa a Doodle y Meetup (te pedirá crear una cuenta).',
-      texto: `Quedario — Free app to organise meetups with your groups: each plan with date, place, map and limited spots, one-tap sign-up and automatic waiting list. Share a single link on WhatsApp. No ads. Web + Android. ${ENLACE}`,
-      abrir: () => 'https://alternativeto.net/software/doodle/about/'
-    }
+    { id: 'pr', codigo: 'pr-lne', red: 'Prensa local (La Nueva España, El Comercio)', donde: 'Correo a la redacción. Para El Comercio cambia el código a pr-elcomercio.',
+      A: l => `Asunto: Un ovetense crea Quedario, una app gratuita para organizar quedadas sin saturar los grupos de WhatsApp\n\nBuenos días:\n\nMe llamo Juancho Aspra, soy de Oviedo y acabo de lanzar Quedario, una aplicación gratuita y sin anuncios para organizar quedadas en grupo: cenas, rutas, partidos de pádel, conciertos…\n\nNace de un problema muy común: cerrar un plan en un grupo de WhatsApp exige cientos de mensajes y al final nadie sabe quién va. En Quedario cada plan tiene fecha, lugar, mapa y plazas; la gente se apunta con un toque y, si se llena, entra en lista de espera.\n\nEs un proyecto personal, desarrollado íntegramente por mí, y está disponible en ${l}\n\nQuedo a su disposición para ampliar la información o para una entrevista.\n\nUn saludo,\nJuancho Aspra`,
+      B: null,
+      abrir: () => 'https://www.google.com/search?q=' + enc('La Nueva España contacto redacción correo') },
+    { id: 'alt', codigo: 'web-alternativeto', red: 'AlternativeTo', donde: 'Directorio gratuito de apps: alta como alternativa a Doodle y Meetup.',
+      A: l => `Quedario — Free app to organise meetups with your groups: each plan with date, place, map and limited spots, one-tap sign-up and automatic waiting list. Share a single link on WhatsApp. No ads. Web + Android. ${l}`,
+      B: null,
+      abrir: () => 'https://alternativeto.net/software/doodle/about/' }
   ]
 }
 ];
 
 const hechos = JSON.parse(localStorage.getItem('quedario-promo-hechos') || '{}');
-const avisar = () => { const c = document.getElementById('copiado'); c.style.display = 'block'; setTimeout(() => c.style.display = 'none', 1500); };
+const avisar = texto => { const c = document.getElementById('copiado'); c.textContent = texto || 'Texto copiado'; c.style.display = 'block'; setTimeout(() => c.style.display = 'none', 1500); };
 const copiar = async t => { try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } avisar(); };
 
-const cont = document.getElementById('contenido');
-for (const s of secciones) {
-  const h = document.createElement('h2'); h.textContent = s.titulo; cont.append(h);
-  for (const t of s.tarjetas) {
-    const div = document.createElement('div'); div.className = 'tarjeta' + (hechos[t.id] ? ' listo' : '');
-    div.innerHTML = `<h3></h3><p class="donde"></p><textarea></textarea><div class="botones"></div>`;
-    div.querySelector('h3').textContent = t.red;
-    div.querySelector('.donde').textContent = t.donde;
-    const ta = div.querySelector('textarea'); ta.value = t.texto;
-    const b = div.querySelector('.botones');
-    const bc = document.createElement('button'); bc.className = 'secundario'; bc.textContent = 'Copiar texto'; bc.onclick = () => copiar(ta.value); b.append(bc);
-    if (t.abrir) {
-      const ba = document.createElement('button'); ba.className = 'primario'; ba.textContent = 'Abrir';
-      ba.onclick = () => { if (t.copiarAlAbrir || !t.abrir.length) copiar(ta.value); window.open(t.abrir(ta.value), '_blank', 'noopener'); };
-      b.append(ba);
+function pintar() {
+  const cont = document.getElementById('contenido');
+  cont.innerHTML = '';
+  for (const s of secciones) {
+    const h = document.createElement('h2'); h.textContent = s.titulo; cont.append(h);
+    for (const t of s.tarjetas) {
+      const clave = t.id + '-' + variante;
+      const div = document.createElement('div'); div.className = 'tarjeta' + (hechos[clave] ? ' listo' : '');
+      div.innerHTML = `<h3></h3><p class="donde"></p><p class="nota codigo"></p><textarea></textarea><div class="botones"></div>`;
+      div.querySelector('h3').textContent = t.red + ' · variante ' + (t.B ? variante.toUpperCase() : 'única');
+      div.querySelector('.donde').textContent = t.donde;
+      const ta = div.querySelector('textarea');
+      let codigo = t.codigo;
+      const plantilla = (t.B && variante === 'b') ? t.B : t.A;
+      const refrescar = () => { ta.value = plantilla(enlace(codigo)); div.querySelector('.codigo').textContent = 'Código de esta publicación: ' + codigo + ' · ' + corto(codigo); };
+      if (t.grupo) {
+        const campo = document.createElement('input'); campo.placeholder = 'Nombre del grupo de Facebook'; campo.style.cssText = 'width:100%;padding:8px;margin:0 0 8px;border:1px solid #dcd8cf;border-radius:8px;font:inherit';
+        campo.oninput = () => { codigo = campo.value.trim() ? ('fb-' + slug(campo.value)).slice(0, 48) : t.codigo; refrescar(); };
+        div.insertBefore(campo, ta);
+      }
+      refrescar();
+      const b = div.querySelector('.botones');
+      const bc = document.createElement('button'); bc.className = 'secundario'; bc.textContent = 'Copiar texto'; bc.onclick = () => copiar(ta.value); b.append(bc);
+      if (t.abrir) {
+        const ba = document.createElement('button'); ba.className = 'primario'; ba.textContent = 'Abrir';
+        ba.onclick = () => { copiar(ta.value); window.open(t.abrir(ta.value), '_blank', 'noopener'); };
+        b.append(ba);
+      }
+      if (t.busquedas) {
+        const ul = document.createElement('ul'); ul.className = 'grupos';
+        for (const q of t.busquedas) { const li = document.createElement('li'); const a = document.createElement('a'); a.href = t.buscar(q); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Buscar grupos: «' + q + '»'; li.append(a); ul.append(li); }
+        div.insertBefore(ul, div.querySelector('.codigo'));
+      }
+      const bh = document.createElement('button'); bh.className = 'hecho'; bh.textContent = hechos[clave] ? 'Desmarcar' : 'Marcar como publicado';
+      bh.onclick = () => { hechos[clave] = !hechos[clave]; localStorage.setItem('quedario-promo-hechos', JSON.stringify(hechos)); div.classList.toggle('listo', hechos[clave]); bh.textContent = hechos[clave] ? 'Desmarcar' : 'Marcar como publicado'; };
+      b.append(bh);
+      cont.append(div);
     }
-    if (t.busquedas) {
-      const ul = document.createElement('ul'); ul.className = 'grupos';
-      for (const q of t.busquedas) { const li = document.createElement('li'); const a = document.createElement('a'); a.href = t.buscar(q); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Buscar grupos: «' + q + '»'; li.append(a); ul.append(li); }
-      div.insertBefore(ul, ta);
-    }
-    const bh = document.createElement('button'); bh.className = 'hecho'; bh.textContent = hechos[t.id] ? 'Desmarcar' : 'Marcar como publicado';
-    bh.onclick = () => { hechos[t.id] = !hechos[t.id]; localStorage.setItem('quedario-promo-hechos', JSON.stringify(hechos)); div.classList.toggle('listo', hechos[t.id]); bh.textContent = hechos[t.id] ? 'Desmarcar' : 'Marcar como publicado'; };
-    b.append(bh);
-    cont.append(div);
   }
 }
+for (const radio of document.querySelectorAll('input[name=variante]')) {
+  radio.checked = radio.value === variante;
+  radio.onchange = () => { variante = radio.value; localStorage.setItem('quedario-promo-variante', variante); pintar(); avisar('Variante ' + variante.toUpperCase()); };
+}
+pintar();
 </script>
 </body>
 </html>
