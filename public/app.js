@@ -137,7 +137,7 @@ function renderEvents(events) {
 
 function render() {
   $('#locked').hidden = true; $('#group').hidden = false; $('#members-section').hidden = false; $('#settings').hidden = !group.owner;
-  $('#privacy-note').textContent = group.protected ? 'Grupo protegido por contraseña. Comparte el enlace solo con los tuyos.' : 'Este grupo aún no tiene contraseña. Un administrador puede establecerla en Ajustes del grupo.';
+  $('#privacy-note').textContent = group.public ? 'Grupo público: aparece en «Grupos abiertos» y cualquiera con cuenta puede entrar.' : group.protected ? 'Grupo protegido por contraseña. Comparte el enlace solo con los tuyos.' : 'Este grupo aún no tiene contraseña. Un administrador puede establecerla en Ajustes del grupo.';
   $('#group-name').textContent = group.name;
   renderShareButton();
   $('#members').innerHTML = (group.members || []).map(member => `<article class="card"><strong>${esc(member.name)}${member.mine ? ' (tú)' : ''}</strong><p class="muted">${member.admin ? 'Administrador' : 'Miembro'}</p>${member.mine ? '' : `<button type="button" class="report-link" data-report="member" data-target="${esc(member.id)}">Denunciar a esta persona</button>`}${group.owner ? `<button class="secondary" data-member="${esc(member.id)}" data-admin="${!member.admin}">${member.admin ? 'Quitar administración' : 'Nombrar administrador'}</button><button class="secondary" data-expel="${esc(member.id)}">Expulsar miembro</button>` : ''}</article>`).join('');
@@ -147,6 +147,7 @@ function render() {
   $('#creation-note').textContent = group.closed ? 'Grupo cerrado: nadie puede crear ni apuntarse a actividades hasta que un administrador lo reabra.' : 'Cualquier persona con acceso al grupo puede crear actividades. Solo los administradores pueden cancelarlas.';
   $('#group-status').textContent = group.closed ? 'Reabrir grupo' : 'Cerrar grupo';
   if (group.closed) $('#privacy-note').textContent = 'Grupo cerrado: se conserva para consulta y no admite nuevas entradas ni inscripciones.';
+  $('#quick-plans').hidden = group.closed || group.events.some(event => new Date(event.date) > new Date());
   const events = group.events.filter(event => ($('#past').checked || new Date(event.date) > new Date() || event.id === focusedEventId) && (filter === 'all' || event.category === filter || event.id === focusedEventId)).sort((a, b) => new Date(a.date) - new Date(b.date));
   $('#count').textContent = `· ${events.length}`;
   $('#events').innerHTML = renderEvents(events);
@@ -237,6 +238,7 @@ async function route() {
   }
   else {
     $('#saved').innerHTML = '<p class="muted">Cargando tus grupos…</p>';
+    loadOpenGroups();
     await loadMyGroups();
     if (!account) return;
     $('#saved').innerHTML = Object.entries(saved).map(([key, name]) => `<a class="card saved-link" href="#g=${esc(key)}"><h3>${esc(name)}</h3><span class="muted">Entrar al grupo →</span></a>`).join('') || '<p class="muted">Aquí verás los grupos que crees o a los que entres con tu cuenta, en cualquier dispositivo.</p>';
@@ -592,7 +594,44 @@ $('#dashboard-locations').onclick = event => {
   });
 };
 
-$('#settings').onclick = () => { const form = $('#settings-form'); form.elements.name.value = group.name; form.elements.city.value = group.city || ''; form.elements.password.value = ''; form.elements.passwordConfirm.value = ''; form.elements.passwordConfirm.setCustomValidity(''); form.elements.passwordConfirm.required = false; $('#settings-dialog').showModal(); };
+$('#settings').onclick = () => { const form = $('#settings-form'); form.elements.name.value = group.name; form.elements.city.value = group.city || ''; form.elements.password.value = ''; form.elements.passwordConfirm.value = ''; form.elements.passwordConfirm.setCustomValidity(''); form.elements.passwordConfirm.required = false; renderVisibility(); $('#settings-dialog').showModal(); };
+// Grupos públicos: solo quien creó el grupo puede hacerlo público o privado.
+function renderVisibility() {
+  $('#visibility-box').hidden = !group.creator;
+  $('#visibility-note').textContent = group.public ? 'Público: aparece en «Grupos abiertos» y cualquiera con cuenta puede entrar.' : group.protected ? 'Privado. Para hacerlo público, quita antes la contraseña.' : 'Privado: solo entra quien tiene el enlace. Si lo haces público, aparecerá en «Grupos abiertos».';
+  $('#group-visibility').textContent = group.public ? 'Hacer privado' : 'Hacer público';
+  $('#group-visibility').disabled = !group.public && group.protected;
+}
+$('#group-visibility').onclick = () => { const makePublic = !group.public; if (!confirm(makePublic ? '¿Hacer público el grupo? Aparecerán su nombre, su ciudad y el número de miembros en «Grupos abiertos», y cualquiera con cuenta podrá entrar.' : '¿Hacer privado el grupo? Dejará de aparecer en «Grupos abiertos».')) return; action(async () => { group = await api('/visibility', 'PATCH', {public: makePublic}); render(); renderVisibility(); notice(makePublic ? 'El grupo ya es público.' : 'El grupo ya es privado.'); }); };
+let openGroupsTimer;
+async function loadOpenGroups() {
+  const list = $('#open-groups-list');
+  try {
+    const response = await fetch('/api/grupos-abiertos?' + new URLSearchParams({ ciudad: $('#open-groups-city').value.trim() }));
+    const { groups = [] } = await response.json();
+    list.innerHTML = groups.map(item => `<a class="card saved-link" href="/${esc(item.slug)}"><h3>${esc(item.name)}</h3><p class="muted">${item.city ? esc(item.city) + ' · ' : ''}${item.members === 1 ? '1 miembro' : item.members + ' miembros'}</p><p>${item.upcoming ? (item.upcoming === 1 ? '1 quedada próxima' : item.upcoming + ' quedadas próximas') + ' · ' + esc(dayLabel(new Date(item.next))) : 'Sin quedadas todavía: ¡propón la primera!'}</p><span class="muted">Entrar al grupo →</span></a>`).join('') || '<p class="muted">Todavía no hay grupos abiertos en esa ciudad.</p>';
+  } catch { list.innerHTML = '<p class="muted">No se han podido cargar los grupos abiertos.</p>'; }
+}
+$('#open-groups-city').addEventListener('input', () => { clearTimeout(openGroupsTimer); openGroupsTimer = setTimeout(loadOpenGroups, 350); });
+// Planes rápidos: el formulario se abre medio rellenado; falta la fecha exacta y el sitio.
+const quickPlans = {
+  cena: { title: 'Cena para conocernos', category: 'cena', weekday: 5, hour: 21, minute: 0, capacity: 10, comment: 'Primera quedada del grupo. Buscamos un sitio asequible y céntrico: ¿alguna propuesta?' },
+  cerveza: { title: 'Unas cervezas para conocernos', category: 'otro', weekday: 6, hour: 13, minute: 0, capacity: 12, comment: 'Unas cañas tranquilas para ponernos cara. ¡Apúntate y trae a quien quieras!' },
+  ruta: { title: 'Ruta por la sierra', category: 'ruta', weekday: 0, hour: 9, minute: 0, capacity: 15, comment: 'Ruta fácil, para todos los niveles. Agua, calzado cómodo y algo de comer. Podemos compartir coche.' }
+};
+document.querySelectorAll('[data-quick]').forEach(button => button.onclick = () => {
+  const plan = quickPlans[button.dataset.quick];
+  openEventDialog();
+  const form = $('#event-form'), date = new Date();
+  date.setDate(date.getDate() + ((plan.weekday - date.getDay() + 7) % 7 || 7));
+  date.setHours(plan.hour, plan.minute, 0, 0);
+  form.elements.title.value = plan.title; form.elements.category.value = plan.category; form.elements.capacity.value = plan.capacity;
+  form.elements.city.value = group.city || ''; form.elements.comment.value = plan.comment;
+  form.elements.date.value = localInputDate(date); form.elements.endDate.value = localInputDate(date);
+  updateDetail();
+  form.elements.place.focus();
+  $('#event-status').textContent = 'Revisa la fecha y escribe el sitio: con eso ya puedes crear la quedada.';
+});
 $('#settings-close').onclick = () => $('#settings-dialog').close();
 $('#settings-form').onsubmit = event => { event.preventDefault(); if (!validatePasswords(event.target)) return; if (group.protected && !event.target.elements.password.value && !confirm('¿Quitar la contraseña? Cualquiera con el enlace podrá ver el grupo.')) return; action(async () => { group = await api('/settings', 'PATCH', Object.fromEntries(new FormData(event.target))); remember(); render(); $('#settings-dialog').close(); notice('Ajustes guardados.'); }); };
 $('#unlock-form').onsubmit = event => {

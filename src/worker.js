@@ -104,6 +104,12 @@ export default {
       await analyticsRequest(env, { type: 'campaign-visit', origin, variant: cleanVariant(body.v), app: detectApp(agent, typeof body.ref === 'string' ? body.ref.slice(0, 300) : ''), device: detectDevice(agent) });
       return json({ ok: true });
     }
+    if (url.pathname === '/api/grupos-abiertos' && request.method === 'GET') {
+      const limit = await rateLimit(env, 'open-groups', clientKey, 120, 60000);
+      if (!limit.allowed) return json({ error: 'Demasiadas consultas. Inténtalo más tarde.' }, 429, { 'Retry-After': String(limit.retryAfter) });
+      const { groups = [] } = await (await namesRequest(env, '/public', {})).json();
+      return json({ groups: openGroups(groups, (url.searchParams.get('ciudad') || '').slice(0, 80)) });
+    }
     const named=url.pathname.match(/^\/api\/resolve\/([a-z0-9-]{1,65})$/);
     if(named && request.method==='GET') {
       const limit = await rateLimit(env, 'resolve', clientKey, 120, 60000);
@@ -178,6 +184,25 @@ export default {
     return secure(response);
   }
 };
+// Mantiene la ficha del grupo en la lista pública. Solo llama si el grupo es o ha sido público.
+export async function syncListing(env, groupId, group) {
+  const listed = !!group?.public && !group.closed;
+  if (!env?.NAMES || (!listed && !group?.listed)) return;
+  try {
+    const now = Date.now();
+    const dates = listed ? group.events.map(event => event.date).filter(date => +new Date(date) > now).sort().slice(0, 30) : [];
+    await namesRequest(env, '/listing', { id: groupId, entry: listed ? { id: groupId, slug: group.slug || '', name: group.name, city: group.city || '', members: group.members.length, dates } : null });
+    group.listed = listed;
+  } catch { /* La lista pública no debe impedir guardar el grupo. */ }
+}
+const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+export function openGroups(entries, city = '', now = Date.now()) {
+  const wanted = normalize(city);
+  return entries.filter(entry => !wanted || normalize(entry.city).includes(wanted)).map(entry => {
+    const upcoming = (entry.dates || []).filter(date => +new Date(date) > now);
+    return { slug: entry.slug, name: entry.name, city: entry.city, members: entry.members, upcoming: upcoming.length, next: upcoming[0] || '' };
+  }).sort((a, b) => b.upcoming - a.upcoming || b.members - a.members).slice(0, 100);
+}
 export class Group {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; }
   // Atiende las peticiones de una en una. Sin esto, mientras una inscripción espera al tablero (otra llamada externa),
@@ -245,6 +270,7 @@ export class Group {
             await this.ctx.storage.deleteAll();
             await this.ctx.storage.put('deleted',true);
             if(group.slug && this.env?.NAMES)await namesRequest(this.env,'/release',{slug:group.slug,id:new URL(request.url).pathname.split('/')[3]});
+            if(group.listed)await syncListing(this.env,new URL(request.url).pathname.split('/')[3],{...group,public:false});
             await analyticsRequest(this.env, { type: 'group-deleted', groupId: new URL(request.url).pathname.split('/')[3] });
             return json({deleted:true});
           } else if (path.length === 1 && path[0] === 'unlock' && request.method === 'POST') {
@@ -272,6 +298,7 @@ export class Group {
             if (!isAdmin(group, token)) return json({ error: 'Solo los administradores pueden modificar los ajustes.' }, 403);
             group.name = text(body.name, 80);
             group.city = typeof body.city === 'string' && body.city.trim() ? text(body.city, 80) : '';
+            if (body.password && group.public) throw new Error('Un grupo público no puede tener contraseña. Hazlo privado antes de ponerla.');
             if (body.password) await setPassword(group, body.password);
             else if(body.password===''){delete group.password;group.accessVersion++;}
             await analyticsRequest(this.env, { type: 'group-updated', groupId: new URL(request.url).pathname.split('/')[3], name: group.name, city: group.city, platform: group.platform });
@@ -279,6 +306,11 @@ export class Group {
             if (!isAdmin(group, token)) return json({ error: 'Solo los administradores pueden cerrar o reabrir el grupo.' }, 403);
             if (typeof body.closed !== 'boolean') throw new Error('Estado no válido.');
             group.closed = body.closed;
+          } else if (path.length === 1 && path[0] === 'visibility' && request.method === 'PATCH') {
+            if (group.owner !== token) return json({ error: 'Solo quien creó el grupo puede hacerlo público o privado.' }, 403);
+            if (typeof body.public !== 'boolean') throw new Error('Estado no válido.');
+            if (body.public && group.password) throw new Error('Quita la contraseña del grupo para hacerlo público.');
+            group.public = body.public;
           } else if (path.length === 2 && path[0] === 'members' && request.method === 'DELETE') {
             if (!isAdmin(group, token)) return json({ error: 'Solo los administradores pueden expulsar miembros.' }, 403);
             const member = group.members.find(m => m.id === path[1]);
@@ -337,6 +369,7 @@ export class Group {
             } else return json({ error: 'Ruta no encontrada.' }, 404);
           }
         }
+        await syncListing(this.env, new URL(request.url).pathname.split('/')[3], group);
         await this.ctx.storage.put('group', group);
         return json(publicGroup(group, token));
     } catch (error) {

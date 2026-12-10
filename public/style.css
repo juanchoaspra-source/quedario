@@ -28,3 +28,9 @@ body{padding-top:94px}header{position:fixed;top:0;left:50%;transform:translateX(
 .report-link{background:none;border:0;padding:6px 0;min-height:0;color:#8a6a5a;font-size:12px;font-weight:500;text-decoration:underline;cursor:pointer}.report-link:hover{background:none;color:#9a3b2a}.report-group{margin-top:18px}.event-card>.report-link{margin-top:6px}.report-card.report-pendiente{border-color:#e3c3bb}.report-card .actions{margin-top:10px}
 
 .campaign{margin:24px 0}.campaign h3{margin:18px 0 6px;font-size:16px}.campaign-table{overflow-x:auto}.campaign-table table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}.campaign-table th,.campaign-table td{border-bottom:1px solid #e3e0d8;padding:6px 8px;text-align:left;white-space:nowrap}.campaign-table th{color:#5b6b61;font-weight:600}
+
+.quick-plans{border:1px dashed #176958;border-radius:14px;padding:12px 14px;margin:10px 0 16px;background:#f3f8f5}
+.quick-plans p{margin:0 0 8px}
+.visibility-box{border-top:1px solid #e4e0d8;margin-top:12px;padding-top:10px}
+.visibility-box p{margin:0 0 6px}
+.open-groups label{display:block;max-width:320px;margin-bottom:12px}

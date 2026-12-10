@@ -9,6 +9,16 @@ export class Names {
       const body=await request.json();
       const slug=slugify(body.slug);
       const action=new URL(request.url).pathname;
+      // Grupos públicos: solo los que su creador ha hecho públicos. Clave «public:<id>», que no choca con los enlaces.
+      if(action==='/listing') {
+        if(typeof body.id!=='string' || !/^[a-f0-9-]{36}$/.test(body.id))return Response.json({error:'Grupo no válido.'},{status:400});
+        if(body.entry)await this.ctx.storage.put('public:'+body.id,body.entry); else await this.ctx.storage.delete('public:'+body.id);
+        return Response.json({ok:true});
+      }
+      if(action==='/public') {
+        const entries=await this.ctx.storage.list({prefix:'public:'});
+        return Response.json({groups:[...entries.values()]});
+      }
       if(action==='/list') {
         const entries=await this.ctx.storage.list();
         return Response.json({ ids:[...new Set([...entries.values()].filter(value => typeof value === 'string'))].slice(0,300) });

@@ -16,6 +16,7 @@
 <div class="opcion" id="opcion-android"><h2>📱 Móvil Android</h2><p>Descarga la app desde Google Play.</p><div id="play"></div></div>
 <div class="opcion" id="opcion-web"><h2>🍎 iPhone y 💻 ordenador</h2><p>Sin descargar nada: úsala desde el navegador. En iPhone puedes añadirla a la pantalla de inicio (Compartir → «Añadir a pantalla de inicio»).</p><a class="boton-web" href="/">Abrir Quedario en el navegador</a></div>
 </div>
+<div id="abiertos" class="opciones" hidden><h2 style="margin:18px 0 0;font-size:18px">Grupos abiertos para empezar</h2><div id="abiertos-lista" class="opciones" style="margin:0"></div></div>
 <p class="muted" style="margin-top:22px"><a href="/terminos/">Condiciones</a> · <a href="/privacidad/">Privacidad</a></p>
 </section></main>
 <script src="/campana.js?v=1"></script>
@@ -33,5 +34,12 @@ const android = /Android/i.test(navigator.userAgent);
 const opciones = document.getElementById('opciones');
 if (android) document.getElementById('opcion-android').classList.add('destacada');
 else { document.getElementById('opcion-web').classList.add('destacada'); opciones.prepend(document.getElementById('opcion-web')); }
+// Grupos públicos de Quedario: quien llega ve que hay planes a los que unirse.
+fetch('/api/grupos-abiertos').then(r => r.json()).then(({ groups = [] }) => {
+  if (!groups.length) return;
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  document.getElementById('abiertos-lista').innerHTML = groups.slice(0, 6).map(g => '<a class="opcion" style="text-decoration:none;color:inherit" href="/' + esc(g.slug) + '"><strong>' + esc(g.name) + '</strong><p style="margin:4px 0 0">' + (g.city ? esc(g.city) + ' · ' : '') + g.members + (g.members === 1 ? ' miembro' : ' miembros') + (g.upcoming ? ' · ' + g.upcoming + (g.upcoming === 1 ? ' quedada próxima' : ' quedadas próximas') : '') + '</p></a>').join('');
+  document.getElementById('abiertos').hidden = false;
+}).catch(() => {});
 </script>
 </html>
