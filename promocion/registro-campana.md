@@ -25,12 +25,18 @@ Nota: el 10/12/2026 se hizo una visita de comprobación con el código `prueba-d
 
 | Fecha | Red | Sitio (perfil o grupo) | Código | Variante | Enlace a la publicación | Reacciones (fecha) | Notas |
 |---|---|---|---|---|---|---|---|
-| 10/12/2026 | Threads | Perfil @juanchoaspra · tema «Quedadas Madrid» | th-madrid | A | (pendiente de que pulses «Publicar») | — | Primer hilo de Madrid |
+| 10/12/2026 | Threads | Perfil @juanchoaspra · tema «Quedadas Madrid» | th-madrid | A | Borrador, sin publicar: se publicará cuando Google Play apruebe la app y enlazará al grupo «Quedadas Madrid» | — | Primer hilo de Madrid |
 
 ## Grupos de Facebook: solicitudes para unirse (2 o 3 al día)
 
 | Fecha | Ciudad | Grupo | Estado |
 |---|---|---|---|
-| 10/12/2026 | Madrid | El Tardeo Madrid Quedadas (privado, 31,7 mil) | Pendiente de pulsar «Unirte» |
-| 10/12/2026 | Madrid | B- Grupo de Amistad en Madrid (privado, 22,3 mil) | Pendiente de pulsar «Unirte» |
-| 10/12/2026 | Madrid | Planes para el Finde en Madrid (público, 7,5 mil) | Pendiente de pulsar «Unirte» |
+| 10/12/2026 | Madrid | El Tardeo Madrid Quedadas (privado, 31,7 mil; administradores: Julia y Juan María) | Solicitud enviada, sin preguntas de entrada |
+| 10/12/2026 | Madrid | B- Grupo de Amistad en Madrid (privado, 22,3 mil) | Solicitud enviada, sin preguntas de entrada |
+| 10/12/2026 | Madrid | Planes para el Finde en Madrid (público, 7,5 mil; 23 publicaciones al día) | **Miembro.** Sin normas escritas; la descripción invita a «postea aquí tus planes». Se puede publicar |
+
+## Grupos de Quedario creados (grupos semilla)
+
+| Fecha | Grupo de Quedario | Enlace | Para | Estado |
+|---|---|---|---|---|
+| — | Quedadas Madrid | quedario.com/quedadas-madrid (el nombre está libre) | Threads Madrid y miembros de los grupos de Facebook de Madrid | Pendiente: hace falta que entres en quedario.com en el navegador interno |

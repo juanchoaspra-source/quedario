@@ -110,6 +110,8 @@ Primero los de quedadas y amistad con actividad diaria:
 | 1 | amigos/as en Madrid | Público | 13 mil | 9 al día | fb-madrid-amigos-as |
 | 1 | Planes para el Finde en Madrid | Público | 7,5 mil | 10+ al día | fb-madrid-planes-finde |
 | 1 | MADRID QUEDADAS | Privado | 14 mil | 2 al día | fb-madrid-quedadas |
+| 1 | Quedadas Madrid 45+ | Público | 48 mil | 10+ al día | fb-madrid-quedadas-45 |
+| 1 | Quedadas en zona sur de Madrid | Público | 29 mil | 10+ al día | fb-madrid-zona-sur |
 | 2 | Amistad y más en Madrid | Público | 43 mil | 50+ al día | fb-madrid-amistad-mas |
 | 2 | QUEDADAS AMIGOS MADRID+65 | Privado | 468 | 20 al día | fb-madrid-quedadas-65 |
 | 2 | Quedar en Madrid mayores de 50 | Privado | 2,5 mil | 4 al día | fb-madrid-mayores-50 |
