@@ -80,12 +80,23 @@ El tablero muestra los resultados **por red, por ciudad, por variante y por publ
   - si prohíben la publicidad, escribir al administrador en vez de publicar.
 - Horas: de 19 a 22 h entre semana y por la mañana el fin de semana.
 
-## Opción a decidir: grupo semilla por ciudad
+## Decidido (10/12/2026): grupos semilla en Quedario
 
-Crear en Quedario un grupo abierto «Quedadas Madrid» y ofrecerlo en Threads a quien busca gente con quien quedar. Así, esa demanda se convierte en cuentas de Quedario.
-- Ventaja: es lo que más gente traería.
-- Inconveniente: hay que moderar un grupo de desconocidos (denuncias, seguridad) en una ciudad donde no vives. Lo ideal sería encontrar un coadministrador local.
-- Está pendiente de tu decisión.
+Cada publicación invita a un **grupo de Quedario ya creado**, no solo a descargar la app: así quien llega encuentra planes y gente, y después crea sus propios grupos.
+
+- **Threads:** un grupo abierto por ciudad, por ejemplo «Quedadas Zaragoza». El enlace de la publicación lleva al grupo: `quedario.com/quedadas-zaragoza?o=th-zaragoza&v=a`. Se cuenta igual en el tablero.
+- **Facebook:** un grupo de Quedario para cada grupo de Facebook, **solo con el permiso de su administrador**, al que se nombra coadministrador. Sin ese permiso no se usa el nombre de su grupo: a sus miembros se les invita al grupo de la ciudad. Crear «El Tardeo Madrid» en Quedario sin su permiso parecería que suplantamos su grupo y nos echarían.
+- Los grupos los crea tu cuenta de Quedario, así que tú eres el administrador. Conviene que cualquier miembro pueda proponer quedadas, porque tú no vives allí, y buscar uno o dos coadministradores locales entre los más activos.
+- Antes de anunciar un grupo, conviene que tenga 1 o 2 planes propuestos para que no se vea vacío. Por ejemplo, un café o una ruta para conocerse, propuestos por alguien de allí o como «plan abierto, ¿quién se anima a fijar fecha?».
+- Seguridad: los grupos son de mayores de 16 años, según las condiciones, y tienen las herramientas de denuncia y expulsión. Se revisan las denuncias del tablero.
+- Cuando la app esté en Google Play, el grupo sigue siendo la entrada. Quien está en Android ve en /descargar el botón de Google Play, y en iPhone u ordenador se usa la web.
+
+## Cuándo publicar
+
+Se espera a que Google Play apruebe la app para publicar. Mientras tanto:
+- se piden las entradas a los grupos de Facebook (2 o 3 al día);
+- se crean y se preparan los grupos semilla;
+- se tienen listos los textos.
 
 ## Madrid: grupos de Facebook priorizados
 
