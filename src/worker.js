@@ -1,4 +1,5 @@
-import { text, eventInput, enroll, addComment, publicGroup } from './domain.js';
+import { text, eventInput, enroll, addComment, publicGroup, ageFits } from './domain.js';
+import { CAPITALS, cityCoords } from './cities.js';
 import { migrate, isAdmin, canRead, ensureMember, linkLegacyIdentity, passwordMatches, setPassword } from './access.js';
 import { slugify, namesRequest } from './names.js';
 import { analyticsRequest } from './analytics.js';
@@ -104,6 +105,44 @@ export default {
       await analyticsRequest(env, { type: 'campaign-visit', origin, variant: cleanVariant(body.v), app: detectApp(agent, typeof body.ref === 'string' ? body.ref.slice(0, 300) : ''), device: detectDevice(agent) });
       return json({ ok: true });
     }
+    if (url.pathname === '/api/auth/nacimiento' && request.method === 'POST') {
+      const { year } = await request.json().catch(() => ({}));
+      const response = await authRequest(env, '/birth-year', { session, year });
+      const data = await response.json();
+      if (response.ok && !data.account) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
+      return json(data, response.status);
+    }
+    // Grupos generales de las capitales: los crea, a nombre de la cuenta que ha iniciado sesión, quien tiene la clave del tablero.
+    // Va por tandas para no pasar el límite de peticiones de Cloudflare; el tablero repite hasta terminar.
+    if (url.pathname === '/api/admin/capitales' && request.method === 'POST') {
+      if (!env.ADMIN_DASHBOARD_KEY || request.headers.get('X-Admin-Key') !== env.ADMIN_DASHBOARD_KEY) return json({ error: 'Acceso privado no autorizado.' }, 401);
+      const auth = session ? await (await authRequest(env, '/resolve', { session })).json() : null;
+      if (!auth?.account?.id) return json({ error: 'Inicia sesión en Quedario con tu cuenta para crear los grupos a tu nombre.', login: true }, 401);
+      const { from = 0 } = await request.json().catch(() => ({}));
+      const start = Math.max(0, Math.min(CAPITALS.length, Number(from) || 0)), batch = CAPITALS.slice(start, start + 8);
+      const created = [], skipped = [];
+      const { groups: listed = [] } = await (await namesRequest(env, '/public', {})).json();
+      const internalHeaders = { 'Content-Type': 'application/json', 'X-Admin-Key': env.ADMIN_DASHBOARD_KEY, 'X-Participant': auth.account.id };
+      for (const [city, name] of batch) {
+        const slug = slugify(name);
+        let existing = await (await namesRequest(env, '/resolve', { slug })).json();
+        // Un grupo público con el mismo nombre (por ejemplo, uno renombrado) se reutiliza y recibe también este enlace.
+        const sameName = !existing.id && listed.find(entry => entry.name === name);
+        if (sameName) { await namesRequest(env, '/claim', { slug, id: sameName.id }); existing = { id: sameName.id }; }
+        if (existing.id) {
+          await env.GROUPS.get(env.GROUPS.idFromName(existing.id)).fetch(new Request(`https://groups/api/groups/${existing.id}/make-general`, { method: 'POST', headers: internalHeaders, body: JSON.stringify({ city }) }));
+          skipped.push(slug); continue;
+        }
+        const groupId = crypto.randomUUID();
+        const response = await env.GROUPS.get(env.GROUPS.idFromName(groupId)).fetch(new Request(`https://groups/api/groups/${groupId}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...internalHeaders, 'X-Account-Name': encodeURIComponent(auth.account.name || '') }, body: JSON.stringify({ name, city, slug, platform: 'otro', public: true, general: true }) }));
+        const data = await response.json();
+        if (!response.ok) return json({ error: `${name}: ${data.error || 'no se pudo crear'}`, created, skipped }, 400);
+        await authRequest(env, '/remember', { accountId: auth.account.id, groupId, name: data.name, slug: data.slug });
+        created.push(data.slug);
+      }
+      const next = start + batch.length;
+      return json({ created, skipped, next, total: CAPITALS.length, done: next >= CAPITALS.length });
+    }
     if (url.pathname === '/api/grupos-abiertos' && request.method === 'GET') {
       const limit = await rateLimit(env, 'open-groups', clientKey, 120, 60000);
       if (!limit.allowed) return json({ error: 'Demasiadas consultas. Inténtalo más tarde.' }, 429, { 'Retry-After': String(limit.retryAfter) });
@@ -170,6 +209,7 @@ export default {
     headers.set('X-Legacy-Participant', request.headers.get('X-Participant') || '');
     headers.set('X-Participant', auth.account.id);
     headers.set('X-Account-Name', encodeURIComponent(auth.account.name || ''));
+    headers.set('X-Birth-Year', String(auth.account.birthYear || ''));
     headers.set('X-Quedario-Rate-Key', request.headers.get('CF-Connecting-IP') || 'unknown');
     const response = await env.GROUPS.get(env.GROUPS.idFromName(match[1])).fetch(new Request(request, { headers }));
     if (reporting && response.ok) {
@@ -191,7 +231,7 @@ export async function syncListing(env, groupId, group) {
   try {
     const now = Date.now();
     const dates = listed ? group.events.map(event => event.date).filter(date => +new Date(date) > now).sort().slice(0, 30) : [];
-    await namesRequest(env, '/listing', { id: groupId, entry: listed ? { id: groupId, slug: group.slug || '', name: group.name, city: group.city || '', members: group.members.length, dates } : null });
+    await namesRequest(env, '/listing', { id: groupId, entry: listed ? { id: groupId, slug: group.slug || '', name: group.name, city: group.city || '', members: group.members.length, dates, general: !!group.general, ...(cityCoords(group.city) || {}) } : null });
     group.listed = listed;
   } catch { /* La lista pública no debe impedir guardar el grupo. */ }
 }
@@ -200,8 +240,8 @@ export function openGroups(entries, city = '', now = Date.now()) {
   const wanted = normalize(city);
   return entries.filter(entry => !wanted || normalize(entry.city).includes(wanted)).map(entry => {
     const upcoming = (entry.dates || []).filter(date => +new Date(date) > now);
-    return { slug: entry.slug, name: entry.name, city: entry.city, members: entry.members, upcoming: upcoming.length, next: upcoming[0] || '' };
-  }).sort((a, b) => b.upcoming - a.upcoming || b.members - a.members).slice(0, 100);
+    return { slug: entry.slug, name: entry.name, city: entry.city, members: entry.members, upcoming: upcoming.length, next: upcoming[0] || '', general: !!entry.general, ...(Number.isFinite(entry.lat) ? { lat: entry.lat, lon: entry.lon } : {}) };
+  }).sort((a, b) => b.upcoming - a.upcoming || b.members - a.members).slice(0, 300);
 }
 export class Group {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; }
@@ -220,6 +260,15 @@ export class Group {
         if (internal && request.method === 'POST' && path.length === 1 && path[0] === 'dashboard-sync') {
           if (!group) return json({ error: 'Este grupo no existe.' }, 404);
           await analyticsRequest(this.env, { type: 'group-snapshot', groupId: new URL(request.url).pathname.split('/')[3], name: group.name, city: group.city, platform: group.platform, members: group.members.map(member => member.token), activities: group.events.length, signups: group.events.reduce((total, event) => total + event.participants.length, 0) });
+          await this.ctx.storage.put('group', group);
+          return json({ ok: true });
+        }
+        if (internal && request.method === 'POST' && path.length === 1 && path[0] === 'make-general') {
+          if (!group) return json({ error: 'Este grupo no existe.' }, 404);
+          const order = await request.json().catch(() => ({}));
+          group.general = true; group.public = true; delete group.password; group.closed = false;
+          if (!group.city && typeof order.city === 'string') group.city = order.city.slice(0, 80);
+          await syncListing(this.env, new URL(request.url).pathname.split('/')[3], group);
           await this.ctx.storage.put('group', group);
           return json({ ok: true });
         }
@@ -243,6 +292,7 @@ export class Group {
         if (request.method === 'POST' && path.length === 0) {
           if (group) return locked();
           group = migrate({ name: text(body.name, 80), city: typeof body.city === 'string' && body.city.trim() ? text(body.city, 80) : '', platform: groupPlatform(body.platform), owner: token, events: [] });
+          if (internal) { group.public = !!body.public; group.general = !!body.general; }
           const ownerName = decodeURIComponent(request.headers.get('X-Account-Name') || '').trim().slice(0, 60);
           const ownerMember = group.members.find(member => member.token === token);
           if (ownerName && ownerMember) ownerMember.name = ownerName;
@@ -338,6 +388,7 @@ export class Group {
             if (group.closed) throw new Error('El grupo está cerrado. Reábrelo para crear quedadas.');
             if (group.events.length >= 200) throw new Error('Límite de 200 quedadas por grupo.');
             const event = eventInput(body);
+            if (group.general && !event.ageMin) throw new Error('En los grupos generales indica para qué edades es la quedada.');
             event.creatorToken = token;
             const member = group.members.find(m => m.token === token);
             addComment(event, token, member?.name || 'Administrador', body.comment);
@@ -349,6 +400,11 @@ export class Group {
             if (path.length === 3 && path[2] === 'participants' && request.method === 'POST') {
               if (group.closed) throw new Error('El grupo está cerrado y no admite inscripciones.');
               const wasEnrolled = event.participants.some(participant => participant.token === token);
+              if (event.ageMin && !wasEnrolled) {
+                const birthYear = Number(request.headers.get('X-Birth-Year'));
+                if (!birthYear) return json({ error: 'Esta quedada tiene rango de edad: indica tu año de nacimiento para apuntarte.', needBirthYear: true }, 409);
+                if (!ageFits(event, birthYear)) return json({ error: `Esta quedada es para personas de ${event.ageMin} a ${event.ageMax} años.` }, 403);
+              }
               enroll(event, token, body.name);
               const wasMember = group.members.some(member => member.token === token);
               const member = ensureMember(group, token, body.name);
@@ -361,6 +417,8 @@ export class Group {
             else if (path.length === 2 && request.method === 'PATCH') {
               if (!isAdmin(group, token) && event.creatorToken !== token) return json({ error: 'Solo quien creó la quedada o un administrador puede editarla.' }, 403);
               const updated = eventInput(body);
+              if (group.general && !updated.ageMin) throw new Error('En los grupos generales indica para qué edades es la quedada.');
+              if (!updated.ageMin) { delete event.ageMin; delete event.ageMax; }
               Object.assign(event, updated, { id: event.id, creatorToken: event.creatorToken, participants: event.participants, comments: event.comments || [] });
             }
             else if (path.length === 2 && request.method === 'DELETE') {

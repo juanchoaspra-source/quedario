@@ -25,6 +25,20 @@ function mapUrlInput(value) {
   if (url.protocol !== 'https:' || !(host === 'maps.app.goo.gl' || host.endsWith('.google.com') || host === 'google.com')) throw new Error('Pega un enlace de Google Maps.');
   return url.href;
 }
+// Rango de edad opcional de una quedada (obligatorio en los grupos generales).
+function ageInput(minValue, maxValue) {
+  const empty = value => value === undefined || value === null || value === '';
+  if (empty(minValue) && empty(maxValue)) return {};
+  const ageMin = Number(minValue), ageMax = Number(maxValue);
+  if (!Number.isInteger(ageMin) || !Number.isInteger(ageMax) || ageMin < 16 || ageMax > 99 || ageMin > ageMax) throw new Error('Indica un rango de edad válido, entre 16 y 99 años.');
+  return { ageMin, ageMax };
+}
+// Con el año de nacimiento solo se sabe la edad con un año de margen: se admite si alguna de las dos posibles entra en el rango.
+export function ageFits(event, birthYear, now = new Date()) {
+  if (!event.ageMin) return true;
+  const age = now.getFullYear() - birthYear;
+  return age >= event.ageMin && age - 1 <= event.ageMax;
+}
 export function eventInput(body) {
   const title = text(body.title), place = text(body.place, 200);
   const city = typeof body.city === 'string' && body.city.trim() ? text(body.city, 80) : '';
@@ -38,7 +52,8 @@ export function eventInput(body) {
   const location = locationInput(body.location);
   const image = imageInput(body.image);
   const mapUrl = mapUrlInput(body.mapUrl);
-  return { id: crypto.randomUUID(), title, place, city, category, detail, capacity, date: date.toISOString(), ...(hasEndDate ? {endDate:endDate.toISOString()} : {}), participants: [], comments: [], ...(location ? {location} : {}), ...(mapUrl ? {mapUrl} : {}), ...(image !== undefined ? {image} : {}) };
+  const age = ageInput(body.ageMin, body.ageMax);
+  return { ...age, id: crypto.randomUUID(), title, place, city, category, detail, capacity, date: date.toISOString(), ...(hasEndDate ? {endDate:endDate.toISOString()} : {}), participants: [], comments: [], ...(location ? {location} : {}), ...(mapUrl ? {mapUrl} : {}), ...(image !== undefined ? {image} : {}) };
 }
 export function enroll(event, token, name) {
   if (new Date(event.endDate || event.date) <= new Date()) throw new Error('Esta quedada ya ha terminado.');
@@ -54,7 +69,7 @@ export function addComment(event, token, name, value) {
   event.comments.push({ id: crypto.randomUUID(), token, name: text(name, 60), text: comment, createdAt: new Date().toISOString() });
 }
 export function publicGroup(group, token) {
-  return { name: group.name, city: group.city || '', slug: group.slug, platform: group.platform || 'whatsapp', owner: isAdmin(group, token), creator: group.owner === token, public: !!group.public, protected: !!group.password, closed: !!group.closed,
+  return { name: group.name, city: group.city || '', slug: group.slug, platform: group.platform || 'whatsapp', owner: isAdmin(group, token), creator: group.owner === token, public: !!group.public, general: !!group.general, protected: !!group.password, closed: !!group.closed,
     members: (group.members || []).map(member => ({ id: member.id, name: member.name, admin: isAdmin(group, member.token), mine: member.token === token })),
     events: group.events.map(({ creatorToken, ...event }) => ({ ...event, canEdit: isAdmin(group, token) || creatorToken === token, canCancel: isAdmin(group, token) || creatorToken === token, participants: event.participants.map((participant, index) => ({ name: participant.name, mine: participant.token === token, waiting: index >= event.capacity })), comments: (event.comments || []).map(comment => ({ id: comment.id, name: comment.name, text: comment.text, createdAt: comment.createdAt, mine: comment.token === token })) })) };
 }

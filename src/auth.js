@@ -1,7 +1,7 @@
 const hash = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))].map(byte => byte.toString(16).padStart(2, '0')).join('');
 const SESSION_DAYS = 30, MAX_GROUPS = 500;
 const json = (data, status = 200) => Response.json(data, { status });
-const publicAccount = account => account && { id: account.id, name: account.name, email: account.email || '', picture: account.picture || '', providers: account.providers || [] };
+const publicAccount = account => account && { id: account.id, name: account.name, email: account.email || '', picture: account.picture || '', providers: account.providers || [], birthYear: account.birthYear || null };
 
 // Cuentas de Quedario. Una cuenta puede entrar con varios proveedores (Google hoy; Facebook o Threads más adelante).
 // Si dos proveedores dan el mismo correo verificado, se usa la misma cuenta y la persona ve siempre sus grupos.
@@ -80,6 +80,14 @@ export class Auth {
     if (path === '/groups') {
       const groups = (await this.ctx.storage.get(`groups:${account.id}`)) || {};
       return json({ groups: Object.entries(groups).sort(([, a], [, b]) => b.at - a.at).map(([id, item]) => ({ id, name: item.name, slug: item.slug })) });
+    }
+    // Año de nacimiento: lo declara la persona una sola vez, para las quedadas con rango de edad.
+    if (path === '/birth-year') {
+      if (account.birthYear) return json({ error: 'Ya indicaste tu año de nacimiento. Si es incorrecto, escríbenos para corregirlo.' }, 409);
+      const year = Number(body.year), now = new Date().getFullYear();
+      if (!Number.isInteger(year) || year < now - 100 || year > now - 16) return json({ error: 'Indica un año de nacimiento válido. Quedario es para mayores de 16 años.' }, 400);
+      account.birthYear = year;
+      await this.save(account);
     }
     if (path === '/profile') {
       if (typeof body.picture !== 'string' || !body.picture.startsWith('data:image/webp;base64,') || body.picture.length > 120000) return json({ error: 'La foto debe ser una imagen WebP reducida.' }, 400);

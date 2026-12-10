@@ -34,3 +34,10 @@ body{padding-top:94px}header{position:fixed;top:0;left:50%;transform:translateX(
 .visibility-box{border-top:1px solid #e4e0d8;margin-top:12px;padding-top:10px}
 .visibility-box p{margin:0 0 6px}
 .open-groups label{display:block;max-width:320px;margin-bottom:12px}
+
+.near-me{align-items:end;margin-bottom:4px}
+.near-me label{margin:0}
+.age-range{display:flex;gap:10px;align-items:end;border:0;padding:0;margin:0 0 12px}
+.age-range legend{font-weight:600;margin-bottom:4px}
+.age-range label{flex:0 0 90px;margin:0}
+.age-badge{margin-left:6px;background:#fff3d6;color:#7a5200}

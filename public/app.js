@@ -76,7 +76,7 @@ async function api(path = '', method = 'GET', body) {
     if (data.login) { account = null; showLogin(); }
     if (data.deleted) { forgetGroup(id); $('#group').hidden = true; $('#members-section').hidden = true; $('#locked').hidden = true; }
     if (data.locked) { group = null; $('#group').hidden = true; $('#members-section').hidden = true; $('#locked').hidden = false; forgetGroup(id); const unlock = $('#unlock-form'); if (account && !unlock.elements.name.value) unlock.elements.name.value = account.name; }
-    throw new Error(data.error || 'No se pudo completar.');
+    const error = new Error(data.error || 'No se pudo completar.'); error.data = data; throw error;
   }
   return data;
 }
@@ -122,7 +122,7 @@ function eventCard(event) {
   const comments = event.comments || [];
   const dateRange = dateRangeLabel(event);
   const commentsMarkup = comments.length ? `<section class="event-comments" aria-label="Comentarios"><h4>Comentarios <span>${comments.length}</span></h4><ul>${comments.map(comment => `<li><strong>${esc(comment.name)}${comment.mine ? ' (tú)' : ''}</strong><p>${esc(comment.text)}</p>${comment.mine ? '' : `<button type="button" class="report-link" data-report="comment" data-target="${esc(comment.id)}">Denunciar comentario</button>`}</li>`).join('')}</ul></section>` : '<section class="event-comments"><h4>Comentarios <span>0</span></h4><p class="muted">Aún no hay comentarios.</p></section>';
-  return `<article id="event-${esc(event.id)}" class="card event-card agenda-accent-${categoryAccent(event)}${event.id === focusedEventId ? ' focused-event' : ''}">${event.image ? `<img class="event-image" src="${esc(event.image)}" alt="Cartel o imagen de ${esc(event.title)}">` : ''}<div class="event-main"><time class="event-time" datetime="${esc(event.date)}">${esc(timeLabel(new Date(event.date)))}</time><div><span class="badge">${icon(key)}${esc(eventLabel(event))}</span><h3>${esc(event.title)}</h3>${dateRange ? `<p class="event-date-range">${esc(dateRange)}</p>` : ''}<p class="event-place">${esc(event.place)}</p><a class="map-link" href="${esc(map)}" target="_blank" rel="noopener noreferrer">${event.mapUrl ? 'Abrir enlace de Google Maps ↗' : event.location ? 'Abrir ubicación exacta en Google Maps ↗' : 'Ver lugar en Google Maps ↗'}</a><p class="muted">${Math.min(event.participants.length, event.capacity)} / ${event.capacity} plazas · ${Math.max(0, event.participants.length - event.capacity)} en espera</p></div></div><details class="event-map"><summary>Ver mapa aquí</summary><iframe title="Mapa de ${esc(event.title)}" src="${esc(embed)}" loading="lazy"></iframe></details>${commentsMarkup}<div class="actions"><button data-event="${esc(event.id)}" data-action="${mine ? 'leave' : 'join'}" ${(past || group.closed) && !mine ? 'disabled' : ''}>${mine ? (mine.waiting ? 'Salir de la espera' : 'No podré ir') : (group.closed ? 'Grupo cerrado' : past ? 'Ya ha comenzado' : full ? 'Entrar en lista de espera' : 'Me apunto')}</button>${event.canEdit ? `<button class="secondary" data-event="${esc(event.id)}" data-action="edit">Editar plan</button>` : ''}${event.canCancel ? `<button class="secondary" data-event="${esc(event.id)}" data-action="cancel">Cancelar plan</button>` : ''}</div>${event.canEdit ? '' : `<button type="button" class="report-link" data-report="event" data-target="${esc(event.id)}">Denunciar esta quedada</button>`}<details><summary>Participantes y lista de espera</summary><ul>${event.participants.map(participant => `<li class="${participant.waiting ? 'wait' : ''}">${participant.waiting ? 'En espera · ' : ''}${esc(participant.name)}${participant.mine ? ' (tú)' : ''}</li>`).join('') || '<li>Aún no hay nadie. ¡Abre el plan!</li>'}</ul></details></article>`;
+  return `<article id="event-${esc(event.id)}" class="card event-card agenda-accent-${categoryAccent(event)}${event.id === focusedEventId ? ' focused-event' : ''}">${event.image ? `<img class="event-image" src="${esc(event.image)}" alt="Cartel o imagen de ${esc(event.title)}">` : ''}<div class="event-main"><time class="event-time" datetime="${esc(event.date)}">${esc(timeLabel(new Date(event.date)))}</time><div><span class="badge">${icon(key)}${esc(eventLabel(event))}</span>${event.ageMin ? `<span class="badge age-badge">De ${event.ageMin} a ${event.ageMax} años</span>` : ''}<h3>${esc(event.title)}</h3>${dateRange ? `<p class="event-date-range">${esc(dateRange)}</p>` : ''}<p class="event-place">${esc(event.place)}</p><a class="map-link" href="${esc(map)}" target="_blank" rel="noopener noreferrer">${event.mapUrl ? 'Abrir enlace de Google Maps ↗' : event.location ? 'Abrir ubicación exacta en Google Maps ↗' : 'Ver lugar en Google Maps ↗'}</a><p class="muted">${Math.min(event.participants.length, event.capacity)} / ${event.capacity} plazas · ${Math.max(0, event.participants.length - event.capacity)} en espera</p></div></div><details class="event-map"><summary>Ver mapa aquí</summary><iframe title="Mapa de ${esc(event.title)}" src="${esc(embed)}" loading="lazy"></iframe></details>${commentsMarkup}<div class="actions"><button data-event="${esc(event.id)}" data-action="${mine ? 'leave' : 'join'}" ${(past || group.closed) && !mine ? 'disabled' : ''}>${mine ? (mine.waiting ? 'Salir de la espera' : 'No podré ir') : (group.closed ? 'Grupo cerrado' : past ? 'Ya ha comenzado' : full ? 'Entrar en lista de espera' : 'Me apunto')}</button>${event.canEdit ? `<button class="secondary" data-event="${esc(event.id)}" data-action="edit">Editar plan</button>` : ''}${event.canCancel ? `<button class="secondary" data-event="${esc(event.id)}" data-action="cancel">Cancelar plan</button>` : ''}</div>${event.canEdit ? '' : `<button type="button" class="report-link" data-report="event" data-target="${esc(event.id)}">Denunciar esta quedada</button>`}<details><summary>Participantes y lista de espera</summary><ul>${event.participants.map(participant => `<li class="${participant.waiting ? 'wait' : ''}">${participant.waiting ? 'En espera · ' : ''}${esc(participant.name)}${participant.mine ? ' (tú)' : ''}</li>`).join('') || '<li>Aún no hay nadie. ¡Abre el plan!</li>'}</ul></details></article>`;
 }
 
 function renderEvents(events) {
@@ -139,7 +139,7 @@ function renderEvents(events) {
 
 function render() {
   $('#locked').hidden = true; $('#group').hidden = false; $('#members-section').hidden = false; $('#settings').hidden = !group.owner;
-  $('#privacy-note').textContent = group.public ? 'Grupo público: aparece en «Grupos abiertos» y cualquiera con cuenta puede entrar.' : group.protected ? 'Grupo protegido por contraseña. Comparte el enlace solo con los tuyos.' : 'Este grupo aún no tiene contraseña. Un administrador puede establecerla en Ajustes del grupo.';
+  $('#privacy-note').textContent = group.general ? 'Grupo abierto de la ciudad: cualquiera con cuenta puede entrar y cada quedada indica para qué edades es.' : group.public ? 'Grupo público: aparece en «Grupos abiertos» y cualquiera con cuenta puede entrar.' : group.protected ? 'Grupo protegido por contraseña. Comparte el enlace solo con los tuyos.' : 'Este grupo aún no tiene contraseña. Un administrador puede establecerla en Ajustes del grupo.';
   $('#group-name').textContent = group.name;
   renderShareButton();
   $('#members').innerHTML = (group.members || []).map(member => `<article class="card"><strong>${esc(member.name)}${member.mine ? ' (tú)' : ''}</strong><p class="muted">${member.admin ? 'Administrador' : 'Miembro'}</p>${member.mine ? '' : `<button type="button" class="report-link" data-report="member" data-target="${esc(member.id)}">Denunciar a esta persona</button>`}${group.owner ? `<button class="secondary" data-member="${esc(member.id)}" data-admin="${!member.admin}">${member.admin ? 'Quitar administración' : 'Nombrar administrador'}</button><button class="secondary" data-expel="${esc(member.id)}">Expulsar miembro</button>` : ''}</article>`).join('');
@@ -300,9 +300,12 @@ function openEventDialog(eventToEdit) {
   if (eventToEdit) {
     form.elements.title.value = eventToEdit.title; form.elements.category.value = eventToEdit.category; form.elements.detail.value = eventToEdit.detail || '';
     form.elements.date.value = localInputDate(eventToEdit.date); form.elements.endDate.value = eventToEdit.endDate ? localInputDate(eventToEdit.endDate) : '';
+    form.elements.ageMin.value = eventToEdit.ageMin || ''; form.elements.ageMax.value = eventToEdit.ageMax || '';
     form.elements.city.value = eventToEdit.city || ''; form.elements.place.value = eventToEdit.place; form.elements.mapUrl.value = eventToEdit.mapUrl || ''; form.elements.capacity.value = eventToEdit.capacity;
     if (eventToEdit.location) { form.dataset.latitude = String(eventToEdit.location.latitude); form.dataset.longitude = String(eventToEdit.location.longitude); }
   }
+  form.elements.ageMin.required = form.elements.ageMax.required = !!group?.general;
+  $('#age-legend').textContent = group?.general ? 'Edades (obligatorio en los grupos de la ciudad)' : 'Edades (opcional)';
   updateEventImagePreview(eventToEdit?.image || '');
   $('#event-dialog h2').textContent = eventToEdit ? 'Editar actividad' : 'Un nuevo plan';
   const submit = form.querySelector('button[type="submit"]');
@@ -399,7 +402,7 @@ $('#events').onclick = event => {
   if (!confirm(button.dataset.action === 'cancel' ? '¿Cancelar esta quedada para todo el grupo?' : '¿Salir de la quedada? La primera persona en espera ocupará tu plaza.')) return;
   action(async () => { group = await api(`/events/${eventId}${button.dataset.action === 'leave' ? '/participants' : ''}`, 'DELETE'); render(); });
 };
-$('#join-form').onsubmit = event => { event.preventDefault(); action(async () => { group = await api(`/events/${joining}/participants`, 'POST', Object.fromEntries(new FormData(event.target))); $('#join-dialog').close(); render(); notice('Te has apuntado a la actividad.'); }); };
+$('#join-form').onsubmit = event => { event.preventDefault(); action(async () => { const body = Object.fromEntries(new FormData(event.target)); try { group = await api(`/events/${joining}/participants`, 'POST', body); } catch (error) { if (!error.data?.needBirthYear) throw error; await askBirthYear(); group = await api(`/events/${joining}/participants`, 'POST', body); } $('#join-dialog').close(); render(); notice('Te has apuntado a la actividad.'); }); };
 
 const categoryOptions = groups => Object.values(groups).map(group => `<optgroup label="${esc(group.label)}">${group.categories.map(key => `<option value="${key}">${categoryEmoji[key]} ${esc(categories[key][0])}</option>`).join('')}</optgroup>`).join('');
 $('#event-form').elements.category.innerHTML = categoryOptions(categoryGroups);
@@ -563,6 +566,23 @@ $('#dashboard-form').onsubmit = event => { event.preventDefault(); action(async 
   await loadReports(key);
   $('#dashboard-status').textContent = `Cifras reales actualizadas: ${result.synced} de ${result.found} grupos sincronizados.`;
 }); };
+$('#create-capitals').onclick = () => {
+  const key = $('#dashboard-form').elements.key.value;
+  if (!key) { $('#dashboard-status').textContent = 'Escribe primero la clave privada del tablero.'; return; }
+  if (!confirm('¿Crear los grupos públicos de las 52 capitales a nombre de tu cuenta? Los que ya existan se dejan como están.')) return;
+  action(async () => {
+    let from = 0, created = 0, skipped = 0;
+    for (;;) {
+      const response = await fetch('/api/admin/capitales', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key }, body: JSON.stringify({ from }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'No se han podido crear los grupos.');
+      created += result.created.length; skipped += result.skipped.length; from = result.next;
+      $('#dashboard-status').textContent = `Creando grupos de capitales: ${from} de ${result.total}…`;
+      if (result.done) break;
+    }
+    $('#dashboard-status').textContent = `Grupos de capitales: ${created} creados y ${skipped} ya existían.`;
+  });
+};
 $('#dashboard-data').onclick = event => {
   const button = event.target.closest('[data-metric]');
   if (!button) return;
@@ -605,13 +625,41 @@ function renderVisibility() {
   $('#group-visibility').disabled = !group.public && group.protected;
 }
 $('#group-visibility').onclick = () => { const makePublic = !group.public; if (!confirm(makePublic ? '¿Hacer público el grupo? Aparecerán su nombre, su ciudad y el número de miembros en «Grupos abiertos», y cualquiera con cuenta podrá entrar.' : '¿Hacer privado el grupo? Dejará de aparecer en «Grupos abiertos».')) return; action(async () => { group = await api('/visibility', 'PATCH', {public: makePublic}); render(); renderVisibility(); notice(makePublic ? 'El grupo ya es público.' : 'El grupo ya es privado.'); }); };
+// Año de nacimiento: se pide una sola vez, la primera vez que alguien se apunta a una quedada con rango de edad.
+async function askBirthYear() {
+  const answer = prompt('Esta quedada es para un rango de edad. ¿En qué año naciste?\n\nSolo se pide una vez y no podrás cambiarlo desde la app.');
+  if (!answer) throw new Error('Para apuntarte a esta quedada hace falta tu año de nacimiento.');
+  const response = await fetch('/api/auth/nacimiento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ year: Number(answer.trim()) }) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'No se ha podido guardar el año de nacimiento.');
+  account = data.account;
+}
+// Cerca de mí: la ubicación se usa solo en este dispositivo para calcular distancias; no se envía a Quedario.
+let nearPosition = null;
+const distanceKm = (a, b) => { const rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad; const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+$('#near-me').onclick = () => {
+  if (nearPosition) { nearPosition = null; $('#near-me').textContent = '📍 Cerca de mí'; $('#near-status').textContent = ''; loadOpenGroups(); return; }
+  if (!navigator.geolocation) { $('#near-status').textContent = 'Este dispositivo no permite usar la ubicación. Busca por ciudad.'; return; }
+  $('#near-status').textContent = 'Buscando tu ubicación…';
+  navigator.geolocation.getCurrentPosition(position => {
+    nearPosition = { lat: position.coords.latitude, lon: position.coords.longitude };
+    $('#near-me').textContent = '✕ Quitar «cerca de mí»'; $('#open-groups-city').value = '';
+    loadOpenGroups();
+  }, () => { $('#near-status').textContent = 'No se ha podido obtener tu ubicación. Revisa el permiso o busca por ciudad.'; }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+};
+$('#near-km').onchange = () => { if (nearPosition) loadOpenGroups(); };
 let openGroupsTimer;
 async function loadOpenGroups() {
   const list = $('#open-groups-list');
   try {
-    const response = await fetch('/api/grupos-abiertos?' + new URLSearchParams({ ciudad: $('#open-groups-city').value.trim() }));
-    const { groups = [] } = await response.json();
-    list.innerHTML = groups.map(item => `<a class="card saved-link" href="/${esc(item.slug)}"><h3>${esc(item.name)}</h3><p class="muted">${item.city ? esc(item.city) + ' · ' : ''}${item.members === 1 ? '1 miembro' : item.members + ' miembros'}</p><p>${item.upcoming ? (item.upcoming === 1 ? '1 quedada próxima' : item.upcoming + ' quedadas próximas') + ' · ' + esc(dayLabel(new Date(item.next))) : 'Sin quedadas todavía: ¡propón la primera!'}</p><span class="muted">Entrar al grupo →</span></a>`).join('') || '<p class="muted">Todavía no hay grupos abiertos en esa ciudad.</p>';
+    const response = await fetch('/api/grupos-abiertos?' + new URLSearchParams({ ciudad: nearPosition ? '' : $('#open-groups-city').value.trim() }));
+    let { groups = [] } = await response.json();
+    if (nearPosition) {
+      const km = Number($('#near-km').value);
+      groups = groups.filter(item => Number.isFinite(item.lat)).map(item => ({ ...item, km: distanceKm(nearPosition, item) })).filter(item => item.km <= km).sort((a, b) => a.km - b.km);
+      $('#near-status').textContent = `${groups.length === 1 ? '1 grupo' : groups.length + ' grupos'} a menos de ${km} km. Tu ubicación solo se usa en este dispositivo.`;
+    }
+    list.innerHTML = groups.slice(0, 100).map(item => `<a class="card saved-link" href="/${esc(item.slug)}"><h3>${esc(item.name)}</h3><p class="muted">${item.city ? esc(item.city) + ' · ' : ''}${Number.isFinite(item.km) ? (item.km < 1 ? 'a menos de 1 km · ' : 'a ' + Math.round(item.km) + ' km · ') : ''}${item.members === 1 ? '1 miembro' : item.members + ' miembros'}</p><p>${item.upcoming ? (item.upcoming === 1 ? '1 quedada próxima' : item.upcoming + ' quedadas próximas') + ' · ' + esc(dayLabel(new Date(item.next))) : 'Sin quedadas todavía: ¡propón la primera!'}</p><span class="muted">Entrar al grupo →</span></a>`).join('') || (nearPosition ? '<p class="muted">No hay grupos abiertos tan cerca. Prueba con más distancia o busca por ciudad.</p>' : '<p class="muted">Todavía no hay grupos abiertos en esa ciudad.</p>');
   } catch { list.innerHTML = '<p class="muted">No se han podido cargar los grupos abiertos.</p>'; }
 }
 $('#open-groups-city').addEventListener('input', () => { clearTimeout(openGroupsTimer); openGroupsTimer = setTimeout(loadOpenGroups, 350); });
@@ -632,7 +680,7 @@ document.querySelectorAll('[data-quick]').forEach(button => button.onclick = () 
   form.elements.date.value = localInputDate(date); form.elements.endDate.value = localInputDate(date);
   updateDetail();
   form.elements.place.focus();
-  $('#event-status').textContent = 'Revisa la fecha y escribe el sitio: con eso ya puedes crear la quedada.';
+  $('#event-status').textContent = group.general ? 'Revisa la fecha, escribe el sitio y para qué edades es: con eso ya puedes crear la quedada.' : 'Revisa la fecha y escribe el sitio: con eso ya puedes crear la quedada.';
 });
 $('#settings-close').onclick = () => $('#settings-dialog').close();
 $('#settings-form').onsubmit = event => { event.preventDefault(); if (!validatePasswords(event.target)) return; if (group.protected && !event.target.elements.password.value && !confirm('¿Quitar la contraseña? Cualquiera con el enlace podrá ver el grupo.')) return; action(async () => { group = await api('/settings', 'PATCH', Object.fromEntries(new FormData(event.target))); remember(); render(); $('#settings-dialog').close(); notice('Ajustes guardados.'); }); };
