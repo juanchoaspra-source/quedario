@@ -39,4 +39,4 @@ Nota: el 10/12/2026 se hizo una visita de comprobación con el código `prueba-d
 
 | Fecha | Grupo de Quedario | Enlace | Para | Estado |
 |---|---|---|---|---|
-| 10/12/2026 | Quedadas Madrid (abierto, sin contraseña; administrador: tu cuenta) | quedario.com/quedadas-madrid · en campaña: quedario.com/quedadas-madrid?o=CÓDIGO&v=a/b | Threads Madrid y miembros de los grupos de Facebook de Madrid | **Creado.** Comprobado que el enlace con código guarda la campaña y abre el grupo. Falta proponer 1 o 2 planes antes de anunciarlo |
+| 10/12/2026 | Quedadas Madrid (**público**, sin contraseña; creador: tu cuenta) | quedario.com/quedadas-madrid · en campaña: quedario.com/quedadas-madrid?o=CÓDIGO&v=a/b | Threads Madrid y miembros de los grupos de Facebook de Madrid | **Creado.** Comprobado que el enlace con código guarda la campaña y abre el grupo. Sin quedadas: muestra los planes rápidos (cena, cerveza, ruta por la sierra) para que la primera persona la lance |

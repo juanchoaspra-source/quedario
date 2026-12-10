@@ -87,7 +87,9 @@ Cada publicación invita a un **grupo de Quedario ya creado**, no solo a descarg
 - **Threads:** un grupo abierto por ciudad, por ejemplo «Quedadas Zaragoza». El enlace de la publicación lleva al grupo: `quedario.com/quedadas-zaragoza?o=th-zaragoza&v=a`. Se cuenta igual en el tablero.
 - **Facebook:** un grupo de Quedario para cada grupo de Facebook, **solo con el permiso de su administrador**, al que se nombra coadministrador. Sin ese permiso no se usa el nombre de su grupo: a sus miembros se les invita al grupo de la ciudad. Crear «El Tardeo Madrid» en Quedario sin su permiso parecería que suplantamos su grupo y nos echarían.
 - Los grupos los crea tu cuenta de Quedario, así que tú eres el administrador. Conviene que cualquier miembro pueda proponer quedadas, porque tú no vives allí, y buscar uno o dos coadministradores locales entre los más activos.
-- Antes de anunciar un grupo, conviene que tenga 1 o 2 planes propuestos para que no se vea vacío. Por ejemplo, un café o una ruta para conocerse, propuestos por alguien de allí o como «plan abierto, ¿quién se anima a fijar fecha?».
+- Los grupos de la campaña se hacen **públicos** (salen en «Grupos abiertos» y no llevan contraseña). Los de los usuarios nacen privados y solo su creador puede hacerlos públicos.
+- No se dejan quedadas creadas: el grupo muestra tres planes rápidos (cena, cerveza, ruta por la sierra) medio rellenados para que la primera persona solo ponga fecha y sitio y la comparta.
+- (Descartado) Antes de anunciar un grupo, conviene que tenga 1 o 2 planes propuestos para que no se vea vacío. Por ejemplo, un café o una ruta para conocerse, propuestos por alguien de allí o como «plan abierto, ¿quién se anima a fijar fecha?».
 - Seguridad: los grupos son de mayores de 16 años, según las condiciones, y tienen las herramientas de denuncia y expulsión. Se revisan las denuncias del tablero.
 - Cuando la app esté en Google Play, el grupo sigue siendo la entrada. Quien está en Android ve en /descargar el botón de Google Play, y en iPhone u ordenador se usa la web.
 
