@@ -13,13 +13,15 @@ categories.compras = ['Compras y mercadillo','M5 8h14l-1 12H6L5 8Zm3 0a4 4 0 0 1
 categories.museo = ['Exposición y museo','M3 10h18M5 10V8l7-4 7 4v2M6 20h12M8 10v8m4-8v8m4-8v8'];
 categories.baile = ['Baile','M13 5a2 2 0 1 0 0 .01M9 21l2-6 3 2 2 4m-3-6 3-5 4 2m-8-2 3 1 2-3'];
 categories.brunch = ['Brunch','M4 7h12v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 8h2a3 3 0 0 1 0 6h-2M7 2v3m5-3v3'];
+categories.cerveza = ['Cerveza','M6 7h9v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2ZM15 10h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2M6 7a3 3 0 0 1 4-3 3 3 0 0 1 5 3M9 11v6m3-6v6'];
+categories.vermut = ['Vermut','M5 4h14l-7 8ZM12 12v8M8 21h8M15 2l-2 4'];
 categories.playa = ['Playa y piscina','M3 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 22c2-2 4-2 6 0s4 2 6 0 4-2 6 0M12 3a3 3 0 1 0 0 .01'];
 categoryEmoji.padel = '🎾';
 categoryEmoji.correr = '🏃';
-Object.assign(categoryEmoji,{futbol:'⚽',gimnasio:'🏋️',bici:'🚲',senderismo:'🥾',yoga:'🧘',juegos:'🎲',compras:'🛍️',museo:'🏛️',baile:'💃',brunch:'🥞',playa:'🏖️'});
+Object.assign(categoryEmoji,{futbol:'⚽',gimnasio:'🏋️',bici:'🚲',senderismo:'🥾',yoga:'🧘',juegos:'🎲',compras:'🛍️',museo:'🏛️',baile:'💃',brunch:'🥞',playa:'🏖️',cerveza:'🍺',vermut:'🍸'});
 const categoryGroups = {
   deporte: {label:'Deporte', categories:['padel','correr','futbol','gimnasio','bici','yoga']},
-  salir: {label:'Comer y salir', categories:['cafe','comida','cena','brunch','fiestas','baile']},
+  salir: {label:'Comer y salir', categories:['cafe','cerveza','vermut','comida','cena','brunch','fiestas','baile']},
   cultura: {label:'Cultura', categories:['cine','teatro','concierto','museo','juegos']},
   aireLibre: {label:'Aire libre', categories:['ruta','senderismo','motos','playa']},
   escapadas: {label:'Escapadas', categories:['viaje']},
@@ -170,7 +172,7 @@ function categoryAccent(event) {
   if (['ruta', 'senderismo', 'bici', 'playa', 'viaje'].includes(category)) return 'blue';
   if (['cine', 'teatro', 'concierto', 'museo', 'juegos', 'baile'].includes(category)) return 'pink';
   if (['padel', 'correr', 'futbol', 'gimnasio', 'yoga'].includes(category)) return 'orange';
-  if (['cafe', 'comida', 'cena', 'brunch', 'fiestas'].includes(category)) return 'yellow';
+  if (['cafe', 'cerveza', 'vermut', 'comida', 'cena', 'brunch', 'fiestas'].includes(category)) return 'yellow';
   if (['motos', 'compras'].includes(category)) return 'purple';
   return 'green';
 }
@@ -616,7 +618,7 @@ $('#open-groups-city').addEventListener('input', () => { clearTimeout(openGroups
 // Planes rápidos: el formulario se abre medio rellenado; falta la fecha exacta y el sitio.
 const quickPlans = {
   cena: { title: 'Cena para conocernos', category: 'cena', weekday: 5, hour: 21, minute: 0, capacity: 10, comment: 'Primera quedada del grupo. Buscamos un sitio asequible y céntrico: ¿alguna propuesta?' },
-  cerveza: { title: 'Unas cervezas para conocernos', category: 'otro', weekday: 6, hour: 13, minute: 0, capacity: 12, comment: 'Unas cañas tranquilas para ponernos cara. ¡Apúntate y trae a quien quieras!' },
+  cerveza: { title: 'Unas cervezas para conocernos', category: 'cerveza', weekday: 6, hour: 13, minute: 0, capacity: 12, comment: 'Unas cañas tranquilas para ponernos cara. ¡Apúntate y trae a quien quieras!' },
   ruta: { title: 'Ruta por la sierra', category: 'ruta', weekday: 0, hour: 9, minute: 0, capacity: 15, comment: 'Ruta fácil, para todos los niveles. Agua, calzado cómodo y algo de comer. Podemos compartir coche.' }
 };
 document.querySelectorAll('[data-quick]').forEach(button => button.onclick = () => {

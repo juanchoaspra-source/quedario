@@ -39,7 +39,7 @@ test('acepta enlaces de Google Maps y rechaza otros enlaces como ubicación',()=
  assert.throws(()=>eventInput({title:'Cena',place:'Centro',date:'2099-01-01',capacity:8,mapUrl:'https://example.com/lugar'}));
 });
 test('acepta las actividades deportivas, culturales y de ocio',()=>{
- for (const category of ['padel','correr','futbol','gimnasio','bici','senderismo','yoga','juegos','compras','museo','baile','brunch','playa']) {
+ for (const category of ['padel','correr','futbol','gimnasio','bici','senderismo','yoga','juegos','compras','museo','baile','brunch','playa','cerveza','vermut']) {
   const event=eventInput({title:'Plan deportivo',place:'Polideportivo',date:'2099-01-01',capacity:8,category});
   assert.equal(event.category,category);
  }
