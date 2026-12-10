@@ -637,17 +637,50 @@ async function askBirthYear() {
 // Cerca de mí: la ubicación se usa solo en este dispositivo para calcular distancias; no se envía a Quedario.
 let nearPosition = null;
 const distanceKm = (a, b) => { const rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad; const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+// Mapa de «cerca de mí»: muestra dónde te ubica, el radio elegido y los grupos; el punto se puede mover a mano.
+let nearMap, nearMarker, nearCircle, nearGroupsLayer, nearTimer;
+function setNearPosition(lat, lon) {
+  nearPosition = { lat, lon };
+  if (nearMarker) { nearMarker.setLatLng([lat, lon]); nearCircle.setLatLng([lat, lon]); nearMap.fitBounds(nearCircle.getBounds(), { padding: [10, 10] }); }
+  clearTimeout(nearTimer); nearTimer = setTimeout(loadOpenGroups, 250);
+}
+function showNearMap() {
+  $('#near-panel').hidden = false;
+  if (!window.L) { $('#near-status').textContent = 'No se ha podido cargar el mapa. Busca por ciudad.'; return; }
+  const center = [nearPosition.lat, nearPosition.lon], radius = Number($('#near-km').value) * 1000;
+  if (!nearMap) {
+    nearMap = window.L.map('near-map').setView(center, 7);
+    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 18 }).addTo(nearMap);
+    nearCircle = window.L.circle(center, { radius, color: '#176958', weight: 1, fillOpacity: 0.08 }).addTo(nearMap);
+    nearMarker = window.L.marker(center, { draggable: true, title: 'Tu ubicación' }).addTo(nearMap);
+    nearGroupsLayer = window.L.layerGroup().addTo(nearMap);
+    nearMarker.on('dragend', () => { const point = nearMarker.getLatLng(); setNearPosition(point.lat, point.lng); });
+    nearMap.on('click', event => setNearPosition(event.latlng.lat, event.latlng.lng));
+  } else { nearMarker.setLatLng(center); nearCircle.setLatLng(center).setRadius(radius); }
+  setTimeout(() => { nearMap.invalidateSize(); nearMap.fitBounds(nearCircle.getBounds(), { padding: [10, 10] }); }, 50);
+}
+function drawNearGroups(groups) {
+  if (!nearGroupsLayer) return;
+  nearGroupsLayer.clearLayers();
+  for (const item of groups) window.L.circleMarker([item.lat, item.lon], { radius: 7, color: '#c2410c', fillColor: '#f97316', fillOpacity: 0.9, weight: 2 }).bindPopup(`<strong>${esc(item.name)}</strong><br>${esc(item.city || '')}<br><a href="/${esc(item.slug)}">Entrar al grupo →</a>`).addTo(nearGroupsLayer);
+}
 $('#near-me').onclick = () => {
-  if (nearPosition) { nearPosition = null; $('#near-me').textContent = '📍 Cerca de mí'; $('#near-status').textContent = ''; loadOpenGroups(); return; }
-  if (!navigator.geolocation) { $('#near-status').textContent = 'Este dispositivo no permite usar la ubicación. Busca por ciudad.'; return; }
+  if (nearPosition) { nearPosition = null; $('#near-me').textContent = '📍 Cerca de mí'; $('#near-status').textContent = ''; $('#near-panel').hidden = true; loadOpenGroups(); return; }
+  $('#near-me').textContent = '✕ Quitar «cerca de mí»'; $('#open-groups-city').value = '';
+  const fallback = message => { nearPosition = { lat: 40.4168, lon: -3.7038 }; $('#near-km').value = '1000'; $('#near-km-label').textContent = 'toda España'; showNearMap(); loadOpenGroups().then(() => { $('#near-status').textContent = message; }); };
+  if (!navigator.geolocation) return fallback('Este dispositivo no permite usar la ubicación: mueve el punto del mapa hasta donde estés.');
   $('#near-status').textContent = 'Buscando tu ubicación…';
   navigator.geolocation.getCurrentPosition(position => {
     nearPosition = { lat: position.coords.latitude, lon: position.coords.longitude };
-    $('#near-me').textContent = '✕ Quitar «cerca de mí»'; $('#open-groups-city').value = '';
-    loadOpenGroups();
-  }, () => { $('#near-status').textContent = 'No se ha podido obtener tu ubicación. Revisa el permiso o busca por ciudad.'; }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+    showNearMap(); loadOpenGroups();
+  }, () => fallback('No se ha podido obtener tu ubicación (revisa el permiso). Mueve el punto del mapa hasta donde estés.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 };
-$('#near-km').onchange = () => { if (nearPosition) loadOpenGroups(); };
+$('#near-km').oninput = () => {
+  const km = Number($('#near-km').value);
+  $('#near-km-label').textContent = km >= 1000 ? 'toda España' : km + ' km';
+  if (nearCircle) { nearCircle.setRadius(km * 1000); nearMap.fitBounds(nearCircle.getBounds(), { padding: [10, 10] }); }
+  if (nearPosition) { clearTimeout(nearTimer); nearTimer = setTimeout(loadOpenGroups, 250); }
+};
 let openGroupsTimer;
 async function loadOpenGroups() {
   const list = $('#open-groups-list');
@@ -655,9 +688,10 @@ async function loadOpenGroups() {
     const response = await fetch('/api/grupos-abiertos?' + new URLSearchParams({ ciudad: nearPosition ? '' : $('#open-groups-city').value.trim() }));
     let { groups = [] } = await response.json();
     if (nearPosition) {
-      const km = Number($('#near-km').value);
-      groups = groups.filter(item => Number.isFinite(item.lat)).map(item => ({ ...item, km: distanceKm(nearPosition, item) })).filter(item => item.km <= km).sort((a, b) => a.km - b.km);
-      $('#near-status').textContent = `${groups.length === 1 ? '1 grupo' : groups.length + ' grupos'} a menos de ${km} km. Tu ubicación solo se usa en este dispositivo.`;
+      const km = Number($('#near-km').value), everywhere = km >= 1000;
+      groups = groups.filter(item => Number.isFinite(item.lat)).map(item => ({ ...item, km: distanceKm(nearPosition, item) })).filter(item => everywhere || item.km <= km).sort((a, b) => a.km - b.km);
+      drawNearGroups(groups);
+      $('#near-status').textContent = `${groups.length === 1 ? '1 grupo' : groups.length + ' grupos'} ${everywhere ? 'en toda España' : 'a menos de ' + km + ' km'}. Tu ubicación solo se usa en este dispositivo.`;
     }
     list.innerHTML = groups.slice(0, 100).map(item => `<a class="card saved-link" href="/${esc(item.slug)}"><h3>${esc(item.name)}</h3><p class="muted">${item.city ? esc(item.city) + ' · ' : ''}${Number.isFinite(item.km) ? (item.km < 1 ? 'a menos de 1 km · ' : 'a ' + Math.round(item.km) + ' km · ') : ''}${item.members === 1 ? '1 miembro' : item.members + ' miembros'}</p><p>${item.upcoming ? (item.upcoming === 1 ? '1 quedada próxima' : item.upcoming + ' quedadas próximas') + ' · ' + esc(dayLabel(new Date(item.next))) : 'Sin quedadas todavía: ¡propón la primera!'}</p><span class="muted">Entrar al grupo →</span></a>`).join('') || (nearPosition ? '<p class="muted">No hay grupos abiertos tan cerca. Prueba con más distancia o busca por ciudad.</p>' : '<p class="muted">Todavía no hay grupos abiertos en esa ciudad.</p>');
   } catch { list.innerHTML = '<p class="muted">No se han podido cargar los grupos abiertos.</p>'; }

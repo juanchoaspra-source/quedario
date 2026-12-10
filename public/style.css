@@ -41,3 +41,8 @@ body{padding-top:94px}header{position:fixed;top:0;left:50%;transform:translateX(
 .age-range legend{font-weight:600;margin-bottom:4px}
 .age-range label{flex:0 0 90px;margin:0}
 .age-badge{margin-left:6px;background:#fff3d6;color:#7a5200}
+
+.near-panel{margin:6px 0 14px}
+.near-range{display:block;max-width:420px}
+.near-range input{width:100%}
+.near-map{height:320px;border-radius:14px;margin:8px 0 4px;border:1px solid #dcd8cf}
