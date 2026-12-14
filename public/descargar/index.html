@@ -22,7 +22,7 @@
 <script src="/campana.js?v=1"></script>
 <script>
 // Cuando Google Play apruebe la app, cambiar a true.
-const EN_GOOGLE_PLAY = false;
+const EN_GOOGLE_PLAY = true;
 // Google Play recibe el origen de la publicación para el informe de adquisición de Play Console.
 const campana = window.quedarioCampana?.();
 const referrer = campana ? '&referrer=' + encodeURIComponent('utm_source=' + campana.o + '&utm_medium=social&utm_campaign=' + (campana.v || 'sin-variante')) : '';
