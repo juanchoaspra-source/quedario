@@ -119,3 +119,100 @@ Eres miembro y el grupo invita a «postear aquí tus planes». Sin normas escrit
 > 2. O, si te parece bien, publicar una vez un mensaje presentándola.
 >
 > Si no encaja, lo entiendo perfectamente y no publico nada. ¡Gracias por llevar el grupo!
+
+---
+
+## Hoy, lunes 14/12/2026: Madrid (sustituyen a los n.º 1 y 5)
+
+### Threads · Madrid · «Un lunes diferente» · variante A
+
+Tema: **Quedadas Madrid** · Publicar como **encuesta** · El enlace va en tu **primera respuesta**.
+
+> **Un lunes diferente en Madrid** ✨
+>
+> En vez de sofá y serie: unas cañas por La Latina, un paseo por el Retiro o ver el atardecer en el Templo de Debod.
+>
+> ¿Qué os apetecería para salir de la rutina?
+
+Opciones de la encuesta:
+- 🍻 Cañas por La Latina
+- 🌅 Atardecer en Debod
+- 🌳 Paseo por el Retiro
+- 🍽️ Cena en Malasaña
+
+Primera respuesta (tuya, justo después de publicar):
+
+> Para organizarlo sin que se pierda en el WhatsApp he abierto un grupo: cualquiera propone un plan, pone plazas y edades, y la gente se apunta. La app la he creado yo y es gratis (Google Play y web):
+> quedario.com/quedadas-madrid?o=th-madrid&v=a
+
+### Facebook · «Planes para el Finde en Madrid» · variante A
+
+> ¿Planes para el finde que no se pierdan entre 300 mensajes? 😅
+>
+> ¡Hola a todos! Llevo tiempo viendo que en los grupos de quedadas los planes se quedan en el chat y al final nadie sabe quién va. Por eso he creado una app para organizarlos: **Quedario**.
+>
+> Alguien propone un plan (un tardeo por La Latina, una cena, una ruta por la sierra…), pone fecha, sitio, plazas y rango de edad, y los demás se apuntan con un toque. Si se llena, hay lista de espera.
+>
+> He abierto un grupo para Madrid, «De marcha por Madrid», para proponer planes de finde:
+> 👉 quedario.com/quedadas-madrid?o=fb-madrid-planes-finde&v=a
+>
+> Es gratis, está en Google Play y en la web para iPhone y ordenador. Es un proyecto mío, así que cualquier sugerencia me ayuda muchísimo.
+>
+> Y vosotros, ¿qué plan os apetece para este finde? 🍻
+
+---
+
+## Facebook Madrid · revisado el 14/12/2026 tras leer los grupos
+
+Reglas nuevas para Facebook (decididas el 14/12/2026):
+- Empezar siempre con «¡Gracias por aceptarme!» y presentar Quedario como algo que compartes para agradecerlo.
+- Explicar que, si el grupo de la ciudad no les sirve, pueden crear en Quedario su propio grupo **con contraseña**, solo para los miembros de su grupo de Facebook.
+
+### Lo que se publica en cada grupo (lectura del 12 al 14/12)
+
+| Grupo | Qué se publica | Normas | Qué hacemos |
+|---|---|---|---|
+| Planes para el Finde en Madrid (público, 7,5 mil) | Casi todo son anuncios de eventos: conciertos, teatro, fiestas de +40 los sábados, planes de Navidad. Apenas hay comentarios | Sin normas escritas | Publicar, con gancho de planes de Navidad para el finde |
+| B- Grupo de Amistad en Madrid (privado, 22 mil, 32 publicaciones al día) | Saludos de buenos días y buenas noches, humor, canciones, frases. Público de 50+. Un hilo con muchas respuestas: «por la mañana un café, al mediodía un vermut, por la tarde una cerveza» | Sin normas escritas | Publicar, en tono cercano, con café, vermut y cañas |
+| El Tardeo Madrid Quedadas (privado, 31,7 mil) | Presentaciones de nuevos («soy nuevo en Madrid y me gustaría quedar para tardeos»), buenos días, humor y anuncios de salas de baile y Nochevieja | **Prohíbe la publicidad** | No publicar. Mensaje privado al administrador (n.º 8) |
+
+### Planes para el Finde en Madrid · variante A
+
+> ¡Gracias por aceptarme en el grupo! 🙌 Para agradecéroslo, os comparto algo que he creado yo.
+>
+> Se acerca el último finde antes de Navidad: luces del centro, mercadillo de la Plaza Mayor, unas cañas por La Latina… El problema de siempre es organizarlo sin perderse entre 300 mensajes. Para eso he hecho **Quedario**: alguien propone un plan, pone fecha, sitio, plazas y rango de edad, y los demás se apuntan con un toque.
+>
+> He abierto un grupo abierto para Madrid, «De marcha por Madrid»:
+> 👉 quedario.com/quedadas-madrid?o=fb-madrid-planes-finde&v=a
+>
+> Y si preferís algo solo para vosotros, cualquiera puede crear en Quedario su propio grupo con contraseña y compartirlo solo con la gente de aquí.
+>
+> Es gratis: Google Play en Android y la web en iPhone y ordenador. ¿Qué plan os apetece para este finde? 🎄
+
+### B- Grupo de Amistad en Madrid · variante B
+
+> ¡Buenos días a todos y gracias por aceptarme! ☀️ Para agradecéroslo, os comparto una cosa que he creado yo.
+>
+> Aquí se habla mucho de quedar: un café por la mañana, un vermut al mediodía, unas cañas por la tarde… Para que esos planes no se queden en el chat he hecho **Quedario**, una app gratuita donde:
+> ☕ alguien propone un plan con fecha y sitio,
+> 🙋 los demás se apuntan con un toque y se ve quién va,
+> 🎟️ hay plazas y rango de edad en cada plan.
+>
+> Hay un grupo abierto para Madrid, «De marcha por Madrid»:
+> 👉 quedario.com/quedadas-madrid?o=fb-madrid-amistad-b&v=b
+>
+> Y si lo preferís, podéis crear vuestro propio grupo con contraseña, solo para los del grupo.
+>
+> Android en Google Play, iPhone y ordenador por la web. ¿Quién se anima a proponer el primer café? 😊
+
+### El Tardeo Madrid Quedadas · mensaje privado al administrador
+
+> Hola. Gracias por aceptarme en El Tardeo Madrid Quedadas. He leído que no se permite publicidad, así que antes de publicar nada prefería preguntaros.
+>
+> He creado Quedario, una app gratuita y sin anuncios para organizar quedadas en grupo: calendario de planes, plazas, lista de espera y rango de edad.
+>
+> Os propongo dos cosas, la que prefiráis:
+> 1. Crear en Quedario un grupo con contraseña para El Tardeo, con vosotros como administradores, para organizar allí los tardeos del grupo.
+> 2. O, si os parece bien, publicar una sola vez un mensaje presentándola.
+>
+> Si no encaja, lo entiendo perfectamente y no publico nada. ¡Gracias por llevar el grupo!

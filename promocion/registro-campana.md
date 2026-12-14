@@ -27,14 +27,16 @@ Textos listos para publicar: `mensajes-campana.md`.
 
 | Fecha | Red | Sitio (perfil o grupo) | Código | Variante | Enlace a la publicación | Reacciones (fecha) | Notas |
 |---|---|---|---|---|---|---|---|
-| 10/12/2026 | Threads | Perfil @juanchoaspra · tema «Quedadas Madrid» | th-madrid | A | Reescrito el 14/12/2026 (mensajes-campana.md, n.º 1), con enlace a quedario.com/quedadas-madrid?o=th-madrid&v=a. Pendiente de que lo publiques | — | Primer hilo de Madrid |
+| 14/12/2026 9:35 | Threads | Perfil @juanchoaspra · tema «Quedadas Madrid» | th-madrid | A | threads.com/@juanchoaspra/post/Dg7CaaSFQVo (encuesta «Un lunes diferente en Madrid»; enlace en la respuesta Dg7CdI8FRwY) | — | Lo publicó Claude con tu permiso. Un primer intento a las 9:33 se borró para cambiar «Cena» por «Correr por Madrid Río». Hora de prueba: mañana |
+| 14/12/2026 9:38 | Facebook | Planes para el Finde en Madrid (público) | fb-madrid-planes-finde | A | facebook.com/groups/1583787668562783 (publicación de Juancho Aspra) | — | Gancho: último finde antes de Navidad. Empieza con «Gracias por aceptarme» y ofrece crear grupo propio con contraseña |
+| 14/12/2026 9:41 | Facebook | B- Grupo de Amistad en Madrid (privado) | fb-madrid-amistad-b | B | facebook.com/groups/223628292918205 (publicación de Juancho Aspra) | — | Gancho: café, vermut y cañas; tono de buenos días. Mismas dos frases fijas |
 
 ## Grupos de Facebook: solicitudes para unirse (2 o 3 al día)
 
 | Fecha | Ciudad | Grupo | Estado |
 |---|---|---|---|
-| 10/12/2026 | Madrid | El Tardeo Madrid Quedadas (privado, 31,7 mil; administradores: Julia y Juan María) | Solicitud enviada, sin preguntas de entrada |
-| 10/12/2026 | Madrid | B- Grupo de Amistad en Madrid (privado, 22,3 mil) | Solicitud enviada, sin preguntas de entrada |
+| 10/12/2026 | Madrid | El Tardeo Madrid Quedadas (privado, 31,7 mil; administradores: Julia y Juan María) | **Miembro** (visto el 14/12). Sus normas prohíben la publicidad. 14/12 9:43: mensaje privado enviado a Juan María Caro Martín (administrador y creador), pendiente de respuesta |
+| 10/12/2026 | Madrid | B- Grupo de Amistad en Madrid (privado, 22,3 mil) | **Miembro** (visto el 14/12). Sin normas escritas: se puede publicar |
 | 10/12/2026 | Madrid | Planes para el Finde en Madrid (público, 7,5 mil; 23 publicaciones al día) | **Miembro.** Sin normas escritas; la descripción invita a «postea aquí tus planes». Se puede publicar |
 
 ## Grupos de Quedario creados (grupos semilla)
