@@ -20,6 +20,7 @@ test('limpia los códigos de origen y variante', () => {
   assert.equal(networkOf('fb-senderismo'), 'Facebook');
   assert.equal(networkOf('x'), 'X');
   assert.equal(networkOf('desconocido'), 'Otros');
+  assert.equal(networkOf('invitacion-whatsapp'), 'Invitaciones');
   assert.equal(cityOf('fb-madrid-el-tardeo'), 'Madrid');
   assert.equal(cityOf('th-barcelona'), 'Barcelona');
   assert.equal(cityOf('x-perfil'), 'Sin ciudad');

@@ -56,7 +56,7 @@ export function detectDevice(userAgent) {
   return 'Ordenador';
 }
 
-const NETWORKS = { fb: 'Facebook', ig: 'Instagram', x: 'X', th: 'Threads', li: 'LinkedIn', tt: 'TikTok', wa: 'WhatsApp', tg: 'Telegram', rd: 'Reddit', pr: 'Prensa', web: 'Web' };
+const NETWORKS = { fb: 'Facebook', ig: 'Instagram', x: 'X', th: 'Threads', li: 'LinkedIn', tt: 'TikTok', wa: 'WhatsApp', tg: 'Telegram', rd: 'Reddit', pr: 'Prensa', web: 'Web', invitacion: 'Invitaciones' };
 export const networkOf = origin => NETWORKS[String(origin).split('-')[0]] || 'Otros';
 
 // Ciudad: segundo tramo del código (p. ej. fb-madrid-el-tardeo → Madrid). Ordenadas por población.

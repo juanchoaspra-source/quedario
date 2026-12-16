@@ -216,3 +216,121 @@ Reglas nuevas para Facebook (decididas el 14/12/2026):
 > 2. O, si os parece bien, publicar una sola vez un mensaje presentándola.
 >
 > Si no encaja, lo entiendo perfectamente y no publico nada. ¡Gracias por llevar el grupo!
+
+---
+
+## Esta tarde, lunes 14/12/2026: Zaragoza, pensando en mañana martes
+
+Prueba de franja horaria: las de Madrid salieron por la mañana (9:35–9:41). Estas, por la tarde, para comparar interacciones.
+
+### Threads · Zaragoza · «Un martes diferente» · variante A · publicar a las 19:30
+
+Tema: **Zaragoza** · Publicar como **encuesta** · El enlace va en una **respuesta aparte** (no como parte 2/2 del hilo).
+
+> **Mañana, un martes diferente en Zaragoza** ✨
+>
+> Al salir del curro, en vez de sofá y serie: unas cañas por El Tubo, ver las luces del Pilar o tapas por la Magdalena.
+>
+> ¿Qué os apetece para mañana?
+
+Opciones de la encuesta:
+- 🍻 Cañas por El Tubo
+- 🎄 Luces en el Pilar
+- 🍢 Tapas en la Magdalena
+- 🏃 Correr por el Ebro
+
+Respuesta con el enlace (tuya, justo después de publicar):
+
+> Para que no se quede en «a ver si quedamos», he abierto un grupo de Zaragoza: quien quiera propone el plan, pone plazas y edades, y los demás se apuntan. La app la he hecho yo, soy de aquí, y es gratis (Google Play y web):
+> quedario.com/el-tubo-zaragoza?o=th-zaragoza&v=a
+
+### Facebook · «Solitari@s de Zaragoza de más de 40» · variante A · publicar a las 21:00
+
+Grupo privado, 8,3 mil miembros, unas 21 publicaciones al día. Lo que se publica: buenos días y buenas noches (sobre todo de 21 a 22 h), frases y vídeos, y algo de spam. Sin normas escritas. Público de más de 40: por eso se destaca el rango de edad.
+
+> ¡Buenas noches a todos y gracias por aceptarme! 🌙 Para agradecéroslo, os comparto una cosa que he creado yo.
+>
+> Soy de Zaragoza y me pasa como a muchos: entre semana apetece salir, pero nadie organiza nada y los planes se quedan en «a ver si quedamos». Por eso he hecho **Quedario**, una app gratuita para quedar en grupo:
+> ☕ alguien propone un plan (un café, unas tapas por la Magdalena, ver las luces del Pilar…) con día, hora y sitio,
+> 🙋 los demás se apuntan con un toque y se ve quién va,
+> 👥 cada plan tiene plazas y rango de edad, para quedar con gente de nuestra edad.
+>
+> Hay un grupo abierto para Zaragoza, «El Tubo · Zaragoza»:
+> 👉 quedario.com/el-tubo-zaragoza?o=fb-zaragoza-solitarios40&v=a
+>
+> Y si preferís algo solo para los de aquí, cualquiera puede crear su propio grupo con contraseña y compartirlo solo con la gente de este grupo.
+>
+> Android en Google Play, iPhone y ordenador por la web. ¿Quién se anima a proponer el plan de mañana martes? 😊
+
+Descartado: «Amigos de ZARAGOZA (España)» (42,9 mil, 86 publicaciones al día). Casi todo son anuncios de comercios e inmobiliarias, y el mensaje se perdería.
+
+## Hoy, martes 15/12/2026: Barcelona, pensando en mañana miércoles (PENDIENTE DE TU APROBACIÓN)
+
+Grupo de Quedario: «El Born · Barcelona» (`/el-born-barcelona`, comprobado en producción el 15/12). Variante **B** (problema y solución, «es un proyecto mío» al final), porque Madrid y Zaragoza fueron A. Misma franja que ayer en Zaragoza.
+
+### Threads · Barcelona · «Un miércoles diferente» · variante B · publicar a las 19:30
+
+**Tema:** el que sugiera Threads al escribir «Quedadas Barcelona» (si no existe, «Barcelona»).
+
+> **Mañana, un miércoles diferente en Barcelona** ✨
+> A mitad de semana apetece romper el bucle curro-casa: unos bailes latinos, un tardeo con música de los 80 y 90 o una cena para conocer gente nueva.
+> ¿Qué os apetece para mañana?
+
+Encuesta: 💃 Salsa y bachata / 🪩 Tardeo ochentero / 🍽️ Cena para conocernos / 🍷 Vermut en Gràcia
+
+Actividades sacadas del análisis de los grupos de Facebook de Barcelona del 15/12 (ver abajo): lo que más se repite son fiestas y tardeos de los 80 y 90, bailes latinos (salsa y bachata) y cenas y salidas en grupo. No repiten las de Madrid (correr, cañas, atardecer, parque) ni las de Zaragoza (cañas, luces, tapas, correr).
+
+Respuesta con el enlace:
+
+> Lo difícil no es tener la idea, es que alguien lo organice. He abierto un grupo de Barcelona donde cualquiera propone un plan con día, hora, plazas y edades, y los demás se apuntan con un toque: quedario.com/el-born-barcelona?o=th-barcelona&v=b
+> Es un proyecto mío y gratuito (Google Play y web).
+
+### Análisis de los grupos de Facebook de Barcelona (15/12/2026)
+
+| Grupo | Miembros · actividad | Qué hacen más | Normas sobre publicidad | Propuesta |
+|---|---|---|---|---|
+| Amistad y eventos 80s/90s en Barcelona (público, `amistadyeventos80s90senbarcelona`) | 124,6 mil · 85 publicaciones/día | Fiestas y tardeos de los 80 y 90 (Fira Casanova, NIX) que organiza el propio grupo; mucha gente nueva preguntando «¿hay alguna quedada?» y gente de Sabadell, Montcada o Lloret buscando a alguien cerca para ir o compartir coche. Público de 40 y más. | «No se permitirá según qué publicidad»; hay que vivir en Barcelona o Cataluña. | **Sí**, pero antes escribir a los administradores (Rafa y María José), como con El Tardeo. |
+| Singles Amistades de Barcelona y pueblos de Cataluña (público, 1649205878650309) | 45,9 mil · 79 publicaciones/día | Presentaciones; varios miembros montan grupos de WhatsApp para «escapadas, cenas, salidas»; mucha gente de Badalona, Mataró, Santa Coloma o el Vallès buscando gente cerca. Algo de spam. | Sin reglas escritas. | **Sí**: el grupo con contraseña sustituye a esos WhatsApp. Solo planes en grupo, nunca citas. |
+| Planes en Barcelona (público, 1664083703809692) | 4,6 mil · 6 publicaciones/día | Casi todo anuncios de eventos: tardeos (Apolo, Tardabona), bailes latinos, fiestas de los 80 y 90. | Se publican anuncios sin problema. | **Opcional**: poco alcance, pero confirma qué se hace en la ciudad. |
+| Amigos Barcelona - Amigas Barcelona (307 mil) | 2 publicaciones/día | — | Promocionar es **de pago**. | **No**. |
+| amistades barcelona (47,9 mil) | 12 publicaciones/día | — | «No publiques promociones ni spam». | **No**, salvo que el administrador lo permita. |
+
+### Facebook · Amistad y eventos 80s/90s en Barcelona · variante B
+
+**Primero, mensaje privado a los administradores (Rafa y María José):**
+
+> ¡Hola! Acabo de unirme al grupo. He creado Quedario, una app gratuita para organizar quedadas en grupo (quién va, plazas, edades), y creo que podría venir bien a quienes preguntan si hay alguna quedada o buscan a alguien de su zona para ir a vuestras fiestas. ¿Os parece bien que lo comparta en el grupo? Si preferís que no, lo entiendo perfectamente. ¡Gracias!
+
+**Publicación, solo si dan permiso:**
+
+> ¡Hola a todos y gracias por aceptarme! 👋 Para agradecéroslo, os comparto una cosa que he creado yo.
+>
+> Veo que muchos preguntáis «¿hay alguna quedada?» o buscáis a alguien de Sabadell, Badalona o el Vallès para ir juntos a las fiestas de los 80 y 90. Para eso existe **Quedario**, una app gratuita para quedar en grupo:
+> 🪩 alguien propone el plan (ir juntos a la próxima fiesta ochentera, un tardeo, una cena antes…) con día, hora y punto de encuentro,
+> 🙋 los demás se apuntan con un toque y se ve quién va,
+> 🚗 así es fácil encontrar a gente de tu zona para ir juntos o compartir coche,
+> 👥 cada plan tiene plazas y rango de edad.
+>
+> Hay un grupo abierto para Barcelona, «El Born · Barcelona»:
+> 👉 quedario.com/el-born-barcelona?o=fb-barcelona-amistad8090&v=b
+>
+> Y si preferís algo solo para los de este grupo, cualquiera puede crear su propio grupo con contraseña.
+>
+> Android en Google Play, iPhone y ordenador por la web. Es un proyecto mío: cualquier idea para mejorarlo es bienvenida. ¿Quién propone el primer plan? 😊
+
+### Facebook · Singles Amistades de Barcelona y pueblos de Cataluña · variante B
+
+> ¡Hola a todos y gracias por aceptarme! 👋 Para agradecéroslo, os comparto una cosa que he creado yo.
+>
+> Veo que muchos queréis montar escapadas, cenas y salidas en grupo, y que se crean grupos de WhatsApp donde al final cuesta saber quién va a cada plan. Para eso existe **Quedario**, una app gratuita para quedar en grupo (planes en grupo, no citas):
+> 🍽️ alguien propone el plan (una cena, una escapada a la costa, una salida a bailar…) con día, hora y sitio,
+> 🙋 los demás se apuntan con un toque y se ve quién va,
+> 📍 sirve también para quedar con gente de tu zona: Badalona, Mataró, el Vallès…
+> 👥 cada plan tiene plazas y rango de edad.
+>
+> Hay un grupo abierto para Barcelona, «El Born · Barcelona»:
+> 👉 quedario.com/el-born-barcelona?o=fb-barcelona-singles&v=b
+>
+> Y si preferís algo solo para vosotros, cualquiera puede crear su propio grupo con contraseña, en lugar de otro WhatsApp.
+>
+> Android en Google Play, iPhone y ordenador por la web. Es un proyecto mío: cualquier idea para mejorarlo es bienvenida. ¿Quién propone el primer plan? 😊

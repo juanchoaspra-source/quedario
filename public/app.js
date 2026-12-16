@@ -182,10 +182,34 @@ function shareGroup() {
   if (group.platform === 'otro') return navigator.clipboard.writeText(groupUrl()).then(() => notice('Enlace del grupo copiado.'));
   window.open(platform.url(text), '_blank', 'noopener,noreferrer');
 }
-async function promoteQuedario() {
-  const url = location.origin, text = '¿Quieres tener Quedario en otros grupos? Muéstrales el enlace y organizad vuestros planes en un solo sitio.';
-  if (navigator.share) { await navigator.share({title:'Quedario', text, url}); return; }
-  await navigator.clipboard.writeText(`${text} ${url}`); notice('Mensaje y enlace de Quedario copiados.');
+// Invitar amigos a descargar Quedario. Cada vía lleva su propio origen para contarla en el tablero (Campaña → Invitaciones).
+const inviteLink = channel => `https://quedario.com/descargar/?o=invitacion-${channel}`;
+const inviteText = () => $('#invite-text').value.trim();
+const inviteMessage = channel => `${inviteText()}\n👉 ${inviteLink(channel)}`;
+function openInvite() {
+  $('#invite-text').value = '¡Hola! 👋 Te invito a Quedario, la app que uso para organizar planes: alguien propone (unas cañas, una ruta, una cena…), los demás se apuntan con un toque y se ve quién va. Se acabó el «¿quién se apunta?» perdido en el chat 😅\nEs gratis';
+  $('#invite-status').textContent = '';
+  $('[data-invite="sms"]').hidden = !('contacts' in navigator && 'select' in navigator.contacts);
+  $('[data-invite="otras"]').hidden = !navigator.share;
+  $('#invite-dialog').showModal();
+}
+async function sendInvite(channel) {
+  const status = $('#invite-status');
+  if (!inviteText()) { status.textContent = 'Escribe un mensaje antes de enviarlo.'; return; }
+  if (channel === 'whatsapp') { window.open(`https://wa.me/?text=${encodeURIComponent(inviteMessage(channel))}`, '_blank', 'noopener,noreferrer'); status.textContent = 'En WhatsApp marca todos los chats y grupos a los que quieras enviarlo.'; return; }
+  if (channel === 'telegram') { window.open(`https://t.me/share/url?url=${encodeURIComponent(inviteLink(channel))}&text=${encodeURIComponent(inviteText())}`, '_blank', 'noopener,noreferrer'); status.textContent = 'En Telegram puedes elegir varios chats o grupos a la vez.'; return; }
+  if (channel === 'sms') {
+    let picked;
+    try { picked = await navigator.contacts.select(['name', 'tel'], {multiple: true}); } catch { status.textContent = 'No se pudo abrir la agenda. Prueba con WhatsApp o Telegram.'; return; }
+    const phones = [...new Set(picked.map(contact => (contact.tel || [])[0]).filter(Boolean).map(tel => tel.replace(/[^\d+]/g, '')))];
+    if (!phones.length) { status.textContent = picked.length ? 'Los contactos elegidos no tienen teléfono.' : 'No has elegido ningún contacto.'; return; }
+    location.href = `sms:${phones.join(',')}?body=${encodeURIComponent(inviteMessage(channel))}`;
+    status.textContent = `Mensaje preparado para ${phones.length === 1 ? '1 contacto' : `${phones.length} contactos`}. Revísalo y pulsa enviar.`;
+    return;
+  }
+  if (channel === 'otras') { try { await navigator.share({title: 'Quedario', text: inviteText(), url: inviteLink(channel)}); } catch {} return; }
+  await navigator.clipboard.writeText(inviteMessage('copiado'));
+  status.textContent = 'Mensaje copiado. Pégalo donde quieras.';
 }
 function agendaCapacity(event) {
   const total = event.participants?.length || 0;
@@ -415,7 +439,10 @@ $('#past').onchange = render;
 $('#refresh').onclick = () => action(load);
 $('#copy').onclick = () => action(async () => { await navigator.clipboard.writeText(groupUrl()); notice('Enlace del grupo copiado.'); });
 $('#share-platform').onclick = () => action(shareGroup);
-$('#promote-quedario').onclick = () => action(promoteQuedario);
+$('#promote-quedario').onclick = openInvite;
+$('#invite-group').onclick = openInvite;
+$('#invite-close').onclick = () => $('#invite-dialog').close();
+document.querySelectorAll('[data-invite]').forEach(button => { button.onclick = () => sendInvite(button.dataset.invite).catch(() => { $('#invite-status').textContent = 'No se pudo enviar. Prueba con otra opción.'; }); });
 
 const dashboardMetricInfo = {
   groups: ['Grupos activos', 'Grupos que siguen existiendo en Quedario. Pulsa para ver su ficha, ciudad, canal y miembros actuales.', 'dashboard-groups'],
