@@ -20,14 +20,20 @@ assert.equal((await fetch(origin + '/api/me/groups')).status, 401);
 
 const owner = await login('Ana'), guest = await login('Bea');
 const name = 'Prueba ' + id;
-const created = await request('', 'POST', { name, password: 'Prueba segura 123' }, owner);
+const created = await request('', 'POST', { name }, owner);
 assert.equal(created.status, 200, JSON.stringify(created.data));
 assert.equal(created.data.members[0].name, 'Ana', 'El creador aparece con el nombre de su cuenta');
 assert.equal((await fetch(origin + '/' + created.data.slug)).status, 200);
 assert.ok((await myGroups(owner)).some(group => group.id === id), 'El grupo aparece en «Tus grupos» del creador');
 assert.equal((await myGroups(guest)).some(group => group.id === id), false);
 
-assert.equal((await request('/unlock', 'POST', { name: 'Bea', password: 'Prueba segura 123' }, guest)).status, 200);
+assert.equal((await request('', 'GET', undefined, guest)).data.preview.name, name, 'Sin ser miembro solo se ve la portada');
+assert.equal((await request('/requests', 'POST', { name: 'Bea' }, guest)).data.pending, true);
+assert.equal((await (await fetch(origin + '/api/me/groups', { headers: { Cookie: owner } })).json()).groups.find(group => group.id === id).pending, 1, 'El administrador ve que hay una solicitud');
+const [asked] = (await request('', 'GET', undefined, owner)).data.requests;
+assert.equal((await request('/requests/' + asked.id, 'PATCH', { accept: true }, owner)).status, 200);
+assert.equal((await myGroups(owner)).find(group => group.id === id).pending, 0);
+assert.equal((await request('', 'GET', undefined, guest)).status, 200);
 assert.ok((await myGroups(guest)).some(group => group.id === id), 'Al entrar, el grupo aparece en la cuenta de Bea');
 let result = await request('/events', 'POST', { title: 'Cena', place: 'Centro', category: 'cena', capacity: 1, date: '2099-01-01' }, owner);
 const event = result.data.events[0].id;
@@ -64,4 +70,4 @@ assert.equal((await request('', 'DELETE', { confirmName: name }, owner)).status,
 assert.equal((await myGroups(owner)).some(group => group.id === id), false, 'Al borrarlo desaparece de «Tus grupos»');
 assert.equal((await request('', 'GET', undefined, owner)).status, 410);
 assert.equal((await fetch(origin + '/api/resolve/' + created.data.slug)).status, 404);
-console.log(`Integración correcta: registro obligatorio, grupos por cuenta, contraseña, concurrencia, permisos, espera, promoción, denuncias${process.env.QUEDARIO_ADMIN_KEY ? ' y moderación' : ''} y borrado.`);
+console.log(`Integración correcta: registro obligatorio, grupos por cuenta, solicitudes, concurrencia, permisos, espera, promoción, denuncias${process.env.QUEDARIO_ADMIN_KEY ? ' y moderación' : ''} y borrado.`);

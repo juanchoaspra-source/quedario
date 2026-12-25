@@ -1,6 +1,6 @@
 import { text, eventInput, enroll, addComment, publicGroup, ageFits } from './domain.js';
 import { CAPITALS, cityCoords } from './cities.js';
-import { migrate, isAdmin, canRead, ensureMember, linkLegacyIdentity, passwordMatches, setPassword } from './access.js';
+import { migrate, isAdmin, isMember, canRead, ensureMember, linkLegacyIdentity, setAccess, groupPreview, createInvite, requestEntry, resolveRequest } from './access.js';
 import { slugify, namesRequest } from './names.js';
 import { analyticsRequest } from './analytics.js';
 import { cleanOrigin, cleanVariant, detectApp, detectDevice } from './campaign.js';
@@ -205,12 +205,15 @@ export default {
       const limit = await rateLimit(env, 'report', auth.account.id, 20, 86400000);
       if (!limit.allowed) return json({ error: 'Has enviado muchas denuncias hoy. Inténtalo mañana.' }, 429);
     }
+    if (request.method === 'POST' && url.pathname === `/api/groups/${match[1]}/requests`) {
+      const limit = await rateLimit(env, 'group-request', auth.account.id, 30, 86400000);
+      if (!limit.allowed) return json({ error: 'Has pedido entrar en muchos grupos hoy. Inténtalo mañana.' }, 429);
+    }
     const headers = new Headers(request.headers);
     headers.set('X-Legacy-Participant', request.headers.get('X-Participant') || '');
     headers.set('X-Participant', auth.account.id);
     headers.set('X-Account-Name', encodeURIComponent(auth.account.name || ''));
     headers.set('X-Birth-Year', String(auth.account.birthYear || ''));
-    headers.set('X-Quedario-Rate-Key', request.headers.get('CF-Connecting-IP') || 'unknown');
     const response = await env.GROUPS.get(env.GROUPS.idFromName(match[1])).fetch(new Request(request, { headers }));
     if (reporting && response.ok) {
       const result = await response.json();
@@ -220,27 +223,34 @@ export default {
     // Mantiene la lista «Tus grupos» de la cuenta para que se vea igual en cualquier dispositivo.
     const data = await response.clone().json().catch(() => null);
     if (response.ok && data?.name && !data.deleted) await authRequest(env, '/remember', { accountId: auth.account.id, groupId: match[1], name: data.name, slug: data.slug });
-    else if (data?.deleted || response.status === 410 || (response.status === 401 && data?.locked)) await authRequest(env, '/forget', { accountId: auth.account.id, groupId: match[1] });
+    else if (response.ok && data?.pending) await authRequest(env, '/remember', { accountId: auth.account.id, groupId: match[1], name: data.preview.name });
+    else if (data?.deleted || response.status === 410 || (response.status === 401 && data?.locked && !data.preview)) await authRequest(env, '/forget', { accountId: auth.account.id, groupId: match[1] });
     return secure(response);
   }
 };
 // Mantiene la ficha del grupo en la lista pública. Solo llama si el grupo es o ha sido público.
 export async function syncListing(env, groupId, group) {
-  const listed = !!group?.public && !group.closed;
+  const listed = !!group?.access && group.access !== 'privado' && !group.closed;
   if (!env?.NAMES || (!listed && !group?.listed)) return;
   try {
     const now = Date.now();
     const dates = listed ? group.events.map(event => event.date).filter(date => +new Date(date) > now).sort().slice(0, 30) : [];
-    await namesRequest(env, '/listing', { id: groupId, entry: listed ? { id: groupId, slug: group.slug || '', name: group.name, city: group.city || '', members: group.members.length, dates, general: !!group.general, ...(cityCoords(group.city) || {}) } : null });
+    await namesRequest(env, '/listing', { id: groupId, entry: listed ? { id: groupId, slug: group.slug || '', name: group.name, city: group.city || '', members: group.members.length, dates, general: !!group.general, access: group.access, ...(cityCoords(group.city) || {}) } : null });
     group.listed = listed;
   } catch { /* La lista pública no debe impedir guardar el grupo. */ }
+}
+// Avisa a los administradores (en su lista «Tus grupos») de cuántas solicitudes hay por aprobar.
+async function syncPending(env, groupId, group, token) {
+  if (!env?.AUTH) return;
+  const admins = [...new Set([...group.admins, ...(token ? [token] : [])])].slice(0, 20);
+  await Promise.allSettled(admins.map(accountId => authRequest(env, '/pending', { accountId, groupId, pending: isAdmin(group, accountId) ? group.requests.length : 0 })));
 }
 const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 export function openGroups(entries, city = '', now = Date.now()) {
   const wanted = normalize(city);
   return entries.filter(entry => !wanted || normalize(entry.city).includes(wanted)).map(entry => {
     const upcoming = (entry.dates || []).filter(date => +new Date(date) > now);
-    return { slug: entry.slug, name: entry.name, city: entry.city, members: entry.members, upcoming: upcoming.length, next: upcoming[0] || '', general: !!entry.general, ...(Number.isFinite(entry.lat) ? { lat: entry.lat, lon: entry.lon } : {}) };
+    return { slug: entry.slug, name: entry.name, city: entry.city, members: entry.members, upcoming: upcoming.length, next: upcoming[0] || '', general: !!entry.general, access: entry.access || 'abierto', ...(Number.isFinite(entry.lat) ? { lat: entry.lat, lon: entry.lon } : {}) };
   }).sort((a, b) => b.upcoming - a.upcoming || b.members - a.members).slice(0, 300);
 }
 export class Group {
@@ -266,7 +276,7 @@ export class Group {
         if (internal && request.method === 'POST' && path.length === 1 && path[0] === 'make-general') {
           if (!group) return json({ error: 'Este grupo no existe.' }, 404);
           const order = await request.json().catch(() => ({}));
-          group.general = true; group.public = true; delete group.password; group.closed = false;
+          group.general = true; setAccess(group, 'abierto'); group.closed = false;
           if (!group.city && typeof order.city === 'string') group.city = order.city.slice(0, 80);
           await syncListing(this.env, new URL(request.url).pathname.split('/')[3], group);
           await this.ctx.storage.put('group', group);
@@ -279,9 +289,14 @@ export class Group {
           catch (error) { return json({ error: error.message }, 409); }
         }
         if (group) linkLegacyIdentity(group, request.headers.get('X-Legacy-Participant'), token);
-        const locked = () => json({ error: 'Introduce la contraseña del grupo para acceder.', locked: true }, 401);
+        const groupId = new URL(request.url).pathname.split('/')[3];
+        const locked = () => {
+          const preview = group && groupPreview(group, token);
+          return json({ error: preview ? 'Para entrar en este grupo tiene que aceptarte un administrador.' : 'No puedes entrar en este grupo.', locked: true, ...(preview ? { preview } : {}) }, 401);
+        };
         if (request.method === 'GET' && path.length === 0) {
-          if (!group || !canRead(group, token)) return locked();
+          if (!group) return locked();
+          if (!canRead(group, token)) { await this.ctx.storage.put('group', group); return locked(); }
           await this.ctx.storage.put('group', group);
           await analyticsRequest(this.env, { type: 'group-snapshot', groupId: new URL(request.url).pathname.split('/')[3], name: group.name, city: group.city, platform: group.platform, members: group.members.map(member => member.token), activities: group.events.length, signups: group.events.reduce((total, event) => total + event.participants.length, 0) });
           return json(publicGroup(group, token));
@@ -292,11 +307,12 @@ export class Group {
         if (request.method === 'POST' && path.length === 0) {
           if (group) return locked();
           group = migrate({ name: text(body.name, 80), city: typeof body.city === 'string' && body.city.trim() ? text(body.city, 80) : '', platform: groupPlatform(body.platform), owner: token, events: [] });
-          if (internal) { group.public = !!body.public; group.general = !!body.general; }
+          // Solo el tablero crea grupos generales de ciudad; esos son siempre abiertos.
+          if (internal && body.general) { group.general = true; setAccess(group, 'abierto'); }
+          else if (body.access !== undefined) setAccess(group, body.access);
           const ownerName = decodeURIComponent(request.headers.get('X-Account-Name') || '').trim().slice(0, 60);
           const ownerMember = group.members.find(member => member.token === token);
           if (ownerName && ownerMember) ownerMember.name = ownerName;
-          if(body.password) await setPassword(group, body.password);
           if(this.env?.NAMES){
             const response=await namesRequest(this.env,'/claim',{slug:slugify(body.slug || group.name),id:new URL(request.url).pathname.split('/')[3]});
             const result=await response.json();if(!response.ok)return json(result,response.status);
@@ -320,47 +336,54 @@ export class Group {
             await this.ctx.storage.deleteAll();
             await this.ctx.storage.put('deleted',true);
             if(group.slug && this.env?.NAMES)await namesRequest(this.env,'/release',{slug:group.slug,id:new URL(request.url).pathname.split('/')[3]});
-            if(group.listed)await syncListing(this.env,new URL(request.url).pathname.split('/')[3],{...group,public:false});
+            if(group.listed)await syncListing(this.env,new URL(request.url).pathname.split('/')[3],{...group,access:'privado'});
             await analyticsRequest(this.env, { type: 'group-deleted', groupId: new URL(request.url).pathname.split('/')[3] });
             return json({deleted:true});
-          } else if (path.length === 1 && path[0] === 'unlock' && request.method === 'POST') {
-            if (group.closed && !group.members.some(m => m.token === token)) return locked();
-            const name = text(body.name, 60);
-            const now = Date.now();
-            const rateKey = `unlock-attempts:${token}:${request.headers.get('X-Quedario-Rate-Key') || 'unknown'}`;
-            let attempts = await this.ctx.storage.get(rateKey);
-            if (!attempts || now - attempts.start > 60000) attempts = { start: now, count: 0 };
-            if (group.password) {
-              if (attempts.count >= 10) return json({ error: 'Demasiados intentos para este acceso. Espera un minuto.' }, 429);
-              if (typeof body.password !== 'string' || body.password.length > 128 || !await passwordMatches(body.password, group.password)) {
-                attempts.count++;
-                await this.ctx.storage.put(rateKey, attempts);
-                return locked();
-              }
-              await this.ctx.storage.delete(rateKey);
-            }
-            const wasMember = group.members.some(item => item.token === token);
-            const member = ensureMember(group, token, name);
-            member.name = name; member.version = group.accessVersion;
-            if (!wasMember) await analyticsRequest(this.env, { type: 'member-joined', groupId: new URL(request.url).pathname.split('/')[3], memberId: token });
+          } else if (path.length === 1 && path[0] === 'requests' && request.method === 'POST') {
+            const wasMember = isMember(group, token);
+            const result = requestEntry(group, token, { name: text(body.name, 60), message: typeof body.message === 'string' ? body.message.trim().slice(0, 300) : '', invite: typeof body.invite === 'string' ? body.invite : '' });
+            if (!wasMember) await syncPending(this.env, groupId, group);
+            if (result === 'pendiente') { await this.ctx.storage.put('group', group); return json({ pending: true, preview: groupPreview(group, token) }); }
+            if (!wasMember) await analyticsRequest(this.env, { type: 'member-joined', groupId, memberId: token });
+          } else if (path.length === 1 && path[0] === 'requests' && request.method === 'DELETE') {
+            group.requests = group.requests.filter(item => item.token !== token);
+            await syncPending(this.env, groupId, group);
+            await this.ctx.storage.put('group', group);
+            return json({ cancelled: true, preview: groupPreview(group, token) });
           } else if (!canRead(group, token)) return locked();
-          else if (path.length === 1 && path[0] === 'settings' && request.method === 'PATCH') {
+          else if (path.length === 2 && path[0] === 'requests' && request.method === 'PATCH') {
+            if (!isAdmin(group, token)) return json({ error: 'Solo los administradores pueden aprobar entradas.' }, 403);
+            if (typeof body.accept !== 'boolean') throw new Error('Indica si aceptas o rechazas la solicitud.');
+            const resolved = resolveRequest(group, path[1], body.accept);
+            if (body.accept) {
+              await analyticsRequest(this.env, { type: 'member-joined', groupId, memberId: resolved.token });
+              if (this.env?.AUTH) await authRequest(this.env, '/remember', { accountId: resolved.token, groupId, name: group.name, slug: group.slug });
+            }
+            await syncPending(this.env, groupId, group);
+          } else if (path.length === 1 && path[0] === 'invites' && request.method === 'POST') {
+            if (!isMember(group, token)) return json({ error: 'Solo los miembros pueden invitar.' }, 403);
+            if (group.closed) throw new Error('El grupo está cerrado. Reábrelo para invitar.');
+            const code = createInvite(group, token);
+            await this.ctx.storage.put('group', group);
+            return json({ code, direct: isAdmin(group, token) });
+          } else if (path.length === 1 && path[0] === 'settings' && request.method === 'PATCH') {
             if (!isAdmin(group, token)) return json({ error: 'Solo los administradores pueden modificar los ajustes.' }, 403);
             group.name = text(body.name, 80);
             group.city = typeof body.city === 'string' && body.city.trim() ? text(body.city, 80) : '';
-            if (body.password && group.public) throw new Error('Un grupo público no puede tener contraseña. Hazlo privado antes de ponerla.');
-            if (body.password) await setPassword(group, body.password);
-            else if(body.password===''){delete group.password;group.accessVersion++;}
             await analyticsRequest(this.env, { type: 'group-updated', groupId: new URL(request.url).pathname.split('/')[3], name: group.name, city: group.city, platform: group.platform });
           } else if (path.length === 1 && path[0] === 'status' && request.method === 'PATCH') {
             if (!isAdmin(group, token)) return json({ error: 'Solo los administradores pueden cerrar o reabrir el grupo.' }, 403);
             if (typeof body.closed !== 'boolean') throw new Error('Estado no válido.');
             group.closed = body.closed;
-          } else if (path.length === 1 && path[0] === 'visibility' && request.method === 'PATCH') {
-            if (group.owner !== token) return json({ error: 'Solo quien creó el grupo puede hacerlo público o privado.' }, 403);
-            if (typeof body.public !== 'boolean') throw new Error('Estado no válido.');
-            if (body.public && group.password) throw new Error('Quita la contraseña del grupo para hacerlo público.');
-            group.public = body.public;
+          } else if (path.length === 1 && path[0] === 'access' && request.method === 'PATCH') {
+            if (group.owner !== token) return json({ error: 'Solo quien creó el grupo puede cambiar quién entra.' }, 403);
+            if (group.general && body.access !== 'abierto') throw new Error('Los grupos generales de ciudad son siempre abiertos.');
+            setAccess(group, body.access);
+            // Al abrirlo, quien estaba esperando ya no necesita aprobación.
+            if (group.access === 'abierto' && group.requests.length) {
+              for (const item of [...group.requests]) resolveRequest(group, item.id, true);
+              await syncPending(this.env, groupId, group);
+            }
           } else if (path.length === 2 && path[0] === 'members' && request.method === 'DELETE') {
             if (!isAdmin(group, token)) return json({ error: 'Solo los administradores pueden expulsar miembros.' }, 403);
             const member = group.members.find(m => m.id === path[1]);
@@ -381,8 +404,8 @@ export class Group {
             if (!body.admin) {
               if (group.admins.length === 1 && isAdmin(group, member.token)) throw new Error('Debe quedar al menos un administrador.');
               group.admins = group.admins.filter(t => t !== member.token);
-              member.version = -1;
             }
+            await syncPending(this.env, groupId, group, member.token);
           } else if (path[0] !== 'events') return json({ error: 'Ruta no encontrada.' }, 404);
           else if (path.length === 1 && request.method === 'POST') {
             if (group.closed) throw new Error('El grupo está cerrado. Reábrelo para crear quedadas.');

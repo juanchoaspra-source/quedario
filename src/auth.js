@@ -52,13 +52,16 @@ export class Auth {
       return json({ raw, account: publicAccount(account), created });
     }
     // Lista de grupos de la cuenta: la mantiene el Worker cada vez que la cuenta abre, crea o pierde un grupo.
-    if (path === '/remember' || path === '/forget') {
+    if (path === '/remember' || path === '/forget' || path === '/pending') {
       if (typeof body.accountId !== 'string' || typeof body.groupId !== 'string') return json({ error: 'Datos no válidos.' }, 400);
       const key = `groups:${body.accountId}`, groups = (await this.ctx.storage.get(key)) || {};
       if (path === '/remember') {
-        groups[body.groupId] = { name: String(body.name || '').slice(0, 80), slug: String(body.slug || '').slice(0, 65), at: Date.now() };
+        groups[body.groupId] = { ...groups[body.groupId], name: String(body.name || '').slice(0, 80), slug: String(body.slug || '').slice(0, 65), at: Date.now() };
         const ids = Object.keys(groups);
         if (ids.length > MAX_GROUPS) for (const old of ids.sort((a, b) => groups[a].at - groups[b].at).slice(0, ids.length - MAX_GROUPS)) delete groups[old];
+      } else if (path === '/pending') { // Solicitudes por aprobar, para avisar en «Tus grupos».
+        if (!groups[body.groupId]) return json({ ok: false });
+        groups[body.groupId].pending = Math.max(0, Number(body.pending) || 0);
       } else delete groups[body.groupId];
       await this.ctx.storage.put(key, groups);
       return json({ ok: true });
@@ -79,7 +82,7 @@ export class Auth {
     }
     if (path === '/groups') {
       const groups = (await this.ctx.storage.get(`groups:${account.id}`)) || {};
-      return json({ groups: Object.entries(groups).sort(([, a], [, b]) => b.at - a.at).map(([id, item]) => ({ id, name: item.name, slug: item.slug })) });
+      return json({ groups: Object.entries(groups).sort(([, a], [, b]) => b.at - a.at).map(([id, item]) => ({ id, name: item.name, slug: item.slug, pending: item.pending || 0 })) });
     }
     // Año de nacimiento: lo declara la persona una sola vez, para las quedadas con rango de edad.
     if (path === '/birth-year') {

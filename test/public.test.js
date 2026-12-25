@@ -19,12 +19,13 @@ test('solo el creador hace público el grupo, aparece en la lista y sale al hace
   assert.equal(created.data.creator, true);
   assert.deepEqual(await list(), []);
 
-  await req(admin, '/unlock', 'POST', { name: 'Bea' });
+  await req(admin, '/requests', 'POST', { name: 'Bea' });
+  await req(owner, '/requests/' + (await req(owner)).data.requests[0].id, 'PATCH', { accept: true });
   const member = (await req(owner)).data.members.find(m => m.name === 'Bea');
   await req(owner, '/admins', 'PATCH', { memberId: member.id, admin: true });
-  assert.equal((await req(admin, '/visibility', 'PATCH', { public: true })).status, 403);
+  assert.equal((await req(admin, '/access', 'PATCH', { access: 'abierto' })).status, 403);
 
-  const made = await req(owner, '/visibility', 'PATCH', { public: true });
+  const made = await req(owner, '/access', 'PATCH', { access: 'abierto' });
   assert.equal(made.data.public, true);
   await req(admin, '/events', 'POST', { title: 'Cena', place: 'Centro', capacity: 8, date: '2099-01-01T21:00' });
   const [entry] = await list();
@@ -33,22 +34,14 @@ test('solo el creador hace público el grupo, aparece en la lista y sale al hace
   assert.deepEqual(openGroups([entry], 'madrid').map(g => [g.slug, g.upcoming]), [['quedadas-madrid', 1]]);
   assert.deepEqual(openGroups([entry], 'zaragoza'), []);
 
-  assert.equal((await req(owner, '/settings', 'PATCH', { name: 'Quedadas Madrid', password: 'Clave segura 123' })).status, 400);
-  await req(owner, '/visibility', 'PATCH', { public: false });
+  await req(owner, '/access', 'PATCH', { access: 'solicitud' });
+  assert.equal(openGroups(await list())[0].access, 'solicitud');
+  await req(owner, '/access', 'PATCH', { access: 'privado' });
   assert.deepEqual(await list(), []);
-  await req(owner, '/visibility', 'PATCH', { public: true });
+  await req(owner, '/access', 'PATCH', { access: 'abierto' });
   assert.equal((await list()).length, 1);
   await req(owner, '', 'DELETE', { confirmName: 'Quedadas Madrid' });
   assert.deepEqual(await list(), []);
-});
-
-test('un grupo con contraseña no puede ser público', async () => {
-  const owner = crypto.randomUUID();
-  const group = new Group({ storage: store(new Map()), blockConcurrencyWhile: fn => fn() });
-  const url = `https://example.com/api/groups/${crypto.randomUUID()}`;
-  await group.fetch(new Request(url, { method: 'POST', headers: { 'X-Participant': owner }, body: JSON.stringify({ name: 'Privado', password: 'Clave segura 123' }) }));
-  const r = await group.fetch(new Request(url + '/visibility', { method: 'PATCH', headers: { 'X-Participant': owner }, body: JSON.stringify({ public: true }) }));
-  assert.equal(r.status, 400);
 });
 
 import { cityCoords, CAPITALS } from '../src/cities.js';

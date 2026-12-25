@@ -1,8 +1,18 @@
-# Ajustes, contraseñas y miembros
+# Ajustes, acceso y miembros
 
-## Actualización: grupos abiertos, enlaces y borrado
+## Quién puede entrar en un grupo
 
-La contraseña ahora es opcional. Al crear un grupo, dejarla vacía lo hace accesible a quien tenga el enlace. En Ajustes, guardar ambos campos de contraseña vacíos elimina la contraseña existente, con confirmación explícita. Esta regla sustituye las indicaciones anteriores de conservar la contraseña al dejar el campo vacío.
+Hay tres niveles, que elige quien crea el grupo:
+
+- **Abierto:** aparece en «Grupos abiertos» y entra cualquiera con cuenta. Los grupos generales de ciudad son siempre de este tipo.
+- **Con solicitud:** aparece en la lista, pero un administrador aprueba cada entrada.
+- **Privado:** no aparece en ninguna lista. Se entra con invitación personal o con una solicitud hecha desde el enlace.
+
+La invitación personal vale para una sola persona y caduca a los 7 días. Si la crea un administrador, se entra directamente; si la crea otro miembro, un administrador tiene que aprobar la entrada. Quien no es miembro solo ve el nombre, la ciudad y el número de miembros. Una solicitud rechazada no se puede repetir hasta pasados 7 días, y las que nadie responde caducan a los 90.
+
+Las contraseñas de grupo ya no existen. Al pasar un grupo antiguo al sistema nuevo, quien tenía acceso sigue dentro, la contraseña se borra y quien no tenía la contraseña vigente queda como solicitud pendiente.
+
+## Enlaces y borrado
 
 Al crear una quedada, un administrador puede guardar opcionalmente su ubicación exacta. Quedario solicita el permiso de ubicación del navegador solo al pulsar **Usar mi ubicación exacta**; almacena las coordenadas junto con la quedada y las muestra mediante un enlace a Google Maps. Cualquier persona que pueda ver la quedada puede abrir ese punto, por lo que no conviene compartir ubicaciones privadas con grupos abiertos.
 
@@ -10,21 +20,13 @@ Los comentarios opcionales escritos al crear una quedada o al apuntarse se guard
 
 Los grupos nuevos reciben una dirección basada en su nombre, por ejemplo `/los-del-viernes`. Si está ocupada se ofrecen alternativas seleccionables. Cambiar el nombre no cambia la dirección. Los enlaces anteriores con identificador siguen funcionando.
 
-**Borrar grupo por completo** requiere ser administrador y escribir el nombre exacto del grupo. Elimina sus miembros, credenciales, quedadas, inscripciones y ajustes del almacenamiento activo; conserva únicamente una marca sin contenido que impide recrear el identificador antiguo. Libera la dirección con nombre para que pueda reutilizarse. Por ello, una invitación antigua con esa dirección podría apuntar a un grupo nuevo si alguien vuelve a usarla. Cerrar y reabrir siguen siendo acciones separadas que conservan los datos.
+**Borrar grupo por completo** requiere ser administrador y escribir el nombre exacto del grupo. Elimina sus miembros, solicitudes, invitaciones, quedadas, inscripciones y ajustes del almacenamiento activo; conserva únicamente una marca sin contenido que impide recrear el identificador antiguo. Libera la dirección con nombre para que pueda reutilizarse. Por ello, una invitación antigua con esa dirección podría apuntar a un grupo nuevo si alguien vuelve a usarla. Cerrar y reabrir siguen siendo acciones separadas que conservan los datos.
 
-Desde el navegador y el dominio donde creaste el grupo, abre el grupo y pulsa **Ajustes del grupo**. Puedes cambiar el nombre o establecer una contraseña de 8 a 128 caracteres. Si dejas ambos campos de contraseña vacíos y guardas, se elimina la contraseña actual. Las quedadas y sus inscripciones se conservan.
-
-Los grupos anteriores no reciben una contraseña inventada: su creador debe establecerla. Los nuevos grupos requieren contraseña desde su creación. Una vez protegido, la API no revela el nombre, los planes ni los miembros sin acceso. La contraseña se guarda derivada con PBKDF2, sal aleatoria y 100000 iteraciones, nunca en texto plano. Hay un límite de 30 intentos por grupo y minuto.
-
-Cada miembro entra con su nombre y contraseña. La sección **Miembros del grupo** es visible para todos los miembros autorizados. Incluye a quienes han entrado en Quedario; no importa automáticamente integrantes de WhatsApp. En grupos antiguos se incorporan el creador y las personas inscritas en quedadas.
+La sección **Miembros del grupo** es visible para quienes tienen acceso. Incluye a quienes han entrado en Quedario; no importa integrantes de WhatsApp.
 
 Todas las personas con acceso al grupo pueden crear planes. Los administradores pueden cambiar ajustes, cancelar planes y nombrar o retirar administradores desde la lista de miembros. Nunca se puede retirar al último administrador. Los identificadores de miembro que muestra la API no son credenciales.
 
-Cambiar la contraseña invalida los accesos de los miembros normales en su siguiente petición; los administradores conservan acceso. No borra información que alguien ya haya visto. Retirar un administrador de un grupo protegido obliga a introducir la contraseña nuevamente.
-
 El registro es obligatorio: hay que entrar con una cuenta (por ahora, Google) para ver, crear o apuntarse a grupos. La identidad es la cuenta, no el navegador, así que cada persona ve sus grupos y quedadas en cualquier dispositivo. Se guardan el identificador de la cuenta, el nombre, el correo, la foto y la lista de grupos de la cuenta. Si dos proveedores de acceso dan el mismo correo verificado, se tratan como la misma cuenta. La primera vez que alguien entra desde un navegador que ya usaba Quedario sin cuenta, sus grupos, permisos, planes e inscripciones se traspasan a la cuenta.
-
-Compartir una contraseña no verifica pertenencia a WhatsApp: cualquiera que reciba la invitación y contraseña puede entrar. No existe un buscador público de grupos.
 
 ## Eliminar la cuenta
 

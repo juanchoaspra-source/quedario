@@ -53,7 +53,7 @@ npm run deploy
 ## Funcionamiento y límites de esta primera versión
 
 - Los datos se guardan en Cloudflare, compartidos entre dispositivos. Cada grupo tiene un Durable Object que serializa las inscripciones y conserva su orden. Las bajas promocionan automáticamente a la primera persona en espera.
-- El enlace `/#g=<identificador-aleatorio>` es una invitación al grupo completo. Cualquiera que lo tenga puede ver nombres, lugares y fechas y apuntarse. No hay directorio público de grupos.
+- El enlace `/#g=<identificador-aleatorio>` lleva al grupo. En los grupos abiertos se entra directamente; en los demás hay que pedir entrada o usar una invitación personal (ver PRIVACIDAD.md).
 - El registro es obligatorio: hay que entrar con Google para ver, crear o apuntarse a grupos (Facebook y Threads, previstos). La identidad es la cuenta, así que cada persona ve sus grupos y quedadas en cualquier dispositivo («Tus grupos» se guarda en el servidor). Al entrar por primera vez desde un navegador que ya usaba Quedario sin cuenta, sus grupos y permisos se traspasan a la cuenta. Cualquier persona con acceso al grupo puede crear planes; los administradores pueden cancelarlos y cada participante puede retirar su propia inscripción.
  - WhatsApp abre un mensaje preparado para que el usuario elija el destinatario y lo envíe; no usa la API de WhatsApp ni envía automáticamente.
 - La fecha se introduce y muestra en la zona horaria del dispositivo, y se conserva en UTC. Los planes se presentan agrupados por fecha y ordenados por hora; los pasados se ocultan por defecto. Las categorías tienen filtros reales.

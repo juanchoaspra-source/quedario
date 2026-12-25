@@ -29,7 +29,7 @@ const categoryGroups = {
 };
 const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${categories[key][1]}"/></svg>`;
 const esc = value => String(value).replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
-let token, saved = {}, legacySaved = {}, group, id, filter = 'all', joining, editingId, dashboardMap, focusedEventId, dashboardData, dashboardChart = 'activities';
+let pendingRequests = {}, token, saved = {}, legacySaved = {}, group, id, filter = 'all', joining, editingId, dashboardMap, focusedEventId, dashboardData, dashboardChart = 'activities';
 
 try {
   token = localStorage.getItem('quedario.identity') || crypto.randomUUID();
@@ -43,7 +43,7 @@ try {
 
 function notice(message) {
   $('#notice').textContent = message;
-  for (const id of ['unlock-status', 'event-status', 'join-status']) {
+  for (const id of ['entry-status', 'event-status', 'join-status']) {
     const inline = $('#' + id);
     if (inline) inline.textContent = message;
   }
@@ -58,6 +58,7 @@ async function loadMyGroups() {
   if (response.status === 401) { account = null; return showLogin(); }
   const data = await response.json();
   saved = Object.fromEntries((data.groups || []).map(item => [item.id, item.name]));
+  pendingRequests = Object.fromEntries((data.groups || []).map(item => [item.id, item.pending]));
 }
 
 async function api(path = '', method = 'GET', body) {
@@ -67,7 +68,7 @@ async function api(path = '', method = 'GET', body) {
   try {
     response = await fetch(`/api/groups/${id}${path}`, { method, signal: controller.signal, headers: {'Content-Type':'application/json','X-Participant':token}, ...(body ? {body:JSON.stringify(body)} : {}) });
   } catch (error) {
-    throw new Error(error.name === 'AbortError' ? 'La conexión está tardando demasiado. Pulsa Entrar al grupo para reintentar.' : 'No se pudo conectar. Comprueba tu conexión y vuelve a intentarlo.');
+    throw new Error(error.name === 'AbortError' ? 'La conexión está tardando demasiado. Vuelve a intentarlo.' : 'No se pudo conectar. Comprueba tu conexión y vuelve a intentarlo.');
   } finally { clearTimeout(timeout); }
   let data;
   try { data = await response.json(); } catch { throw new Error('El servidor no ha podido responder. Vuelve a intentarlo en unos instantes.'); }
@@ -75,7 +76,7 @@ async function api(path = '', method = 'GET', body) {
     if (data.alternatives) $('#slug-alternatives').innerHTML = data.alternatives.map(slug => `<button type="button" class="secondary" data-slug="${esc(slug)}">${esc(slug)}</button>`).join('');
     if (data.login) { account = null; showLogin(); }
     if (data.deleted) { forgetGroup(id); $('#group').hidden = true; $('#members-section').hidden = true; $('#locked').hidden = true; }
-    if (data.locked) { group = null; $('#group').hidden = true; $('#members-section').hidden = true; $('#locked').hidden = false; forgetGroup(id); const unlock = $('#unlock-form'); if (account && !unlock.elements.name.value) unlock.elements.name.value = account.name; }
+    if (data.locked) { showEntry(data.preview); if (!data.preview) forgetGroup(id); }
     const error = new Error(data.error || 'No se pudo completar.'); error.data = data; throw error;
   }
   return data;
@@ -84,7 +85,7 @@ async function api(path = '', method = 'GET', body) {
 async function action(fn) {
   const buttons = [...document.querySelectorAll('button')];
   buttons.forEach(button => button.disabled = true);
-  try { notice(''); await fn(); } catch (error) { notice(error.message || 'Comprueba tu conexión e inténtalo de nuevo.'); } finally { buttons.forEach(button => button.disabled = false); }
+  try { notice(''); await fn(); } catch (error) { notice(error.data?.preview ? '' : error.message || 'Comprueba tu conexión e inténtalo de nuevo.'); } finally { buttons.forEach(button => button.disabled = false); }
 }
 
 function mapsUrl(place, location) {
@@ -139,10 +140,13 @@ function renderEvents(events) {
 
 function render() {
   $('#locked').hidden = true; $('#group').hidden = false; $('#members-section').hidden = false; $('#settings').hidden = !group.owner;
-  $('#privacy-note').textContent = group.general ? 'Grupo abierto de la ciudad: cualquiera con cuenta puede entrar y cada quedada indica para qué edades es.' : group.public ? 'Grupo público: aparece en «Grupos abiertos» y cualquiera con cuenta puede entrar.' : group.protected ? 'Grupo protegido por contraseña. Comparte el enlace solo con los tuyos.' : 'Este grupo aún no tiene contraseña. Un administrador puede establecerla en Ajustes del grupo.';
+  $('#privacy-note').textContent = group.general ? 'Grupo abierto de la ciudad: cualquiera con cuenta puede entrar y cada quedada indica para qué edades es.' : accessNotes[group.access];
+  renderRequests();
   $('#group-name').textContent = group.name;
   renderShareButton();
   $('#members').innerHTML = (group.members || []).map(member => `<article class="card"><strong>${esc(member.name)}${member.mine ? ' (tú)' : ''}</strong><p class="muted">${member.admin ? 'Administrador' : 'Miembro'}</p>${member.mine ? '' : `<button type="button" class="report-link" data-report="member" data-target="${esc(member.id)}">Denunciar a esta persona</button>`}${group.owner ? `<button class="secondary" data-member="${esc(member.id)}" data-admin="${!member.admin}">${member.admin ? 'Quitar administración' : 'Nombrar administrador'}</button><button class="secondary" data-expel="${esc(member.id)}">Expulsar miembro</button>` : ''}</article>`).join('');
+  $('#invite-personal').hidden = group.closed || group.access === 'abierto' || !group.member;
+  $('#invite-result').hidden = true;
   const canCreate = !group.closed;
   $('#new-event').hidden = !canCreate;
   $('#new-event-mobile').hidden = !canCreate;
@@ -154,6 +158,64 @@ function render() {
   $('#count').textContent = `· ${events.length}`;
   $('#events').innerHTML = renderEvents(events);
 }
+
+const accessNotes = {
+  abierto: 'Grupo abierto: aparece en «Grupos abiertos» y cualquiera con cuenta puede entrar.',
+  solicitud: 'Grupo con solicitud: aparece en «Grupos abiertos», pero un administrador aprueba cada entrada.',
+  privado: 'Grupo privado: no aparece en ninguna lista. Quien abra el enlace tendrá que pedir entrada y un administrador decidirá.'
+};
+// Solicitudes de entrada: solo las reciben los administradores.
+function renderRequests() {
+  const requests = group.requests || [];
+  $('#requests').hidden = !requests.length;
+  $('#requests-title').textContent = requests.length === 1 ? 'Una persona quiere entrar' : `${requests.length} personas quieren entrar`;
+  $('#requests-list').innerHTML = requests.map(item => `<article class="request"><div><strong>${esc(item.name)}</strong>${item.invitedBy ? `<span class="muted"> · invitado por ${esc(item.invitedBy)}</span>` : ''}${item.message ? `<p>${esc(item.message)}</p>` : ''}</div><div class="actions"><button type="button" data-request="${esc(item.id)}" data-accept="true">Aceptar</button><button type="button" class="secondary" data-request="${esc(item.id)}" data-accept="false">Rechazar</button></div></article>`).join('');
+}
+$('#requests-list').onclick = event => {
+  const button = event.target.closest('[data-request]'); if (!button) return;
+  const accept = button.dataset.accept === 'true';
+  if (!accept && !confirm('¿Rechazar esta solicitud? No podrá volver a pedirlo hasta dentro de unos días.')) return;
+  action(async () => { try { group = await api('/requests/' + button.dataset.request, 'PATCH', {accept}); } catch (error) { await load(); throw error; } render(); notice(accept ? 'Ya está dentro del grupo.' : 'Solicitud rechazada.'); });
+};
+// Pantalla de quien todavía no es miembro: solicitar entrada, esperar o usar una invitación personal.
+function showEntry(preview) {
+  group = null;
+  $('#group').hidden = true; $('#members-section').hidden = true; $('#new-event-mobile').hidden = true; $('#locked').hidden = false;
+  const invited = !!sessionStorage.getItem('quedario.invita'), form = $('#entry-form');
+  const waiting = !!preview?.requested, open = !!preview && !preview.closed && !waiting && !(preview.rejected && !invited);
+  $('#entry-kind').textContent = preview?.access === 'solicitud' ? 'GRUPO CON SOLICITUD' : 'GRUPO PRIVADO';
+  $('#entry-name').textContent = preview?.name || 'No puedes entrar en este grupo';
+  $('#entry-info').textContent = preview ? [preview.city, preview.members === 1 ? '1 miembro' : preview.members + ' miembros'].filter(Boolean).join(' · ') : '';
+  $('#entry-note').textContent = !preview ? 'Si crees que es un error, habla con quien lo administra.' : preview.closed ? 'Este grupo está cerrado y ahora no admite nuevas entradas.' : waiting ? 'Tu solicitud está enviada. Podrás entrar en cuanto la acepte un administrador.' : open && invited ? 'Has llegado con una invitación personal. Di tu nombre y entra.' : open ? 'Para ver sus quedadas tiene que aceptarte un administrador.' : 'Un administrador ha rechazado tu solicitud. Podrás volver a pedirlo dentro de unos días.';
+  form.hidden = !open; $('#entry-check').hidden = !waiting; $('#entry-cancel').hidden = !waiting;
+  $('#entry-submit').textContent = invited ? 'Entrar con mi invitación' : 'Solicitar entrada';
+  if (account && !form.elements.name.value) form.elements.name.value = account.name;
+}
+$('#entry-form').onsubmit = event => {
+  event.preventDefault(); const form = event.currentTarget, name = form.elements.name.value.trim();
+  if (!name) { notice('Escribe tu nombre para continuar.'); form.elements.name.focus(); return; }
+  action(async () => {
+    const result = await api('/requests', 'POST', {name, message: form.elements.message.value.trim(), invite: sessionStorage.getItem('quedario.invita') || ''});
+    sessionStorage.removeItem('quedario.invita');
+    if (result.pending) { showEntry(result.preview); return; }
+    form.reset(); await load(); notice('¡Ya estás dentro!'); window.scrollTo({top:0, behavior:'smooth'});
+  });
+};
+$('#entry-check').onclick = () => action(async () => {
+  try { await load(); notice('¡Ya estás dentro!'); }
+  catch (error) { if (!error.data?.preview) throw error; notice(error.data.preview.requested ? 'Todavía no han respondido. Vuelve a mirar más tarde.' : ''); }
+});
+$('#entry-cancel').onclick = () => { if (!confirm('¿Retirar tu solicitud?')) return; action(async () => { showEntry((await api('/requests', 'DELETE')).preview); notice('Solicitud retirada.'); }); };
+// Invitación personal: un enlace que vale una sola vez y caduca a los 7 días.
+$('#invite-personal').onclick = () => action(async () => {
+  const {code, direct} = await api('/invites', 'POST', {});
+  const link = new URL(groupUrl()); link.searchParams.set('invita', code);
+  $('#invite-link').value = link.href;
+  $('#invite-result-note').textContent = `Vale para una sola persona y caduca en 7 días. ${direct ? 'Quien la use entrará directamente.' : 'Cuando la use, un administrador tendrá que aprobar su entrada.'}`;
+  $('#invite-result').hidden = false;
+});
+$('#invite-copy').onclick = () => action(async () => { await navigator.clipboard.writeText($('#invite-link').value); notice('Invitación copiada. Envíasela solo a una persona.'); });
+$('#invite-whatsapp').onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(`Te invito a ${group.name} en Quedario. Este enlace es solo para ti: ${$('#invite-link').value}`)}`, '_blank', 'noopener,noreferrer');
 
 async function load() { group = await api(); remember(); render(); if (group.slug) history.replaceState(null, '', '/' + group.slug); }
 function groupUrl() { return group.slug ? `${location.origin}/${group.slug}` : `${location.origin}/#g=${id}`; }
@@ -238,6 +300,13 @@ async function loadMyAgenda() {
   content.innerHTML = events.length ? [...days.values()].map(day => `<section class="agenda-day personal-agenda-day"><div class="day-heading"><h3>${esc(dayLabel(new Date(day[0].date)))}</h3><span>${day.length === 1 ? '1 actividad' : `${day.length} actividades`}</span></div><div class="grid">${day.map(event => `<a class="card saved-link agenda-link agenda-accent-${categoryAccent(event)}" href="#g=${esc(event.groupId)}&e=${esc(event.id)}"><span class="badge">${icon(eventCategory(event))}${esc(eventLabel(event))}</span><h3>${esc(event.title)}</h3><p>${esc(timeLabel(new Date(event.date)))} · ${esc(event.place)}</p><p class="muted">${esc(agendaCapacity(event))}</p><p class="muted">Grupo: ${esc(event.groupName)}</p></a>`).join('')}</div></section>`).join('') : '<p class="muted">No tienes actividades futuras en tus grupos.</p>';
 }
 async function route() {
+  // Invitación personal (?invita=código): se guarda hasta entrar, también si antes hay que iniciar sesión.
+  const params = new URLSearchParams(location.search), invite = params.get('invita');
+  if (invite) {
+    if (/^[a-f0-9]{32}$/.test(invite)) sessionStorage.setItem('quedario.invita', invite);
+    params.delete('invita');
+    history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
+  }
   if (location.pathname === '/tablero') {
     $('#home').hidden = true; $('#group').hidden = true; $('#locked').hidden = true; $('#members-section').hidden = true; $('#dashboard').hidden = false;
     return;
@@ -267,11 +336,11 @@ async function route() {
     loadOpenGroups();
     await loadMyGroups();
     if (!account) return;
-    $('#saved').innerHTML = Object.entries(saved).map(([key, name]) => `<a class="card saved-link" href="#g=${esc(key)}"><h3>${esc(name)}</h3><span class="muted">Entrar al grupo →</span></a>`).join('') || '<p class="muted">Aquí verás los grupos que crees o a los que entres con tu cuenta, en cualquier dispositivo.</p>';
+    $('#saved').innerHTML = Object.entries(saved).map(([key, name]) => `<a class="card saved-link" href="#g=${esc(key)}"><h3>${esc(name)}</h3>${pendingRequests[key] ? `<p class="request-badge">${pendingRequests[key] === 1 ? '1 solicitud por aprobar' : pendingRequests[key] + ' solicitudes por aprobar'}</p>` : ''}<span class="muted">Entrar al grupo →</span></a>`).join('') || '<p class="muted">Aquí verás los grupos que crees o a los que entres con tu cuenta, en cualquier dispositivo.</p>';
   }
 }
 
-$('#group-form').onsubmit = event => { event.preventDefault(); if (!validatePasswords(event.target)) return; action(async () => { id = crypto.randomUUID(); group = await api('', 'POST', Object.fromEntries(new FormData(event.target))); remember(); history.replaceState(null, '', '/'); location.hash = `g=${id}`; event.target.reset(); }); };
+$('#group-form').onsubmit = event => { event.preventDefault(); action(async () => { id = crypto.randomUUID(); group = await api('', 'POST', Object.fromEntries(new FormData(event.target))); remember(); history.replaceState(null, '', '/'); location.hash = `g=${id}`; event.target.reset(); }); };
 
 function updateDetail() {
   const form = $('#event-form');
@@ -643,15 +712,14 @@ $('#dashboard-locations').onclick = event => {
   });
 };
 
-$('#settings').onclick = () => { const form = $('#settings-form'); form.elements.name.value = group.name; form.elements.city.value = group.city || ''; form.elements.password.value = ''; form.elements.passwordConfirm.value = ''; form.elements.passwordConfirm.setCustomValidity(''); form.elements.passwordConfirm.required = false; renderVisibility(); $('#settings-dialog').showModal(); };
-// Grupos públicos: solo quien creó el grupo puede hacerlo público o privado.
-function renderVisibility() {
-  $('#visibility-box').hidden = !group.creator;
-  $('#visibility-note').textContent = group.public ? 'Público: aparece en «Grupos abiertos» y cualquiera con cuenta puede entrar.' : group.protected ? 'Privado. Para hacerlo público, quita antes la contraseña.' : 'Privado: solo entra quien tiene el enlace. Si lo haces público, aparecerá en «Grupos abiertos».';
-  $('#group-visibility').textContent = group.public ? 'Hacer privado' : 'Hacer público';
-  $('#group-visibility').disabled = !group.public && group.protected;
-}
-$('#group-visibility').onclick = () => { const makePublic = !group.public; if (!confirm(makePublic ? '¿Hacer público el grupo? Aparecerán su nombre, su ciudad y el número de miembros en «Grupos abiertos», y cualquiera con cuenta podrá entrar.' : '¿Hacer privado el grupo? Dejará de aparecer en «Grupos abiertos».')) return; action(async () => { group = await api('/visibility', 'PATCH', {public: makePublic}); render(); renderVisibility(); notice(makePublic ? 'El grupo ya es público.' : 'El grupo ya es privado.'); }); };
+$('#settings').onclick = () => {
+  const form = $('#settings-form');
+  form.elements.name.value = group.name; form.elements.city.value = group.city || ''; form.elements.access.value = group.access;
+  // Quién puede entrar lo decide quien creó el grupo; los grupos generales de ciudad son siempre abiertos.
+  form.elements.access.disabled = !group.creator || group.general;
+  $('#access-note').textContent = group.general ? 'Los grupos generales de ciudad son siempre abiertos.' : group.creator ? 'Los miembros actuales siguen dentro aunque lo cambies.' : 'Solo puede cambiarlo quien creó el grupo.';
+  $('#settings-dialog').showModal();
+};
 // Año de nacimiento: se pide una sola vez, la primera vez que alguien se apunta a una quedada con rango de edad.
 async function askBirthYear() {
   const answer = prompt('Esta quedada es para un rango de edad. ¿En qué año naciste?\n\nSolo se pide una vez y no podrás cambiarlo desde la app.');
@@ -720,7 +788,7 @@ async function loadOpenGroups() {
       drawNearGroups(groups);
       $('#near-status').textContent = `${groups.length === 1 ? '1 grupo' : groups.length + ' grupos'} ${everywhere ? 'en toda España' : 'a menos de ' + km + ' km'}. Tu ubicación solo se usa en este dispositivo.`;
     }
-    list.innerHTML = groups.slice(0, 100).map(item => `<a class="card saved-link" href="/${esc(item.slug)}"><h3>${esc(item.name)}</h3><p class="muted">${item.city ? esc(item.city) + ' · ' : ''}${Number.isFinite(item.km) ? (item.km < 1 ? 'a menos de 1 km · ' : 'a ' + Math.round(item.km) + ' km · ') : ''}${item.members === 1 ? '1 miembro' : item.members + ' miembros'}</p><p>${item.upcoming ? (item.upcoming === 1 ? '1 quedada próxima' : item.upcoming + ' quedadas próximas') + ' · ' + esc(dayLabel(new Date(item.next))) : 'Sin quedadas todavía: ¡propón la primera!'}</p><span class="muted">Entrar al grupo →</span></a>`).join('') || (nearPosition ? '<p class="muted">No hay grupos abiertos tan cerca. Prueba con más distancia o busca por ciudad.</p>' : '<p class="muted">Todavía no hay grupos abiertos en esa ciudad.</p>');
+    list.innerHTML = groups.slice(0, 100).map(item => `<a class="card saved-link" href="/${esc(item.slug)}"><h3>${esc(item.name)}</h3><p class="muted">${item.city ? esc(item.city) + ' · ' : ''}${Number.isFinite(item.km) ? (item.km < 1 ? 'a menos de 1 km · ' : 'a ' + Math.round(item.km) + ' km · ') : ''}${item.members === 1 ? '1 miembro' : item.members + ' miembros'}</p><p>${item.upcoming ? (item.upcoming === 1 ? '1 quedada próxima' : item.upcoming + ' quedadas próximas') + ' · ' + esc(dayLabel(new Date(item.next))) : 'Sin quedadas todavía: ¡propón la primera!'}</p><span class="muted">${item.access === 'solicitud' ? 'Solicitar entrada →' : 'Entrar al grupo →'}</span></a>`).join('') || (nearPosition ? '<p class="muted">No hay grupos abiertos tan cerca. Prueba con más distancia o busca por ciudad.</p>' : '<p class="muted">Todavía no hay grupos abiertos en esa ciudad.</p>');
   } catch { list.innerHTML = '<p class="muted">No se han podido cargar los grupos abiertos.</p>'; }
 }
 $('#open-groups-city').addEventListener('input', () => { clearTimeout(openGroupsTimer); openGroupsTimer = setTimeout(loadOpenGroups, 350); });
@@ -744,26 +812,25 @@ document.querySelectorAll('[data-quick]').forEach(button => button.onclick = () 
   $('#event-status').textContent = group.general ? 'Revisa la fecha, escribe el sitio y para qué edades es: con eso ya puedes crear la quedada.' : 'Revisa la fecha y escribe el sitio: con eso ya puedes crear la quedada.';
 });
 $('#settings-close').onclick = () => $('#settings-dialog').close();
-$('#settings-form').onsubmit = event => { event.preventDefault(); if (!validatePasswords(event.target)) return; if (group.protected && !event.target.elements.password.value && !confirm('¿Quitar la contraseña? Cualquiera con el enlace podrá ver el grupo.')) return; action(async () => { group = await api('/settings', 'PATCH', Object.fromEntries(new FormData(event.target))); remember(); render(); $('#settings-dialog').close(); notice('Ajustes guardados.'); }); };
-$('#unlock-form').onsubmit = event => {
-  event.preventDefault(); const form = event.currentTarget;
-  if (!form.elements.name.value.trim()) { notice('Escribe tu nombre para entrar.'); form.elements.name.focus(); return; }
-  if (!form.elements.password.value) { notice('Escribe la contraseña del grupo.'); form.elements.password.focus(); return; }
-  const body = {name:form.elements.name.value.trim(), password:form.elements.password.value}; const submit = $('#unlock-submit');
-  action(async () => { submit.textContent = 'Entrando…'; notice('Comprobando acceso…'); try { group = await api('/unlock', 'POST', body); remember(); render(); form.reset(); notice(''); window.scrollTo({top:0, behavior:'smooth'}); } finally { submit.textContent = 'Entrar al grupo'; } });
+$('#settings-form').onsubmit = event => {
+  event.preventDefault(); const form = event.target, access = form.elements.access.value, changed = !form.elements.access.disabled && access !== group.access;
+  if (changed && access === 'abierto' && !confirm('¿Abrir el grupo? Aparecerá en «Grupos abiertos», cualquiera con cuenta podrá ver sus quedadas y miembros, y se aceptarán las solicitudes pendientes.')) return;
+  action(async () => {
+    group = await api('/settings', 'PATCH', {name: form.elements.name.value, city: form.elements.city.value});
+    if (changed) group = await api('/access', 'PATCH', {access});
+    remember(); render(); $('#settings-dialog').close(); notice('Ajustes guardados.');
+  });
 };
 $('#members').onclick = event => {
   const expel = event.target.closest('[data-expel]');
   if (expel) { if (!confirm('¿Expulsar a este miembro? Perderá el acceso y se eliminarán sus inscripciones, liberando sus plazas.')) return; action(async () => { group = await api('/members/' + expel.dataset.expel, 'DELETE'); render(); }); return; }
   const button = event.target.closest('[data-member]'); if (!button) return;
-  if (!confirm(button.dataset.admin === 'true' ? '¿Nombrar administrador? Podrá cambiar el nombre, la contraseña y los permisos del grupo.' : '¿Retirar los permisos de administración?')) return;
+  if (!confirm(button.dataset.admin === 'true' ? '¿Nombrar administrador? Podrá aprobar entradas y cambiar el nombre y los permisos del grupo.' : '¿Retirar los permisos de administración?')) return;
   action(async () => { group = await api('/admins', 'PATCH', {memberId:button.dataset.member, admin:button.dataset.admin === 'true'}); remember(); render(); });
 };
 $('#group-status').onclick = () => { const closed = !group.closed; if (!confirm(closed ? '¿Cerrar el grupo? Se conservará para consulta y se bloquearán nuevas entradas e inscripciones.' : '¿Reabrir el grupo para admitir entradas e inscripciones?')) return; action(async () => { group = await api('/status', 'PATCH', {closed}); render(); $('#settings-dialog').close(); notice(closed ? 'Grupo cerrado.' : 'Grupo reabierto.'); }); };
 $('#slug-alternatives').onclick = event => { const button = event.target.closest('[data-slug]'); if (button) { $('#group-form').elements.slug.value = button.dataset.slug; notice('Enlace seleccionado. Pulsa Crear grupo para continuar.'); } };
 $('#delete-group').onclick = () => { const name = prompt('Borrado definitivo: se eliminarán las quedadas, miembros y ajustes. Escribe el nombre exacto del grupo para confirmar: ' + group.name); if (name === null) return; if (name !== group.name) { notice('El nombre no coincide. No se ha borrado nada.'); return; } action(async () => { await api('', 'DELETE', {confirmName:name}); forgetGroup(id); $('#settings-dialog').close(); group = null; history.replaceState(null, '', '/'); await route(); notice('Grupo borrado por completo.'); }); };
-function validatePasswords(form) { const password = form.elements.password, confirmation = form.elements.passwordConfirm; confirmation.setCustomValidity(password.value === confirmation.value ? '' : 'Las contraseñas no coinciden.'); return form.reportValidity(); }
-for (const form of [$('#group-form'), $('#settings-form')]) for (const input of [form.elements.password, form.elements.passwordConfirm]) input.addEventListener('input', () => { form.elements.passwordConfirm.setCustomValidity(''); form.elements.passwordConfirm.required = !!form.elements.password.value; });
 const eye = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 document.querySelectorAll('input[type="password"]').forEach((input, index) => {
   input.id ||= 'password-field-' + index;

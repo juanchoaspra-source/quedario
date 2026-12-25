@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Auth } from '../src/auth.js';
-import { setPassword, passwordMatches } from '../src/access.js';
 
 const storage = map => ({ get: async k => structuredClone(map.get(k)), put: async (k, v) => map.set(k, structuredClone(v)), delete: async k => Array.isArray(k) ? k.filter(key => map.delete(key)).length : map.delete(k), list: async () => new Map([...map].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, structuredClone(v)])) });
 const call = async (auth, path, body) => (await auth.fetch(new Request('https://auth' + path, { method: 'POST', body: JSON.stringify(body) }))).json();
@@ -14,7 +13,7 @@ test('la misma persona ve siempre sus grupos, entre con el proveedor que entre',
   const facebook = await call(auth, '/login', { provider: 'facebook', subject: 'f-9', email: 'ana@example.com', name: 'Ana G.' });
   assert.equal(facebook.account.id, google.account.id);
   assert.deepEqual(facebook.account.providers, ['google', 'facebook']);
-  assert.deepEqual((await call(auth, '/groups', { session: facebook.raw })).groups, [{ id: 'grupo-1', name: 'Los del viernes', slug: 'los-del-viernes' }]);
+  assert.deepEqual((await call(auth, '/groups', { session: facebook.raw })).groups, [{ id: 'grupo-1', name: 'Los del viernes', slug: 'los-del-viernes', pending: 0 }]);
   await call(auth, '/forget', { accountId: google.account.id, groupId: 'grupo-1' });
   assert.deepEqual((await call(auth, '/groups', { session: google.raw })).groups, []);
   // Otra persona no ve nada ajeno y sin sesión no hay lista.
@@ -33,11 +32,16 @@ test('las cuentas y sesiones antiguas de Google conservan su identificador', asy
   assert.equal((await call(auth, '/resolve', { session: 'sesion-vieja' })).account.id, 'cuenta-antigua');
 });
 
-test('la contraseña del grupo usa como máximo las 100 000 iteraciones que admite Cloudflare', async () => {
-  const group = { accessVersion: 0 };
-  await setPassword(group, 'Clave segura 123');
-  assert.ok(group.password.iterations <= 100000);
-  assert.equal(await passwordMatches('Clave segura 123', group.password), true);
+test('las solicitudes pendientes se anotan solo en grupos de la lista y se conservan al volver a abrirlos', async () => {
+  const auth = new Auth({ storage: storage(new Map()) });
+  const ana = await call(auth, '/login', { provider: 'google', subject: 'g-1', email: 'ana@example.com', name: 'Ana' });
+  const list = async () => (await call(auth, '/groups', { session: ana.raw })).groups;
+  await call(auth, '/pending', { accountId: ana.account.id, groupId: 'grupo-1', pending: 3 });
+  assert.deepEqual(await list(), []);
+  await call(auth, '/remember', { accountId: ana.account.id, groupId: 'grupo-1', name: 'Uno', slug: 'uno' });
+  await call(auth, '/pending', { accountId: ana.account.id, groupId: 'grupo-1', pending: 3 });
+  await call(auth, '/remember', { accountId: ana.account.id, groupId: 'grupo-1', name: 'Uno', slug: 'uno' });
+  assert.equal((await list())[0].pending, 3);
 });
 
 test('eliminar la cuenta borra sus datos y todas sus sesiones, pero no las de otras personas', async () => {

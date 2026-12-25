@@ -47,3 +47,10 @@ body{padding-top:94px}header{position:fixed;top:0;left:50%;transform:translateX(
 .near-range input{width:100%}
 .near-map{height:320px;border-radius:14px;margin:8px 0 4px;border:1px solid #dcd8cf}
 #invite-dialog textarea{font:inherit;padding:13px;border:1px solid #cdd8cf;border-radius:10px;width:100%;resize:vertical;color:#203d36}.invite-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}.invite-options .invite-sms{grid-column:1/-1;background:#2366c9;border-color:#2366c9;color:#fff}.invite-options .invite-sms:hover{background:#1c54a6}.invite-options .whatsapp:hover{background:#1fb457}.invite-options .telegram:hover{background:#1b86bb}.invite-note{font-size:13px}
+
+/* Entrada a los grupos: solicitudes e invitaciones personales. */
+.requests{border:1px solid #e2c879;background:#fff9e8;border-radius:14px;padding:14px 16px;margin:14px 0}.requests h2{margin:0 0 6px;font-size:20px}
+.request{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #eadfbd}.request:first-child{border-top:0}.request p{margin:4px 0 0;overflow-wrap:anywhere}.request>div:first-child{min-width:0}
+.request-badge{color:#7a5200;font-weight:650;margin:4px 0}.invite-result{border:1px dashed #176958;border-radius:14px;padding:12px 14px;margin:0 0 16px;background:#f3f8f5}
+[hidden]{display:none!important}
+@media(max-width:600px){.request{flex-direction:column;align-items:stretch}}

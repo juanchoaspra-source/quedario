@@ -1,22 +1,91 @@
+// Tres niveles de acceso, de más genérico a más privado:
+//   abierto   → sale en «Grupos abiertos» y cualquiera con cuenta entra directamente.
+//   solicitud → sale en la lista, pero un administrador aprueba cada entrada.
+//   privado   → no sale en ninguna lista; se entra con invitación o con solicitud desde el enlace.
+export const ACCESS = ['abierto', 'solicitud', 'privado'];
+const DAY = 86400000, INVITE_DAYS = 7, REJECT_DAYS = 7, REQUEST_DAYS = 90, MAX_REQUESTS = 300, MAX_INVITES = 100;
+export function setAccess(group, access) {
+  if (!ACCESS.includes(access)) throw new Error('Elige un tipo de acceso válido.');
+  group.access = access;
+  group.public = access === 'abierto';
+}
 export function migrate(group) {
   group.platform ??= 'whatsapp';
   group.city ??= '';
   group.admins ??= [group.owner];
   group.members ??= [];
-  group.accessVersion ??= 0;
   group.banned ??= [];
-  for (const p of [{ token: group.owner, name: 'Creador del grupo' }, ...group.events.flatMap(e => e.participants)]) {
-    if (!group.banned.includes(p.token) && !group.members.some(m => m.token === p.token)) group.members.push({ id: crypto.randomUUID(), token: p.token, name: p.name, version: -1 });
+  group.requests ??= [];
+  group.invites ??= [];
+  group.rejected ??= {};
+  if (!group.access) {
+    // Primera vez: el grupo pasa de «enlace + contraseña» a niveles de acceso. Quien ya podía entrar sigue dentro.
+    for (const p of [{ token: group.owner, name: 'Creador del grupo' }, ...group.events.flatMap(e => e.participants)]) {
+      if (!group.banned.includes(p.token) && !group.members.some(m => m.token === p.token)) group.members.push({ id: crypto.randomUUID(), token: p.token, name: p.name, version: -1 });
+    }
+    if (group.password) {
+      // Quien no tenía la contraseña vigente estaba fuera: pasa a la lista de solicitudes para que decida un administrador.
+      const outside = group.members.filter(m => !isAdmin(group, m.token) && m.version !== (group.accessVersion ?? 0));
+      group.members = group.members.filter(m => !outside.includes(m));
+      for (const m of outside) group.requests.push({ id: crypto.randomUUID(), token: m.token, name: m.name || 'Sin nombre', message: 'Estaba en el grupo antes de cambiar la contraseña.', invitedBy: '', createdAt: Date.now() });
+    }
+    delete group.password; delete group.accessVersion;
+    setAccess(group, group.public ? 'abierto' : 'privado');
   }
   return group;
 }
 export const isAdmin = (group, token) => (group.admins || [group.owner]).includes(token);
-export const canRead = (group, token) => !group.banned?.includes(token) && (isAdmin(group, token) || ((!group.closed || group.members.some(m => m.token === token)) && ((!group.password) || group.members.some(m => m.token === token && m.version === group.accessVersion))));
+export const isMember = (group, token) => isAdmin(group, token) || group.members.some(m => m.token === token);
+export const canRead = (group, token) => !group.banned?.includes(token) && (isMember(group, token) || (group.access === 'abierto' && !group.closed));
+
+// Lo único que ve quien todavía no es miembro.
+export function groupPreview(group, token) {
+  if (group.banned.includes(token)) return null;
+  return { name: group.name, city: group.city || '', members: group.members.length, access: group.access, closed: !!group.closed, requested: group.requests.some(r => r.token === token), rejected: (group.rejected[token] || 0) > Date.now() - REJECT_DAYS * DAY };
+}
+export function createInvite(group, token, now = Date.now()) {
+  group.invites = group.invites.filter(invite => invite.expiresAt > now);
+  if (group.invites.length >= MAX_INVITES) throw new Error('Hay demasiadas invitaciones sin usar. Espera a que caduquen.');
+  const code = crypto.randomUUID().replaceAll('-', '');
+  group.invites.push({ code, by: token, expiresAt: now + INVITE_DAYS * DAY });
+  return code;
+}
+// Pide entrar. Devuelve 'dentro' si entra ya (grupo abierto o invitación de un administrador) o 'pendiente'.
+export function requestEntry(group, token, { name, message = '', invite = '' }, now = Date.now()) {
+  if (isMember(group, token)) return 'dentro';
+  if (group.closed) throw new Error('El grupo está cerrado y no admite nuevas entradas.');
+  // Una invitación vale una sola vez. Si la creó alguien que ya no está en el grupo, no cuenta.
+  const found = group.invites.find(item => item.code === invite && item.expiresAt > now && isMember(group, item.by));
+  if (found) group.invites = group.invites.filter(item => item !== found);
+  if (group.access === 'abierto' || (found && isAdmin(group, found.by))) {
+    ensureMember(group, token, name);
+    group.requests = group.requests.filter(r => r.token !== token);
+    delete group.rejected[token];
+    return 'dentro';
+  }
+  const inviter = found ? group.members.find(m => m.token === found.by)?.name || '' : '';
+  const pending = group.requests.find(r => r.token === token);
+  if (pending) { Object.assign(pending, { name, message, ...(inviter ? { invitedBy: inviter } : {}) }); return 'pendiente'; }
+  for (const [who, at] of Object.entries(group.rejected)) if (at <= now - REJECT_DAYS * DAY) delete group.rejected[who];
+  if (group.rejected[token]) throw new Error('Un administrador ha rechazado tu solicitud. Podrás volver a pedirlo pasados unos días.');
+  group.requests = group.requests.filter(r => r.createdAt > now - REQUEST_DAYS * DAY);
+  if (group.requests.length >= MAX_REQUESTS) throw new Error('Este grupo tiene demasiadas solicitudes pendientes. Inténtalo más adelante.');
+  group.requests.push({ id: crypto.randomUUID(), token, name, message, invitedBy: inviter, createdAt: now });
+  return 'pendiente';
+}
+// Un administrador acepta o rechaza. Devuelve la solicitud resuelta.
+export function resolveRequest(group, requestId, accept, now = Date.now()) {
+  const request = group.requests.find(r => r.id === requestId);
+  if (!request) throw new Error('Esa solicitud ya no está pendiente.');
+  if (accept) ensureMember(group, request.token, request.name); else group.rejected[request.token] = now;
+  group.requests = group.requests.filter(r => r !== request);
+  return request;
+}
 export function ensureMember(group, token, name = '') {
   let member = group.members.find(item => item.token === token);
   if (!member) {
     if (group.members.length >= 2000) throw new Error('El grupo ha alcanzado su límite de miembros.');
-    member = { id: crypto.randomUUID(), token, name: typeof name === 'string' ? name.trim().slice(0, 60) : '', version: -1 };
+    member = { id: crypto.randomUUID(), token, name: typeof name === 'string' ? name.trim().slice(0, 60) : '' };
     group.members.push(member);
   }
   return member;
@@ -30,7 +99,6 @@ export function linkLegacyIdentity(group, legacyToken, accountToken) {
   const legacyMember = group.members.find(member => member.token === legacyToken);
   const accountMember = group.members.find(member => member.token === accountToken);
   if (legacyMember && accountMember) {
-    accountMember.version = Math.max(accountMember.version, legacyMember.version);
     if (!accountMember.name && legacyMember.name) accountMember.name = legacyMember.name;
     group.members = group.members.filter(member => member !== legacyMember);
   } else if (legacyMember) legacyMember.token = accountToken;
@@ -41,24 +109,4 @@ export function linkLegacyIdentity(group, legacyToken, accountToken) {
     for (const comment of event.comments || []) if (comment.token === legacyToken) comment.token = accountToken;
   }
   return true;
-}
-const DEFAULT_ITERATIONS = 100000; // Máximo que admite PBKDF2 en Cloudflare Workers
-export async function passwordHash(password, salt, iterations = DEFAULT_ITERATIONS) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations, hash: 'SHA-256' }, key, 256);
-  return [...new Uint8Array(bits)].map(v => v.toString(16).padStart(2, '0')).join('');
-}
-export async function passwordMatches(password, record) {
-  const candidate = await passwordHash(password, record.salt, record.iterations || 100000);
-  const expected = String(record.hash || '');
-  let difference = candidate.length ^ expected.length;
-  const length = Math.max(candidate.length, expected.length);
-  for (let index = 0; index < length; index++) difference |= (candidate.charCodeAt(index) || 0) ^ (expected.charCodeAt(index) || 0);
-  return difference === 0;
-}
-export async function setPassword(group, password) {
-  if (typeof password !== 'string' || password.length < 8 || password.length > 128) throw new Error('La contraseña debe tener entre 8 y 128 caracteres.');
-  const salt = crypto.randomUUID();
-  group.password = { salt, hash: await passwordHash(password, salt), iterations: DEFAULT_ITERATIONS };
-  group.accessVersion++;
 }
