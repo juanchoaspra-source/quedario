@@ -90,6 +90,14 @@ export function ensureMember(group, token, name = '') {
   }
   return member;
 }
+// Salir por decisión propia: no es una expulsión, así que se puede volver a pedir entrada.
+export function leaveGroup(group, token, now = Date.now()) {
+  if (isAdmin(group, token) && group.admins.length === 1) throw new Error(group.members.length > 1 ? 'Eres el único administrador. Nombra a otra persona antes de salir.' : 'Eres la única persona del grupo. Si ya no lo quieres, bórralo desde Ajustes.');
+  group.admins = group.admins.filter(item => item !== token);
+  if (group.owner === token) group.owner = group.admins[0];
+  group.members = group.members.filter(member => member.token !== token);
+  for (const event of group.events) if (+new Date(event.endDate || event.date) > now) event.participants = event.participants.filter(person => person.token !== token);
+}
 export function linkLegacyIdentity(group, legacyToken, accountToken) {
   if (!legacyToken || legacyToken === accountToken || group.banned.includes(legacyToken) || group.banned.includes(accountToken)) return false;
   const belongsToLegacy = group.owner === legacyToken || group.admins.includes(legacyToken) || group.members.some(member => member.token === legacyToken) || group.events.some(event => event.creatorToken === legacyToken || event.participants.some(participant => participant.token === legacyToken) || (event.comments || []).some(comment => comment.token === legacyToken));

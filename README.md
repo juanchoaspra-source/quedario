@@ -59,12 +59,12 @@ npm run deploy
 - La fecha se introduce y muestra en la zona horaria del dispositivo, y se conserva en UTC. Los planes se presentan agrupados por fecha y ordenados por hora; los pasados se ocultan por defecto. Las categorías tienen filtros reales.
 - Google Maps se abre mediante sus enlaces universales, por lo que no requiere clave de API ni carga un mapa de Google dentro de Quedario. La ubicación exacta es opcional y solo se solicita desde el botón correspondiente al crear una quedada.
 - Los comentarios se guardan junto con la actividad y son visibles para todas las personas con acceso al grupo. El administrador puede añadir un comentario inicial al crear el plan y cada persona puede añadir otro cuando se apunta.
- - Pulsa **Actualizar participantes** para ver los cambios de otros dispositivos. No hay notificaciones ni sincronización en tiempo real.
+ - Pulsa **Actualizar participantes** para ver los cambios de otros dispositivos. El chat sí se actualiza al momento y puede enviar avisos al dispositivo.
 - Máximos iniciales: 200 quedadas por grupo, 500 plazas y 1000 inscripciones por quedada. No hay controles antispam ni recuperación de identidad: antes de abrir el servicio al público conviene incorporar cuentas, recuperación, límites por origen y herramientas de administración.
 - No se incluyen datos ficticios ni analítica. El coste depende de las cuotas y el uso de la cuenta de Cloudflare.
 
 ## Arquitectura
 
-`public/`: interfaz sin dependencias de cliente. `src/worker.js`: API y Durable Object. `src/domain.js`: validación y reglas de aforo. `wrangler.jsonc`: recursos y archivos estáticos. `test/`: pruebas de las reglas de inscripción.
+`public/`: interfaz sin dependencias de cliente. `src/worker.js`: API y Durable Object. `src/domain.js`: validación y reglas de aforo. `src/chat.js`: chat de cada grupo, en un Durable Object propio; antes de cada petición el Worker pregunta al grupo si la persona es miembro. `src/push.js`: avisos Web Push; crea sola su clave VAPID y la guarda en su Durable Object. `wrangler.jsonc`: recursos y archivos estáticos. `test/`: pruebas de las reglas de inscripción.
 
 Referencias: [archivos estáticos](https://developers.cloudflare.com/workers/static-assets/binding/), [configuración Wrangler](https://developers.cloudflare.com/workers/wrangler/configuration/), [Durable Objects](https://developers.cloudflare.com/durable-objects/).

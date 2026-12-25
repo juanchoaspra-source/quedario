@@ -53,6 +53,32 @@ assert.equal((await request('/report', 'POST', { kind: 'event', targetId: 'no-ex
 assert.equal((await request('/report', 'POST', { kind: 'event', targetId: event, reason: 'inventado' }, guest)).status, 400);
 result = await request('/report', 'POST', { kind: 'event', targetId: event, reason: 'spam', note: 'Prueba de integración' }, guest);
 assert.equal(result.status, 200, JSON.stringify(result.data));
+// Chat: solo miembros, mensajes al momento y conexión protegida.
+const stranger = await login('Carla');
+assert.equal((await request('/chat/messages', 'GET', undefined, stranger)).status, 401, 'Quien no es miembro no lee el chat');
+assert.equal((await request('/chat-access', 'GET', undefined, owner)).status, 404, 'La consulta interna no se puede usar desde fuera');
+assert.equal((await request('/chat/interno/borrar', 'POST', {}, owner)).status, 404);
+const live = (cookie, from = origin) => new Promise((resolve, reject) => { const socket = new WebSocket(`${origin.replace('http', 'ws')}/api/groups/${id}/chat/ws`, { headers: { Cookie: cookie, Origin: from } }); socket.inbox = []; socket.onmessage = item => socket.inbox.push(item.data); socket.onopen = () => resolve(socket); socket.onerror = () => reject(new Error('conexión rechazada')); });
+const wait = async check => { for (let n = 0; n < 50; n++) { if (check()) return true; await new Promise(done => setTimeout(done, 100)); } return false; };
+await assert.rejects(live(stranger)); await assert.rejects(live(guest, 'https://malo.example'));
+const socket = await live(guest);
+const said = await request('/chat/messages', 'POST', { text: 'Hola @Bea' }, owner);
+assert.equal(said.status, 200, JSON.stringify(said.data));
+assert.ok(await wait(() => socket.inbox.some(item => item.includes('Hola @Bea'))), 'El mensaje llega al momento');
+assert.ok((await request('/chat/messages', 'GET', undefined, guest)).data.messages.some(item => item.kind === 'quedada' && item.eventId === event), 'La quedada sale en el chat');
+const jpeg = 'data:image/jpeg;base64,' + Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64');
+const photo = (await request('/chat/messages', 'POST', { photo: jpeg }, owner)).data.message;
+const picture = path => cookie => fetch(`${origin}/api/groups/${id}/chat/photos/${path}`, { headers: { Cookie: cookie } });
+const shown = await picture(photo.photo)(guest);
+assert.equal(shown.headers.get('content-type'), 'image/jpeg'); assert.equal((await shown.arrayBuffer()).byteLength, 7);
+assert.equal((await picture(photo.photo)(stranger)).status, 401);
+assert.equal((await request('/chat/report', 'POST', { targetId: photo.id, reason: 'spam' }, guest)).status, 200);
+assert.equal((await request('/leave', 'POST', {}, guest)).data.left, true);
+assert.ok(await wait(() => socket.inbox.some(item => item.includes('fuera'))), 'Al salir se avisa y se corta la conexión');
+await request('/chat/messages', 'POST', { text: 'Secreto posterior' }, owner);
+await new Promise(done => setTimeout(done, 500));
+assert.equal(socket.inbox.some(item => item.includes('Secreto posterior')), false, 'Quien ha salido no recibe nada más');
+assert.equal((await request('/chat/messages', 'GET', undefined, guest)).status, 401);
 const adminKey = process.env.QUEDARIO_ADMIN_KEY;
 if (adminKey) {
   const admin = (path, body) => fetch(origin + path, { method: body ? 'POST' : 'GET', headers: { Origin: origin, 'X-Admin-Key': adminKey, 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) }).then(async response => ({ status: response.status, data: await response.json() }));
@@ -70,4 +96,4 @@ assert.equal((await request('', 'DELETE', { confirmName: name }, owner)).status,
 assert.equal((await myGroups(owner)).some(group => group.id === id), false, 'Al borrarlo desaparece de «Tus grupos»');
 assert.equal((await request('', 'GET', undefined, owner)).status, 410);
 assert.equal((await fetch(origin + '/api/resolve/' + created.data.slug)).status, 404);
-console.log(`Integración correcta: registro obligatorio, grupos por cuenta, solicitudes, concurrencia, permisos, espera, promoción, denuncias${process.env.QUEDARIO_ADMIN_KEY ? ' y moderación' : ''} y borrado.`);
+console.log(`Integración correcta: registro obligatorio, grupos por cuenta, solicitudes, concurrencia, permisos, espera, promoción, denuncias, chat${process.env.QUEDARIO_ADMIN_KEY ? ' y moderación' : ''} y borrado.`);

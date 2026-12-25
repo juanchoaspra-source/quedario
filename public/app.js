@@ -1,3 +1,4 @@
+import { createChat, syncPush, pushEndpoint } from './chat.js?v=app-14';
 const $ = selector => document.querySelector(selector);
 const categories = { cena: ['Cena','M4 3v7m4-7v7M6 3v18M3 10h6M17 3v18m0-18c-5 5-5 10 0 10'], comida: ['Comida','M3 12a9 9 0 0 1 18 0M2 16h20M12 3v2M5 20h14'], cafe: ['Café','M4 8h12v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 9h2a3 3 0 0 1 0 6h-2M7 2v3m5-3v3'], concierto: ['Concierto','M9 18V5l11-2v13M9 8l11-2M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3'], ruta: ['Ruta','m2 20 7-14 5 9 3-5 5 10ZM14 4h5m-3-3v6'], motos: ['Club de motos','M8 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M5 17l5-7h5l4 7M8 17h6l3-5M14 6h3l2 5M8 10H5'], fiestas: ['Fiestas','m3 21 5-14 9 9ZM10 3v2m7-2-2 4m6 2-4 2M5 14l5 5'], teatro: ['Teatro','M3 4l8 2v6c0 4-4 6-4 6s-4-2-4-6ZM13 7l8-3v8c0 4-4 6-4 6M5 9h1m2 1h1M5 13q2 2 4 0m6-3h1m2-1h1m-4 5q2-2 4 0'], cine: ['Cine','M3 8h18v13H3ZM3 8V3h18v5M7 3l-3 5m9-5-3 5m9-5-3 5m-6 4 5 3-5 3Z'], viaje: ['Viaje','m3 10 7 2 6-8c2-2 4-1 3 1l-5 9 5 4-2 2-6-3-4 4-2-1 2-6-5-2Z'], otro: ['Otro plan','m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z'] };
 const categoryEmoji = {cena:'🍽️',comida:'🥗',cafe:'☕',concierto:'🎵',ruta:'🥾',motos:'🏍️',fiestas:'🎉',teatro:'🎭',cine:'🎬',viaje:'✈️',otro:'⭐'};
@@ -139,7 +140,7 @@ function renderEvents(events) {
 }
 
 function render() {
-  $('#locked').hidden = true; $('#group').hidden = false; $('#members-section').hidden = false; $('#settings').hidden = !group.owner;
+  $('#locked').hidden = true; $('#group').hidden = false; $('#members-section').hidden = groupView === 'chat'; $('#leave-group').hidden = !group.member; $('#settings').hidden = !group.owner;
   $('#privacy-note').textContent = group.general ? 'Grupo abierto de la ciudad: cualquiera con cuenta puede entrar y cada quedada indica para qué edades es.' : accessNotes[group.access];
   renderRequests();
   $('#group-name').textContent = group.name;
@@ -159,6 +160,47 @@ function render() {
   $('#events').innerHTML = renderEvents(events);
 }
 
+// Dos apartados: las quedadas y el chat.
+let groupView = 'plans';
+function showView(view) {
+  groupView = view;
+  if (view === 'chat') sessionStorage.setItem('quedario-chat', id); else sessionStorage.removeItem('quedario-chat'); // Al recargar se vuelve al mismo apartado.
+  const talking = view === 'chat';
+  $('#chat-view').hidden = !talking; $('#plans-view').hidden = talking; $('#members-section').hidden = talking;
+  document.body.classList.toggle('chat-open', talking);
+  $('#tab-chat').setAttribute('aria-selected', talking); $('#tab-plans').setAttribute('aria-selected', !talking);
+  if (talking) chat.show(); else { chat.hide(); chat.badge(); }
+}
+function leaveView() { groupView = 'plans'; $('#new-event-mobile').hidden = true; chat.reset(); document.body.classList.remove('chat-open'); }
+$('#tab-plans').onclick = () => showView('plans');
+$('#tab-chat').onclick = () => showView('chat');
+function showReport(kind, targetId) {
+  const form = $('#report-form');
+  form.reset(); form.elements.kind.value = kind; form.elements.targetId.value = targetId;
+  $('#report-what').textContent = `Vas a denunciar ${reportKinds[kind] || 'este contenido'}. El equipo de Quedario lo revisará y, si incumple las condiciones de uso, lo retirará.`;
+  $('#report-status').textContent = '';
+  $('#report-dialog').showModal();
+}
+const chat = createChat({
+  api, esc, notice, report: showReport, getGroup: () => group, getId: () => id, getAccount: () => account,
+  reloadGroup: () => action(load),
+  openEvent(eventId) {
+    if (!group.events.some(event => event.id === eventId)) { action(async () => { await load(); if (group.events.some(event => event.id === eventId)) openPlan(eventId); else notice('Esa quedada ya no está en la agenda.'); }); return; }
+    openPlan(eventId);
+  },
+  // De la conversación a la quedada: el mensaje pasa al formulario y solo falta fecha y sitio.
+  createEvent(text) {
+    openEventDialog();
+    const form = $('#event-form'), line = text.replace(/\s+/g, ' ').trim();
+    form.elements.title.value = line.length > 100 ? line.slice(0, 99) + '…' : line;
+    form.elements.city.value = group.city || '';
+    if (line.length > 100) form.elements.comment.value = text.slice(0, 500);
+    $('#event-status').textContent = 'Revisa el título y pon la fecha y el sitio. Al crearla, saldrá también en el chat.';
+  }
+});
+function openPlan(eventId) { focusedEventId = eventId; showView('plans'); render(); requestAnimationFrame(() => document.getElementById('event-' + eventId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+$('#leave-group').onclick = () => { if (!confirm(`¿Salir de «${group.name}»? Dejarás de ver sus quedadas y su chat, y se quitarán tus inscripciones pendientes.`)) return; action(async () => { const name = group.name; await api('/leave', 'POST', {}); forgetGroup(id); leaveView(); group = null; history.replaceState(null, '', '/'); await route(); notice(`Has salido de «${name}».`); }); };
+navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type !== 'abrir' || !/^\/#g=[a-f0-9-]{36}&chat$/.test(event.data.url)) return; if (id && event.data.url.includes(id) && group) showView('chat'); else { history.replaceState(null, '', event.data.url); route(); } });
 const accessNotes = {
   abierto: 'Grupo abierto: aparece en «Grupos abiertos» y cualquiera con cuenta puede entrar.',
   solicitud: 'Grupo con solicitud: aparece en «Grupos abiertos», pero un administrador aprueba cada entrada.',
@@ -179,7 +221,7 @@ $('#requests-list').onclick = event => {
 };
 // Pantalla de quien todavía no es miembro: solicitar entrada, esperar o usar una invitación personal.
 function showEntry(preview) {
-  group = null;
+  leaveView(); group = null;
   $('#group').hidden = true; $('#members-section').hidden = true; $('#new-event-mobile').hidden = true; $('#locked').hidden = false;
   const invited = !!sessionStorage.getItem('quedario.invita'), form = $('#entry-form');
   const waiting = !!preview?.requested, open = !!preview && !preview.closed && !waiting && !(preview.rejected && !invited);
@@ -217,7 +259,7 @@ $('#invite-personal').onclick = () => action(async () => {
 $('#invite-copy').onclick = () => action(async () => { await navigator.clipboard.writeText($('#invite-link').value); notice('Invitación copiada. Envíasela solo a una persona.'); });
 $('#invite-whatsapp').onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent(`Te invito a ${group.name} en Quedario. Este enlace es solo para ti: ${$('#invite-link').value}`)}`, '_blank', 'noopener,noreferrer');
 
-async function load() { group = await api(); remember(); render(); if (group.slug) history.replaceState(null, '', '/' + group.slug); }
+async function load() { group = await api(); remember(); render(); chat.badge(); if (group.slug) history.replaceState(null, '', '/' + group.slug); }
 function groupUrl() { return group.slug ? `${location.origin}/${group.slug}` : `${location.origin}/#g=${id}`; }
 const platformDetails = {
   whatsapp: {label:'Compartir por WhatsApp', className:'whatsapp', url: text => `https://wa.me/?text=${encodeURIComponent(text)}`},
@@ -300,6 +342,7 @@ async function loadMyAgenda() {
   content.innerHTML = events.length ? [...days.values()].map(day => `<section class="agenda-day personal-agenda-day"><div class="day-heading"><h3>${esc(dayLabel(new Date(day[0].date)))}</h3><span>${day.length === 1 ? '1 actividad' : `${day.length} actividades`}</span></div><div class="grid">${day.map(event => `<a class="card saved-link agenda-link agenda-accent-${categoryAccent(event)}" href="#g=${esc(event.groupId)}&e=${esc(event.id)}"><span class="badge">${icon(eventCategory(event))}${esc(eventLabel(event))}</span><h3>${esc(event.title)}</h3><p>${esc(timeLabel(new Date(event.date)))} · ${esc(event.place)}</p><p class="muted">${esc(agendaCapacity(event))}</p><p class="muted">Grupo: ${esc(event.groupName)}</p></a>`).join('')}</div></section>`).join('') : '<p class="muted">No tienes actividades futuras en tus grupos.</p>';
 }
 async function route() {
+  if (!location.hash.startsWith('#g=')) leaveView();
   // Invitación personal (?invita=código): se guarda hasta entrar, también si antes hay que iniciar sesión.
   const params = new URLSearchParams(location.search), invite = params.get('invita');
   if (invite) {
@@ -323,12 +366,14 @@ async function route() {
     const slug = location.pathname.split('/').filter(Boolean).join('/');
     try { const response = await fetch('/api/resolve/' + encodeURIComponent(slug)); const data = await response.json(); if (!response.ok) throw new Error(data.error); history.replaceState(null, '', '/#g=' + data.id); } catch (error) { notice(error.message); return; }
   }
-  const match = location.hash.match(/^#g=([a-f0-9-]{36})(?:&e=([a-f0-9-]{36}))?$/);
+  const match = location.hash.match(/^#g=([a-f0-9-]{36})(?:&e=([a-f0-9-]{36})|&(chat))?$/);
+  leaveView();
   id = match?.[1];
   focusedEventId = match?.[2];
   $('#home').hidden = !!id; $('#group').hidden = true; $('#locked').hidden = true; $('#members-section').hidden = true;
   if (id) {
     $('#events').textContent = 'Cargando grupo…'; await action(load);
+    if (group) showView(match[3] || (!focusedEventId && sessionStorage.getItem('quedario-chat') === id) ? 'chat' : 'plans');
     if (focusedEventId) requestAnimationFrame(() => document.getElementById(`event-${focusedEventId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
   else {
@@ -336,7 +381,9 @@ async function route() {
     loadOpenGroups();
     await loadMyGroups();
     if (!account) return;
-    $('#saved').innerHTML = Object.entries(saved).map(([key, name]) => `<a class="card saved-link" href="#g=${esc(key)}"><h3>${esc(name)}</h3>${pendingRequests[key] ? `<p class="request-badge">${pendingRequests[key] === 1 ? '1 solicitud por aprobar' : pendingRequests[key] + ' solicitudes por aprobar'}</p>` : ''}<span class="muted">Entrar al grupo →</span></a>`).join('') || '<p class="muted">Aquí verás los grupos que crees o a los que entres con tu cuenta, en cualquier dispositivo.</p>';
+    $('#saved').innerHTML = Object.entries(saved).map(([key, name]) => `<a class="card saved-link" href="#g=${esc(key)}"><h3>${esc(name)}</h3><p class="request-badge" data-unread="${esc(key)}" hidden></p>${pendingRequests[key] ? `<p class="request-badge">${pendingRequests[key] === 1 ? '1 solicitud por aprobar' : pendingRequests[key] + ' solicitudes por aprobar'}</p>` : ''}<span class="muted">Entrar al grupo →</span></a>`).join('') || '<p class="muted">Aquí verás los grupos que crees o a los que entres con tu cuenta, en cualquier dispositivo.</p>';
+    // Mensajes sin leer, solo de los grupos más recientes para no cargar de más.
+    for (const badge of [...document.querySelectorAll('#saved [data-unread]')].slice(0, 12)) fetch(`/api/groups/${badge.dataset.unread}/chat/unread`).then(response => response.ok ? response.json() : {}).then(({ unread }) => { if (unread) { badge.textContent = unread === 1 ? '💬 1 mensaje nuevo' : `💬 ${unread} mensajes nuevos`; badge.hidden = false; } }).catch(() => {});
   }
 }
 
@@ -617,32 +664,28 @@ async function loadDashboard(key) {
   $('#dashboard-locations').innerHTML = `<div class="toolbar"><h2>Fichas de locales</h2><button type="button" class="secondary" id="enrich-places">Completar fichas pendientes</button></div><p class="muted">Consulta hasta 20 locales sin ficha en cada actualización. Las personas apuntadas reflejan inscripciones; podrás confirmar asistencia real cuando incorporemos ese paso.</p>${data.locations.length ? `<div class="agenda-list">${data.locations.map(location => `<article class="card location-card"><div><h3>${esc(location.google?.name || location.place)}</h3><p>${esc(location.city)}</p></div>${locationCounts(location)}${googlePlaceDetails(location)}<a class="map-link" href="${esc(location.google?.mapsUrl || mapsUrl(`${location.place}, ${location.city}`, location.location))}" target="_blank" rel="noopener noreferrer">Abrir ficha en Google Maps ↗</a></article>`).join('')}</div>` : '<p class="muted">Aún no hay locales registrados.</p>'}`;
   renderDashboardMap(data.locations);
 }
-const reportKinds = { group: 'este grupo', event: 'esta quedada', comment: 'este comentario', member: 'esta persona' };
+const reportKinds = { group: 'este grupo', event: 'esta quedada', comment: 'este comentario', member: 'esta persona', message: 'este mensaje' };
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-report]');
   if (!button || !group) return;
-  const form = $('#report-form');
-  form.reset();
-  form.elements.kind.value = button.dataset.report;
-  form.elements.targetId.value = button.dataset.target || '';
-  $('#report-what').textContent = `Vas a denunciar ${reportKinds[button.dataset.report] || 'este contenido'}. El equipo de Quedario lo revisará y, si incumple las condiciones de uso, lo retirará.`;
-  $('#report-status').textContent = '';
-  $('#report-dialog').showModal();
+  showReport(button.dataset.report, button.dataset.target || '');
 });
 $('#report-close').onclick = () => $('#report-dialog').close();
 $('#report-form').onsubmit = event => {
   event.preventDefault();
   const body = Object.fromEntries(new FormData(event.currentTarget));
-  action(async () => { const result = await api('/report', 'POST', body); $('#report-dialog').close(); notice(result.message || 'Denuncia enviada.'); });
+  action(async () => { const result = await api(body.kind === 'message' ? '/chat/report' : '/report', 'POST', body); $('#report-dialog').close(); notice(result.message || 'Denuncia enviada.'); });
 };
 async function loadReports(key) {
   const response = await fetch('/api/admin/reports', { headers: { 'X-Admin-Key': key } });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'No se pudieron cargar las denuncias.');
-  const actionLabel = { group: 'Cerrar el grupo', event: 'Eliminar la quedada', comment: 'Eliminar el comentario', member: 'Expulsar del grupo' };
-  const kindLabel = { group: 'Grupo', event: 'Quedada', comment: 'Comentario', member: 'Persona' };
-  $('#dashboard-reports').innerHTML = `<div class="toolbar"><h2>Denuncias <span class="muted">${data.pending === 1 ? '1 pendiente' : `${data.pending} pendientes`}</span></h2></div>${data.reports.length ? `<div class="agenda-list">${data.reports.map(report => `<article class="card report-card report-${esc(report.status)}"><p class="eyebrow">${esc(kindLabel[report.kind] || report.kind)} · ${esc(report.reasonLabel)} · ${esc(report.status)}</p><h3>${esc(report.content?.title || '')}</h3>${report.content?.detail ? `<p>${esc(report.content.detail)}</p>` : ''}${report.content?.eventTitle ? `<p class="muted">En la quedada: ${esc(report.content.eventTitle)}</p>` : ''}${report.content?.hasImage ? '<p class="muted">La quedada tiene imagen: revísala en el grupo.</p>' : ''}${report.note ? `<p><strong>Nota:</strong> ${esc(report.note)}</p>` : ''}<p class="muted">Grupo «${esc(report.groupName)}»${report.slug ? ` · <a href="/${esc(report.slug)}" target="_blank" rel="noopener">abrir</a>` : ''} · Denuncia de ${esc(report.reporterName)} (${esc(report.reporterEmail)}) · ${esc(dateTimeLabel(new Date(report.createdAt)))}</p>${report.action ? `<p class="muted">Acción: ${esc(report.action)}</p>` : ''}${report.status === 'pendiente' ? `<div class="actions"><button type="button" data-report-act="moderate" data-report-id="${esc(report.id)}">${actionLabel[report.kind]}</button><button type="button" class="secondary" data-report-act="dismiss" data-report-id="${esc(report.id)}">Descartar</button></div>` : ''}</article>`).join('')}</div>` : '<p class="muted">No hay denuncias.</p>'}`;
+  const actionLabel = { group: 'Cerrar el grupo', event: 'Eliminar la quedada', comment: 'Eliminar el comentario', member: 'Expulsar del grupo', message: 'Eliminar el mensaje' };
+  const kindLabel = { group: 'Grupo', event: 'Quedada', comment: 'Comentario', member: 'Persona', message: 'Mensaje del chat' };
+  $('#dashboard-reports').innerHTML = `<div class="toolbar"><h2>Denuncias <span class="muted">${data.pending === 1 ? '1 pendiente' : `${data.pending} pendientes`}</span></h2></div>${data.reports.length ? `<div class="agenda-list">${data.reports.map(report => `<article class="card report-card report-${esc(report.status)}"><p class="eyebrow">${esc(kindLabel[report.kind] || report.kind)} · ${esc(report.reasonLabel)} · ${esc(report.status)}</p><h3>${esc(report.content?.title || '')}</h3>${report.content?.detail ? `<p>${esc(report.content.detail)}</p>` : ''}${report.content?.eventTitle ? `<p class="muted">En la quedada: ${esc(report.content.eventTitle)}</p>` : ''}${report.content?.photo ? `<p><button type="button" class="secondary" data-report-photo="${esc(report.id)}">Ver la foto denunciada</button></p>` : ''}${report.content?.hasImage ? '<p class="muted">La quedada tiene imagen: revísala en el grupo.</p>' : ''}${report.note ? `<p><strong>Nota:</strong> ${esc(report.note)}</p>` : ''}<p class="muted">Grupo «${esc(report.groupName)}»${report.slug ? ` · <a href="/${esc(report.slug)}" target="_blank" rel="noopener">abrir</a>` : ''} · Denuncia de ${esc(report.reporterName)} (${esc(report.reporterEmail)}) · ${esc(dateTimeLabel(new Date(report.createdAt)))}</p>${report.action ? `<p class="muted">Acción: ${esc(report.action)}</p>` : ''}${report.status === 'pendiente' ? `<div class="actions"><button type="button" data-report-act="moderate" data-report-id="${esc(report.id)}">${actionLabel[report.kind]}</button><button type="button" class="secondary" data-report-act="dismiss" data-report-id="${esc(report.id)}">Descartar</button></div>` : ''}</article>`).join('')}</div>` : '<p class="muted">No hay denuncias.</p>'}`;
   $('#dashboard-reports').onclick = event => {
+    const picture = event.target.closest('[data-report-photo]');
+    if (picture) { action(async () => { const result = await fetch('/api/admin/reports/act', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key }, body: JSON.stringify({ id: picture.dataset.reportPhoto, action: 'foto' }) }); if (!result.ok) throw new Error('La foto ya no está disponible.'); const reader = new FileReader(); reader.onload = () => { $('#chat-photo-big').src = reader.result; $('#chat-photo-dialog').showModal(); }; reader.readAsDataURL(await result.blob()); }); return; }
     const button = event.target.closest('[data-report-act]');
     if (!button) return;
     if (button.dataset.reportAct === 'moderate' && !confirm(`¿${button.textContent}? No se puede deshacer.`)) return;
@@ -853,7 +896,7 @@ function renderAccount() {
   button.setAttribute('aria-label', `Cuenta de ${account.name}`);
   $('#account-content').innerHTML = `<p><strong>${esc(account.name)}</strong><br><span class="muted">${esc(account.email)}</span></p><label>Foto de perfil<input id="profile-photo" type="file" accept="image/*"></label><p class="muted">Se reduce automáticamente a WebP antes de guardarla.</p><button id="logout" class="secondary">Cerrar sesión</button><details class="delete-account"><summary>Eliminar mi cuenta</summary><p class="muted">Se borran tu cuenta, tu correo, tu foto, tu lista de grupos y tus sesiones. Tu nombre puede seguir apareciendo en las quedadas a las que te apuntaste; los grupos los gestiona su administrador. No se puede deshacer.</p><button id="delete-account" class="secondary danger">Eliminar mi cuenta para siempre</button></details>`;
   $('#delete-account').onclick = () => { if (!confirm('¿Seguro que quieres eliminar tu cuenta de Quedario? No se puede deshacer.')) return; action(async () => { const response = await fetch('/api/auth/delete', { method: 'POST', headers: {'Content-Type':'application/json'} }); if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'No se ha podido eliminar la cuenta.'); account = null; saved = {}; renderAccount(); $('#account-dialog').close(); history.replaceState(null, '', '/'); showLogin(); $('#login-status').textContent = 'Tu cuenta se ha eliminado.'; }); };
-  $('#logout').onclick = () => action(async () => { await fetch('/api/auth/logout', { method: 'POST', headers: {'Content-Type':'application/json'} }); account = null; saved = {}; renderAccount(); $('#account-dialog').close(); history.replaceState(null, '', '/'); showLogin(); });
+  $('#logout').onclick = () => action(async () => { leaveView(); await fetch('/api/auth/logout', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ endpoint: await pushEndpoint() }) }); account = null; saved = {}; renderAccount(); $('#account-dialog').close(); history.replaceState(null, '', '/'); showLogin(); });
   $('#profile-photo').onchange = event => action(async () => { const file = event.target.files[0]; if (!file) return; const picture = await compressProfilePhoto(file); const response = await fetch('/api/auth/profile', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ picture }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'No se pudo guardar la foto.'); account = data.account; renderAccount(); });
 }
 async function compressProfilePhoto(file) {
@@ -890,7 +933,7 @@ async function migrateLegacyGroups() {
   legacySaved = {}; localStorage.removeItem('quedario.groups');
 }
 async function signedIn(newAccount) {
-  account = newAccount; renderAccount();
+  account = newAccount; renderAccount(); syncPush();
   $('#login-status').textContent = 'Preparando tus grupos…';
   await migrateLegacyGroups();
   $('#login-status').textContent = '';
@@ -901,7 +944,7 @@ async function signedIn(newAccount) {
 }
 async function setupAuth() {
   const [config, me] = await Promise.all([fetch('/api/auth/config').then(response => response.json()), fetch('/api/auth/me').then(response => response.json())]);
-  account = me.account; renderAccount();
+  account = me.account; renderAccount(); if (account) syncPush();
   $('#dev-login').hidden = !config.devLogin;
   $('#review-login').hidden = !config.reviewLogin;
   if (!config.googleClientId) { if (!config.devLogin) $('#login-status').textContent = 'El acceso con Google aún no está disponible. Vuelve a intentarlo más tarde.'; return; }

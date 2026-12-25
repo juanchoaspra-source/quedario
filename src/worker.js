@@ -1,6 +1,6 @@
 import { text, eventInput, enroll, addComment, publicGroup, ageFits } from './domain.js';
 import { CAPITALS, cityCoords } from './cities.js';
-import { migrate, isAdmin, isMember, canRead, ensureMember, linkLegacyIdentity, setAccess, groupPreview, createInvite, requestEntry, resolveRequest } from './access.js';
+import { migrate, isAdmin, isMember, canRead, ensureMember, linkLegacyIdentity, setAccess, groupPreview, createInvite, requestEntry, resolveRequest, leaveGroup } from './access.js';
 import { slugify, namesRequest } from './names.js';
 import { analyticsRequest } from './analytics.js';
 import { cleanOrigin, cleanVariant, detectApp, detectDevice } from './campaign.js';
@@ -9,7 +9,9 @@ import { authRequest } from './auth.js';
 import { assetLinks } from './assetlinks.js';
 import { REVIEW_EMAIL, REVIEW_NAME, reviewLoginEnabled, reviewCredentialsMatch } from './review.js';
 import { Reports, reportSnapshot, moderate, reportsRequest, REPORT_KINDS, REPORT_REASONS } from './reports.js';
-export { Reports };
+import { Chat, chatRequest, chatOrder } from './chat.js';
+import { Push, pushRequest } from './push.js';
+export { Reports, Chat, Push };
 export { Names } from './names.js';
 export { Dashboard } from './analytics.js';
 export { Limits } from './limits.js';
@@ -21,7 +23,7 @@ const securityHeaders = {
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'geolocation=(self), camera=(), microphone=()',
   'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
-  'Content-Security-Policy': "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' https://accounts.google.com/gsi/client https://unpkg.com; style-src 'self' https://accounts.google.com/gsi/style https://unpkg.com; img-src 'self' data: https://lh3.googleusercontent.com https://*.tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/ https://www.google.com"
+  'Content-Security-Policy': "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' https://accounts.google.com/gsi/client https://unpkg.com; style-src 'self' https://accounts.google.com/gsi/style https://unpkg.com; img-src 'self' data: https://lh3.googleusercontent.com https://*.tile.openstreetmap.org https://unpkg.com; connect-src 'self' wss://quedario.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/ https://www.google.com"
 };
 const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers: { ...securityHeaders, ...headers } });
 const groupPlatform = value => ['whatsapp', 'telegram', 'facebook', 'otro'].includes(value) ? value : 'whatsapp';
@@ -42,7 +44,7 @@ export default {
     if (!url.pathname.startsWith('/api/')) return secure(await env.ASSETS.fetch(request));
     if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) return json({ error: 'Origen no permitido.' }, 403);
     if (request.method !== 'GET' && !request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) return json({ error: 'El contenido debe ser JSON.' }, 415);
-    const bodyLimit = url.pathname === '/api/auth/profile' ? 120000 : url.pathname.includes('/events') ? 200000 : 16384;
+    const bodyLimit = url.pathname === '/api/auth/profile' ? 120000 : url.pathname.includes('/events') ? 200000 : url.pathname.endsWith('/chat/messages') ? 900000 : 16384;
     if (Number(request.headers.get('Content-Length')) > bodyLimit) return json({ error: 'Petición demasiado grande.' }, 413);
     const clientKey = request.headers.get('CF-Connecting-IP') || 'unknown';
     if (url.pathname === '/api/auth/config' && request.method === 'GET') return json({ googleClientId: env.GOOGLE_CLIENT_ID || '', devLogin: env.DEV_LOGIN === '1' && ['localhost', '127.0.0.1'].includes(url.hostname), reviewLogin: reviewLoginEnabled(env) });
@@ -71,11 +73,17 @@ export default {
       return json({ account: result.account }, 200, { 'Set-Cookie': `quedario_session=${result.raw}; Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax` });
     }
     if (url.pathname === '/api/auth/logout' && request.method === 'POST') {
+      // Al cerrar sesión, este dispositivo deja de recibir los avisos de la cuenta.
+      const { endpoint } = await request.json().catch(() => ({}));
+      const owner = endpoint && (await (await authRequest(env, '/resolve', { session })).json()).account;
+      if (owner) await pushRequest(env, '/unsubscribe', { accountId: owner.id, endpoint });
       const result = await (await authRequest(env, '/logout', { session })).json();
       return json(result, 200, { 'Set-Cookie': 'quedario_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax' });
     }
     if (url.pathname === '/api/auth/delete' && request.method === 'POST') {
+      const owner = (await (await authRequest(env, '/resolve', { session })).json()).account;
       const result = await (await authRequest(env, '/delete', { session })).json();
+      if (result.deleted && owner) await pushRequest(env, '/forget', { accountId: owner.id });
       if (!result.deleted) return json({ error: 'Inicia sesión para eliminar tu cuenta.', login: true }, 401);
       return json(result, 200, { 'Set-Cookie': 'quedario_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax' });
     }
@@ -182,8 +190,15 @@ export default {
         const body = await request.json();
         const { report } = await (await reportsRequest(env, '/get', { id: body.id })).json();
         if (!report) return json({ error: 'Denuncia no encontrada.' }, 404);
+        if (body.action === 'foto' && report.kind === 'message') return secure(await chatOrder(env, report.groupId, 'foto', { id: report.targetId }));
+        if (body.action === 'dismiss' && report.kind === 'message') await chatOrder(env, report.groupId, 'resolver', { id: report.targetId, remove: false });
         if (body.action === 'dismiss') return json(await (await reportsRequest(env, '/update', { id: report.id, status: 'descartada', action: 'Sin acción: no incumple las normas.' })).json());
         if (body.action !== 'moderate') return json({ error: 'Acción no válida.' }, 400);
+        if (report.kind === 'message') {
+          const answer = await chatOrder(env, report.groupId, 'resolver', { id: report.targetId, remove: true }), result = await answer.json();
+          if (!answer.ok) return json(result, answer.status);
+          return json(await (await reportsRequest(env, '/update', { id: report.id, status: 'resuelta', action: result.done })).json());
+        }
         const response = await env.GROUPS.get(env.GROUPS.idFromName(report.groupId)).fetch(new Request(`https://groups/api/groups/${report.groupId}/moderate`, { method: 'POST', headers: { 'X-Admin-Key': env.ADMIN_DASHBOARD_KEY }, body: JSON.stringify({ kind: report.kind, targetId: report.targetId }) }));
         const result = await response.json();
         if (!response.ok) return json(result, response.status);
@@ -191,11 +206,22 @@ export default {
       }
       return json({ error: 'Ruta no encontrada.' }, 404);
     }
+    // Avisos en este dispositivo.
+    if (url.pathname === '/api/avisos' && (request.method === 'GET' || request.method === 'POST')) {
+      const owner = session ? (await (await authRequest(env, '/resolve', { session })).json()).account : null;
+      if (!owner) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
+      if (request.method === 'GET') return json(await (await pushRequest(env, '/key')).json());
+      const body = await request.json().catch(() => ({}));
+      const answer = await pushRequest(env, body.subscription ? '/subscribe' : '/unsubscribe', { accountId: owner.id, subscription: body.subscription, endpoint: body.endpoint });
+      return json(await answer.json(), answer.status);
+    }
     const match = url.pathname.match(/^\/api\/groups\/([a-f0-9-]{36})(?:\/.*)?$/);
     if (!match) return json({ error: 'Ruta no encontrada.' }, 404);
     // Registro obligatorio: sin sesión no se puede ver, crear ni modificar ningún grupo.
     const auth = session ? await (await authRequest(env, '/resolve', { session })).json() : null;
     if (!auth?.account?.id) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
+    if (url.pathname.split('/')[4] === 'chat-access') return json({ error: 'Ruta no encontrada.' }, 404); // Solo la usa el servidor.
+    if (url.pathname.split('/')[4] === 'chat') return chatRoute(request, env, url, match[1], auth.account);
     if (request.method === 'POST' && url.pathname === `/api/groups/${match[1]}`) {
       const limit = await rateLimit(env, 'group-create', clientKey, 5, 3600000);
       if (!limit.allowed) return json({ error: 'Has creado demasiados grupos. Inténtalo más tarde.' }, 429, { 'Retry-After': String(limit.retryAfter) });
@@ -224,10 +250,43 @@ export default {
     const data = await response.clone().json().catch(() => null);
     if (response.ok && data?.name && !data.deleted) await authRequest(env, '/remember', { accountId: auth.account.id, groupId: match[1], name: data.name, slug: data.slug });
     else if (response.ok && data?.pending) await authRequest(env, '/remember', { accountId: auth.account.id, groupId: match[1], name: data.preview.name });
-    else if (data?.deleted || response.status === 410 || (response.status === 401 && data?.locked && !data.preview)) await authRequest(env, '/forget', { accountId: auth.account.id, groupId: match[1] });
+    else if (data?.left || data?.deleted || response.status === 410 || (response.status === 401 && data?.locked && !data.preview)) await authRequest(env, '/forget', { accountId: auth.account.id, groupId: match[1] });
     return secure(response);
   }
 };
+// Chat del grupo: primero se pregunta al grupo si la persona es miembro y después se pasa la petición al chat.
+async function chatRoute(request, env, url, groupId, account) {
+  const path = url.pathname.split('/').slice(5).join('/');
+  if (!/^(?:ws|unread|read|notify|reactions|report|messages(?:\/\d{1,15})?|photos\/\d{1,15})$/.test(path)) return json({ error: 'Ruta no encontrada.' }, 404);
+  // Una conexión en directo no lleva protección de origen por sí sola: se comprueba aquí.
+  if (path === 'ws' && request.headers.get('Origin') !== url.origin) return json({ error: 'Origen no permitido.' }, 403);
+  const answer = await env.GROUPS.get(env.GROUPS.idFromName(groupId)).fetch(new Request(`https://groups/api/groups/${groupId}/chat-access`, { headers: { 'X-Participant': account.id } }));
+  const access = await answer.json();
+  if (!answer.ok) return json(access, answer.status);
+  if (!access.member) return json({ error: 'Únete al grupo para ver el chat.', join: true }, 403);
+  if (path === 'report') {
+    if (request.method !== 'POST') return json({ error: 'Ruta no encontrada.' }, 404);
+    const limit = await rateLimit(env, 'report', account.id, 20, 86400000);
+    if (!limit.allowed) return json({ error: 'Has enviado muchas denuncias hoy. Inténtalo mañana.' }, 429);
+    const body = await request.json().catch(() => ({}));
+    if (!Object.hasOwn(REPORT_REASONS, body.reason)) return json({ error: 'Elige el motivo.' }, 400);
+    const copy = await chatOrder(env, groupId, 'copia', { id: body.targetId }), { content, error } = await copy.json();
+    if (!copy.ok) return json({ error }, copy.status);
+    await reportsRequest(env, '/add', { report: { kind: 'message', targetId: String(Number(body.targetId)), reason: body.reason, reasonLabel: REPORT_REASONS[body.reason], note: typeof body.note === 'string' ? body.note.trim().slice(0, 500) : '', groupName: access.group.name, slug: access.group.slug, content, groupId, reporterId: account.id, reporterName: account.name || '', reporterEmail: account.email || '' } });
+    return json({ ok: true, message: 'Gracias. Hemos recibido la denuncia y la revisaremos lo antes posible.' });
+  }
+  const { members, ...rest } = access, posting = path === 'messages' && request.method === 'POST';
+  const headers = { ...(path === 'ws' ? { Upgrade: request.headers.get('Upgrade') || '' } : {}) };
+  // La lista de miembros solo hace falta al escribir (menciones y avisos). Va en el cuerpo porque puede ser larga.
+  let body;
+  if (request.method !== 'GET') { body = await request.text(); if (body.length > 900000) return json({ error: 'Petición demasiado grande.' }, 413); }
+  if (posting) {
+    let data; try { data = JSON.parse(body); } catch { return json({ error: 'Datos no válidos.' }, 400); }
+    body = JSON.stringify({ ...data, members });
+  }
+  const response = await chatRequest(env, groupId, { ...rest, token: account.id, name: access.name || account.name || 'Sin nombre' }, `/${path}${url.search}`, { method: request.method, headers, ...(body !== undefined ? { body } : {}) });
+  return response.status === 101 ? response : secure(response);
+}
 // Mantiene la ficha del grupo en la lista pública. Solo llama si el grupo es o ha sido público.
 export async function syncListing(env, groupId, group) {
   const listed = !!group?.access && group.access !== 'privado' && !group.closed;
@@ -263,7 +322,7 @@ export class Group {
         const token = request.headers.get('X-Participant');
         const internal = !!this.env?.ADMIN_DASHBOARD_KEY && request.headers.get('X-Admin-Key') === this.env.ADMIN_DASHBOARD_KEY;
         if (!internal && (!token || !/^[a-f0-9-]{36}$/.test(token))) return json({ error: 'Identificación no válida.' }, 401);
-        const path = new URL(request.url).pathname.split('/').slice(4);
+        const path = new URL(request.url).pathname.split('/').slice(4), groupId = new URL(request.url).pathname.split('/')[3];
         if(await this.ctx.storage.get('deleted')) return json({error:'Este grupo ha sido borrado.',deleted:true},410);
         let group = await this.ctx.storage.get('group');
         if (group) migrate(group);
@@ -285,15 +344,18 @@ export class Group {
         if (internal && request.method === 'POST' && path.length === 1 && path[0] === 'moderate') {
           if (!group) return json({ error: 'El grupo ya no existe.' }, 404);
           const order = await request.json();
-          try { const done = moderate(group, order.kind, order.targetId); await this.ctx.storage.put('group', group); return json({ ok: true, done }); }
+          try { const expelled = order.kind === 'member' && group.members.find(item => item.id === order.targetId)?.token; const done = moderate(group, order.kind, order.targetId); await this.ctx.storage.put('group', group); if (expelled) await chatOrder(this.env, groupId, 'expulsar', { token: expelled }); return json({ ok: true, done }); }
           catch (error) { return json({ error: error.message }, 409); }
         }
         if (group) linkLegacyIdentity(group, request.headers.get('X-Legacy-Participant'), token);
-        const groupId = new URL(request.url).pathname.split('/')[3];
         const locked = () => {
           const preview = group && groupPreview(group, token);
           return json({ error: preview ? 'Para entrar en este grupo tiene que aceptarte un administrador.' : 'No puedes entrar en este grupo.', locked: true, ...(preview ? { preview } : {}) }, 401);
         };
+        if (request.method === 'GET' && path[0] === 'chat-access') {
+          if (!group || !canRead(group, token)) return locked();
+          return json({ member: isMember(group, token), name: group.members.find(member => member.token === token)?.name || '', admin: isAdmin(group, token), canPost: !group.closed, general: !!group.general, group: { id: groupId, name: group.name, slug: group.slug || '', general: !!group.general }, members: group.members.map(({ id, token: account }) => ({ id, token: account })) });
+        }
         if (request.method === 'GET' && path.length === 0) {
           if (!group) return locked();
           if (!canRead(group, token)) { await this.ctx.storage.put('group', group); return locked(); }
@@ -335,6 +397,7 @@ export class Group {
             if(body.confirmName!==group.name)throw new Error('Escribe el nombre exacto del grupo para confirmar el borrado.');
             await this.ctx.storage.deleteAll();
             await this.ctx.storage.put('deleted',true);
+            await chatOrder(this.env || {}, groupId, 'borrar', {});
             if(group.slug && this.env?.NAMES)await namesRequest(this.env,'/release',{slug:group.slug,id:new URL(request.url).pathname.split('/')[3]});
             if(group.listed)await syncListing(this.env,new URL(request.url).pathname.split('/')[3],{...group,access:'privado'});
             await analyticsRequest(this.env, { type: 'group-deleted', groupId: new URL(request.url).pathname.split('/')[3] });
@@ -395,7 +458,17 @@ export class Group {
             for (const event of group.events) event.participants = event.participants.filter(p => p.token !== member.token);
             await analyticsRequest(this.env, { type: 'member-left', groupId: new URL(request.url).pathname.split('/')[3], memberId: member.token });
             await this.ctx.storage.put('group', group);
+            await chatOrder(this.env || {}, groupId, 'expulsar', { token: member.token });
             if (member.token === token) return locked();
+          } else if (path.length === 1 && path[0] === 'leave' && request.method === 'POST') {
+            if (!isMember(group, token)) throw new Error('No estás en este grupo.');
+            leaveGroup(group, token);
+            await analyticsRequest(this.env, { type: 'member-left', groupId, memberId: token });
+            await syncPending(this.env, groupId, group, token);
+            await syncListing(this.env, groupId, group);
+            await this.ctx.storage.put('group', group);
+            await chatOrder(this.env || {}, groupId, 'expulsar', { token });
+            return json({ left: true });
           } else if (path.length === 1 && path[0] === 'admins' && request.method === 'PATCH') {
             if (!isAdmin(group, token)) return json({ error: 'Solo los administradores pueden gestionar permisos.' }, 403);
             const member = group.members.find(m => m.id === body.memberId);
@@ -416,6 +489,7 @@ export class Group {
             const member = group.members.find(m => m.token === token);
             addComment(event, token, member?.name || 'Administrador', body.comment);
             group.events.push(event);
+            await chatOrder(this.env || {}, groupId, 'quedada', { token, name: member?.name || 'Administrador', title: event.title, eventId: event.id, group: { id: groupId, name: group.name, general: !!group.general }, recipients: group.members.map(item => item.token) });
             await analyticsRequest(this.env, { type: 'activity-created', groupId: new URL(request.url).pathname.split('/')[3], city: event.city, place: event.place, location: event.location });
           } else {
             const event = group.events.find(e => e.id === path[1]);
