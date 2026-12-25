@@ -65,6 +65,6 @@ npm run deploy
 
 ## Arquitectura
 
-`public/`: interfaz sin dependencias de cliente. `src/worker.js`: API y Durable Object. `src/domain.js`: validación y reglas de aforo. `src/chat.js`: chat de cada grupo, en un Durable Object propio; antes de cada petición el Worker pregunta al grupo si la persona es miembro. `src/push.js`: avisos Web Push; crea sola su clave VAPID y la guarda en su Durable Object. `wrangler.jsonc`: recursos y archivos estáticos. `test/`: pruebas de las reglas de inscripción.
+`public/`: interfaz sin dependencias de cliente. `src/worker.js`: API y Durable Object. `src/domain.js`: validación y reglas de aforo. `src/chat.js`: chat de cada grupo, en un Durable Object propio; antes de cada petición el Worker pregunta al grupo si la persona es miembro. `src/wall.js`: muro público (perfiles, publicaciones, seguir, buscar y actividad) en un único Durable Object; `public/wall.js` es su pantalla. `src/push.js`: avisos Web Push; crea sola su clave VAPID y la guarda en su Durable Object. `wrangler.jsonc`: recursos y archivos estáticos. `test/`: pruebas de las reglas de inscripción.
 
 Referencias: [archivos estáticos](https://developers.cloudflare.com/workers/static-assets/binding/), [configuración Wrangler](https://developers.cloudflare.com/workers/wrangler/configuration/), [Durable Objects](https://developers.cloudflare.com/durable-objects/).

@@ -1,4 +1,5 @@
-import { createChat, syncPush, pushEndpoint } from './chat.js?v=app-14';
+import { createChat, syncPush, pushEndpoint } from './chat.js?v=app-15';
+import { createWall, isWallRoute } from './wall.js?v=app-15';
 const $ = selector => document.querySelector(selector);
 const categories = { cena: ['Cena','M4 3v7m4-7v7M6 3v18M3 10h6M17 3v18m0-18c-5 5-5 10 0 10'], comida: ['Comida','M3 12a9 9 0 0 1 18 0M2 16h20M12 3v2M5 20h14'], cafe: ['Café','M4 8h12v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 9h2a3 3 0 0 1 0 6h-2M7 2v3m5-3v3'], concierto: ['Concierto','M9 18V5l11-2v13M9 8l11-2M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3'], ruta: ['Ruta','m2 20 7-14 5 9 3-5 5 10ZM14 4h5m-3-3v6'], motos: ['Club de motos','M8 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M5 17l5-7h5l4 7M8 17h6l3-5M14 6h3l2 5M8 10H5'], fiestas: ['Fiestas','m3 21 5-14 9 9ZM10 3v2m7-2-2 4m6 2-4 2M5 14l5 5'], teatro: ['Teatro','M3 4l8 2v6c0 4-4 6-4 6s-4-2-4-6ZM13 7l8-3v8c0 4-4 6-4 6M5 9h1m2 1h1M5 13q2 2 4 0m6-3h1m2-1h1m-4 5q2-2 4 0'], cine: ['Cine','M3 8h18v13H3ZM3 8V3h18v5M7 3l-3 5m9-5-3 5m9-5-3 5m-6 4 5 3-5 3Z'], viaje: ['Viaje','m3 10 7 2 6-8c2-2 4-1 3 1l-5 9 5 4-2 2-6-3-4 4-2-1 2-6-5-2Z'], otro: ['Otro plan','m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z'] };
 const categoryEmoji = {cena:'🍽️',comida:'🥗',cafe:'☕',concierto:'🎵',ruta:'🥾',motos:'🏍️',fiestas:'🎉',teatro:'🎭',cine:'🎬',viaje:'✈️',otro:'⭐'};
@@ -124,7 +125,7 @@ function eventCard(event) {
   const comments = event.comments || [];
   const dateRange = dateRangeLabel(event);
   const commentsMarkup = comments.length ? `<section class="event-comments" aria-label="Comentarios"><h4>Comentarios <span>${comments.length}</span></h4><ul>${comments.map(comment => `<li><strong>${esc(comment.name)}${comment.mine ? ' (tú)' : ''}</strong><p>${esc(comment.text)}</p>${comment.mine ? '' : `<button type="button" class="report-link" data-report="comment" data-target="${esc(comment.id)}">Denunciar comentario</button>`}</li>`).join('')}</ul></section>` : '<section class="event-comments"><h4>Comentarios <span>0</span></h4><p class="muted">Aún no hay comentarios.</p></section>';
-  return `<article id="event-${esc(event.id)}" class="card event-card agenda-accent-${categoryAccent(event)}${event.id === focusedEventId ? ' focused-event' : ''}">${event.image ? `<img class="event-image" src="${esc(event.image)}" alt="Cartel o imagen de ${esc(event.title)}">` : ''}<div class="event-main"><time class="event-time" datetime="${esc(event.date)}">${esc(timeLabel(new Date(event.date)))}</time><div><span class="badge">${icon(key)}${esc(eventLabel(event))}</span>${event.ageMin ? `<span class="badge age-badge">De ${event.ageMin} a ${event.ageMax} años</span>` : ''}<h3>${esc(event.title)}</h3>${dateRange ? `<p class="event-date-range">${esc(dateRange)}</p>` : ''}<p class="event-place">${esc(event.place)}</p><a class="map-link" href="${esc(map)}" target="_blank" rel="noopener noreferrer">${event.mapUrl ? 'Abrir enlace de Google Maps ↗' : event.location ? 'Abrir ubicación exacta en Google Maps ↗' : 'Ver lugar en Google Maps ↗'}</a><p class="muted">${Math.min(event.participants.length, event.capacity)} / ${event.capacity} plazas · ${Math.max(0, event.participants.length - event.capacity)} en espera</p></div></div><details class="event-map"><summary>Ver mapa aquí</summary><iframe title="Mapa de ${esc(event.title)}" src="${esc(embed)}" loading="lazy"></iframe></details>${commentsMarkup}<div class="actions"><button data-event="${esc(event.id)}" data-action="${mine ? 'leave' : 'join'}" ${(past || group.closed) && !mine ? 'disabled' : ''}>${mine ? (mine.waiting ? 'Salir de la espera' : 'No podré ir') : (group.closed ? 'Grupo cerrado' : past ? 'Ya ha comenzado' : full ? 'Entrar en lista de espera' : 'Me apunto')}</button>${event.canEdit ? `<button class="secondary" data-event="${esc(event.id)}" data-action="edit">Editar plan</button>` : ''}${event.canCancel ? `<button class="secondary" data-event="${esc(event.id)}" data-action="cancel">Cancelar plan</button>` : ''}</div>${event.canEdit ? '' : `<button type="button" class="report-link" data-report="event" data-target="${esc(event.id)}">Denunciar esta quedada</button>`}<details><summary>Participantes y lista de espera</summary><ul>${event.participants.map(participant => `<li class="${participant.waiting ? 'wait' : ''}">${participant.waiting ? 'En espera · ' : ''}${esc(participant.name)}${participant.mine ? ' (tú)' : ''}</li>`).join('') || '<li>Aún no hay nadie. ¡Abre el plan!</li>'}</ul></details></article>`;
+  return `<article id="event-${esc(event.id)}" class="card event-card agenda-accent-${categoryAccent(event)}${event.id === focusedEventId ? ' focused-event' : ''}">${event.image ? `<img class="event-image" src="${esc(event.image)}" alt="Cartel o imagen de ${esc(event.title)}">` : ''}<div class="event-main"><time class="event-time" datetime="${esc(event.date)}">${esc(timeLabel(new Date(event.date)))}</time><div><span class="badge">${icon(key)}${esc(eventLabel(event))}</span>${event.ageMin ? `<span class="badge age-badge">De ${event.ageMin} a ${event.ageMax} años</span>` : ''}<h3>${esc(event.title)}</h3>${dateRange ? `<p class="event-date-range">${esc(dateRange)}</p>` : ''}<p class="event-place">${esc(event.place)}</p><a class="map-link" href="${esc(map)}" target="_blank" rel="noopener noreferrer">${event.mapUrl ? 'Abrir enlace de Google Maps ↗' : event.location ? 'Abrir ubicación exacta en Google Maps ↗' : 'Ver lugar en Google Maps ↗'}</a><p class="muted">${Math.min(event.participants.length, event.capacity)} / ${event.capacity} plazas · ${Math.max(0, event.participants.length - event.capacity)} en espera</p></div></div><details class="event-map"><summary>Ver mapa aquí</summary><iframe title="Mapa de ${esc(event.title)}" src="${esc(embed)}" loading="lazy"></iframe></details>${commentsMarkup}<div class="actions"><button data-event="${esc(event.id)}" data-action="${mine ? 'leave' : 'join'}" ${(past || group.closed) && !mine ? 'disabled' : ''}>${mine ? (mine.waiting ? 'Salir de la espera' : 'No podré ir') : (group.closed ? 'Grupo cerrado' : past ? 'Ya ha comenzado' : full ? 'Entrar en lista de espera' : 'Me apunto')}</button>${event.canEdit ? `<button class="secondary" data-event="${esc(event.id)}" data-action="edit">Editar plan</button>` : ''}${event.canCancel ? `<button class="secondary" data-event="${esc(event.id)}" data-action="cancel">Cancelar plan</button>` : ''}</div>${group.access === 'abierto' && !group.closed && !past ? `<button type="button" class="secondary wall-event" data-wall-event="${esc(event.id)}">📣 Publicar en el muro</button>` : ''}${event.canEdit ? '' : `<button type="button" class="report-link" data-report="event" data-target="${esc(event.id)}">Denunciar esta quedada</button>`}<details><summary>Participantes y lista de espera</summary><ul>${event.participants.map(participant => `<li class="${participant.waiting ? 'wait' : ''}">${participant.waiting ? 'En espera · ' : ''}${esc(participant.name)}${participant.mine ? ' (tú)' : ''}</li>`).join('') || '<li>Aún no hay nadie. ¡Abre el plan!</li>'}</ul></details></article>`;
 }
 
 function renderEvents(events) {
@@ -189,18 +190,44 @@ const chat = createChat({
     openPlan(eventId);
   },
   // De la conversación a la quedada: el mensaje pasa al formulario y solo falta fecha y sitio.
-  createEvent(text) {
+  createEvent(text) { planFromText(text); }
+});
+function planFromText(text) {
     openEventDialog();
     const form = $('#event-form'), line = text.replace(/\s+/g, ' ').trim();
     form.elements.title.value = line.length > 100 ? line.slice(0, 99) + '…' : line;
     form.elements.city.value = group.city || '';
     if (line.length > 100) form.elements.comment.value = text.slice(0, 500);
     $('#event-status').textContent = 'Revisa el título y pon la fecha y el sitio. Al crearla, saldrá también en el chat.';
-  }
+}
+// El muro y las quedadas son los dos apartados de la pantalla principal; el chat está solo dentro de cada grupo.
+let pendingPlan = null;
+const wall = createWall({
+  esc, notice, report: showReport, onLogin() { account = null; showLogin(); },
+  // Crear una quedada desde una publicación: se elige el grupo y el texto pasa al formulario.
+  createEvent: text => action(async () => {
+    await loadMyGroups(); if (!account) return;
+    const groups = Object.entries(saved);
+    $('#plan-groups').innerHTML = groups.length ? groups.map(([key, name]) => `<button type="button" class="secondary" data-plan-group="${esc(key)}">${esc(name)}</button>`).join('') : '<p>Todavía no estás en ningún grupo. <a href="#quedadas">Entra en uno o crea el tuyo</a>.</p>';
+    $('#plan-groups').onclick = event => { const button = event.target.closest('[data-plan-group]'); if (button) { pendingPlan = { id: button.dataset.planGroup, text }; location.hash = 'g=' + button.dataset.planGroup; } if (button || event.target.closest('a')) $('#plan-dialog').close(); };
+    $('#plan-dialog').showModal();
+  })
 });
+$('#plan-close').onclick = () => $('#plan-dialog').close();
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-wall-event]'), item = button && group?.events.find(entry => entry.id === button.dataset.wallEvent);
+  if (item) wall.compose({ event: { groupId: id, eventId: item.id, title: item.title, date: item.date, place: item.place, group: group.name } });
+});
+// Muestra una de las dos partes de la pantalla principal, o ninguna.
+function showMain(part) {
+  $('#main-tabs').hidden = !part;
+  $('#main-wall').setAttribute('aria-current', part === 'wall' ? 'page' : 'false'); $('#main-plans').setAttribute('aria-current', part === 'home' ? 'page' : 'false');
+  $('#home').hidden = part !== 'home';
+  if (part === 'wall') wall.show(location.hash); else wall.hide();
+}
 function openPlan(eventId) { focusedEventId = eventId; showView('plans'); render(); requestAnimationFrame(() => document.getElementById('event-' + eventId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
-$('#leave-group').onclick = () => { if (!confirm(`¿Salir de «${group.name}»? Dejarás de ver sus quedadas y su chat, y se quitarán tus inscripciones pendientes.`)) return; action(async () => { const name = group.name; await api('/leave', 'POST', {}); forgetGroup(id); leaveView(); group = null; history.replaceState(null, '', '/'); await route(); notice(`Has salido de «${name}».`); }); };
-navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type !== 'abrir' || !/^\/#g=[a-f0-9-]{36}&chat$/.test(event.data.url)) return; if (id && event.data.url.includes(id) && group) showView('chat'); else { history.replaceState(null, '', event.data.url); route(); } });
+$('#leave-group').onclick = () => { if (!confirm(`¿Salir de «${group.name}»? Dejarás de ver sus quedadas y su chat, y se quitarán tus inscripciones pendientes.`)) return; action(async () => { const name = group.name; await api('/leave', 'POST', {}); forgetGroup(id); leaveView(); group = null; history.replaceState(null, '', '/#quedadas'); await route(); notice(`Has salido de «${name}».`); }); };
+navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type !== 'abrir' || !/^\/#(?:g=[a-f0-9-]{36}&chat|p=\d+|actividad)$/.test(event.data.url)) return; if (id && event.data.url.includes(id) && group) showView('chat'); else { history.replaceState(null, '', event.data.url); route(); } });
 const accessNotes = {
   abierto: 'Grupo abierto: aparece en «Grupos abiertos» y cualquiera con cuenta puede entrar.',
   solicitud: 'Grupo con solicitud: aparece en «Grupos abiertos», pero un administrador aprueba cada entrada.',
@@ -351,14 +378,14 @@ async function route() {
     history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
   }
   if (location.pathname === '/tablero') {
-    $('#home').hidden = true; $('#group').hidden = true; $('#locked').hidden = true; $('#members-section').hidden = true; $('#dashboard').hidden = false;
+    showMain(''); $('#group').hidden = true; $('#locked').hidden = true; $('#members-section').hidden = true; $('#dashboard').hidden = false;
     return;
   }
   $('#dashboard').hidden = true;
   if (!account) return showLogin();
   $('#login').hidden = true;
   if (location.hash === '#agenda') {
-    id = undefined; $('#home').hidden = false; $('#group').hidden = true; $('#locked').hidden = true; $('#members-section').hidden = true;
+    id = undefined; showMain('home'); $('#group').hidden = true; $('#locked').hidden = true; $('#members-section').hidden = true;
     await loadMyAgenda(); return;
   }
   $('#my-agenda').hidden = true;
@@ -370,17 +397,20 @@ async function route() {
   leaveView();
   id = match?.[1];
   focusedEventId = match?.[2];
-  $('#home').hidden = !!id; $('#group').hidden = true; $('#locked').hidden = true; $('#members-section').hidden = true;
+  showMain(id ? '' : isWallRoute(location.hash) ? 'wall' : 'home'); $('#group').hidden = true; $('#locked').hidden = true; $('#members-section').hidden = true;
   if (id) {
     $('#events').textContent = 'Cargando grupo…'; await action(load);
     if (group) showView(match[3] || (!focusedEventId && sessionStorage.getItem('quedario-chat') === id) ? 'chat' : 'plans');
+    if (group && pendingPlan?.id === id) { const { text } = pendingPlan; pendingPlan = null; showView('plans'); planFromText(text); }
     if (focusedEventId) requestAnimationFrame(() => document.getElementById(`event-${focusedEventId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
-  else {
+  else if (!$('#home').hidden) {
+    if (location.hash === '#create') $('#create').scrollIntoView();
     $('#saved').innerHTML = '<p class="muted">Cargando tus grupos…</p>';
     loadOpenGroups();
     await loadMyGroups();
     if (!account) return;
+    $('#home').classList.toggle('has-groups', Object.keys(saved).length > 0);
     $('#saved').innerHTML = Object.entries(saved).map(([key, name]) => `<a class="card saved-link" href="#g=${esc(key)}"><h3>${esc(name)}</h3><p class="request-badge" data-unread="${esc(key)}" hidden></p>${pendingRequests[key] ? `<p class="request-badge">${pendingRequests[key] === 1 ? '1 solicitud por aprobar' : pendingRequests[key] + ' solicitudes por aprobar'}</p>` : ''}<span class="muted">Entrar al grupo →</span></a>`).join('') || '<p class="muted">Aquí verás los grupos que crees o a los que entres con tu cuenta, en cualquier dispositivo.</p>';
     // Mensajes sin leer, solo de los grupos más recientes para no cargar de más.
     for (const badge of [...document.querySelectorAll('#saved [data-unread]')].slice(0, 12)) fetch(`/api/groups/${badge.dataset.unread}/chat/unread`).then(response => response.ok ? response.json() : {}).then(({ unread }) => { if (unread) { badge.textContent = unread === 1 ? '💬 1 mensaje nuevo' : `💬 ${unread} mensajes nuevos`; badge.hidden = false; } }).catch(() => {});
@@ -664,7 +694,7 @@ async function loadDashboard(key) {
   $('#dashboard-locations').innerHTML = `<div class="toolbar"><h2>Fichas de locales</h2><button type="button" class="secondary" id="enrich-places">Completar fichas pendientes</button></div><p class="muted">Consulta hasta 20 locales sin ficha en cada actualización. Las personas apuntadas reflejan inscripciones; podrás confirmar asistencia real cuando incorporemos ese paso.</p>${data.locations.length ? `<div class="agenda-list">${data.locations.map(location => `<article class="card location-card"><div><h3>${esc(location.google?.name || location.place)}</h3><p>${esc(location.city)}</p></div>${locationCounts(location)}${googlePlaceDetails(location)}<a class="map-link" href="${esc(location.google?.mapsUrl || mapsUrl(`${location.place}, ${location.city}`, location.location))}" target="_blank" rel="noopener noreferrer">Abrir ficha en Google Maps ↗</a></article>`).join('')}</div>` : '<p class="muted">Aún no hay locales registrados.</p>'}`;
   renderDashboardMap(data.locations);
 }
-const reportKinds = { group: 'este grupo', event: 'esta quedada', comment: 'este comentario', member: 'esta persona', message: 'este mensaje' };
+const reportKinds = { group: 'este grupo', event: 'esta quedada', comment: 'este comentario', member: 'esta persona', message: 'este mensaje', post: 'esta publicación', profile: 'este perfil' };
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-report]');
   if (!button || !group) return;
@@ -674,18 +704,18 @@ $('#report-close').onclick = () => $('#report-dialog').close();
 $('#report-form').onsubmit = event => {
   event.preventDefault();
   const body = Object.fromEntries(new FormData(event.currentTarget));
-  action(async () => { const result = await api(body.kind === 'message' ? '/chat/report' : '/report', 'POST', body); $('#report-dialog').close(); notice(result.message || 'Denuncia enviada.'); });
+  action(async () => { const result = ['post', 'profile'].includes(body.kind) ? await wall.sendReport(body) : await api(body.kind === 'message' ? '/chat/report' : '/report', 'POST', body); $('#report-dialog').close(); notice(result.message || 'Denuncia enviada.'); });
 };
 async function loadReports(key) {
   const response = await fetch('/api/admin/reports', { headers: { 'X-Admin-Key': key } });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'No se pudieron cargar las denuncias.');
-  const actionLabel = { group: 'Cerrar el grupo', event: 'Eliminar la quedada', comment: 'Eliminar el comentario', member: 'Expulsar del grupo', message: 'Eliminar el mensaje' };
-  const kindLabel = { group: 'Grupo', event: 'Quedada', comment: 'Comentario', member: 'Persona', message: 'Mensaje del chat' };
-  $('#dashboard-reports').innerHTML = `<div class="toolbar"><h2>Denuncias <span class="muted">${data.pending === 1 ? '1 pendiente' : `${data.pending} pendientes`}</span></h2></div>${data.reports.length ? `<div class="agenda-list">${data.reports.map(report => `<article class="card report-card report-${esc(report.status)}"><p class="eyebrow">${esc(kindLabel[report.kind] || report.kind)} · ${esc(report.reasonLabel)} · ${esc(report.status)}</p><h3>${esc(report.content?.title || '')}</h3>${report.content?.detail ? `<p>${esc(report.content.detail)}</p>` : ''}${report.content?.eventTitle ? `<p class="muted">En la quedada: ${esc(report.content.eventTitle)}</p>` : ''}${report.content?.photo ? `<p><button type="button" class="secondary" data-report-photo="${esc(report.id)}">Ver la foto denunciada</button></p>` : ''}${report.content?.hasImage ? '<p class="muted">La quedada tiene imagen: revísala en el grupo.</p>' : ''}${report.note ? `<p><strong>Nota:</strong> ${esc(report.note)}</p>` : ''}<p class="muted">Grupo «${esc(report.groupName)}»${report.slug ? ` · <a href="/${esc(report.slug)}" target="_blank" rel="noopener">abrir</a>` : ''} · Denuncia de ${esc(report.reporterName)} (${esc(report.reporterEmail)}) · ${esc(dateTimeLabel(new Date(report.createdAt)))}</p>${report.action ? `<p class="muted">Acción: ${esc(report.action)}</p>` : ''}${report.status === 'pendiente' ? `<div class="actions"><button type="button" data-report-act="moderate" data-report-id="${esc(report.id)}">${actionLabel[report.kind]}</button><button type="button" class="secondary" data-report-act="dismiss" data-report-id="${esc(report.id)}">Descartar</button></div>` : ''}</article>`).join('')}</div>` : '<p class="muted">No hay denuncias.</p>'}`;
+  const actionLabel = { group: 'Cerrar el grupo', event: 'Eliminar la quedada', comment: 'Eliminar el comentario', member: 'Expulsar del grupo', message: 'Eliminar el mensaje', post: 'Eliminar la publicación', profile: 'Suspender el perfil' };
+  const kindLabel = { group: 'Grupo', event: 'Quedada', comment: 'Comentario', member: 'Persona', message: 'Mensaje del chat', post: 'Publicación del muro', profile: 'Perfil del muro' };
+  $('#dashboard-reports').innerHTML = `<div class="toolbar"><h2>Denuncias <span class="muted">${data.pending === 1 ? '1 pendiente' : `${data.pending} pendientes`}</span></h2></div>${data.reports.length ? `<div class="agenda-list">${data.reports.map(report => `<article class="card report-card report-${esc(report.status)}"><p class="eyebrow">${esc(kindLabel[report.kind] || report.kind)} · ${esc(report.reasonLabel)} · ${esc(report.status)}</p><h3>${esc(report.content?.title || '')}</h3>${report.content?.detail ? `<p>${esc(report.content.detail)}</p>` : ''}${report.content?.eventTitle ? `<p class="muted">En la quedada: ${esc(report.content.eventTitle)}</p>` : ''}${Array.from({ length: Number(report.content?.photos) || 0 }, (item, index) => `<button type="button" class="secondary" data-report-photo="${esc(report.id)}" data-n="${index}">Ver foto ${index + 1}</button>`).join(' ')}${report.content?.photo ? `<p><button type="button" class="secondary" data-report-photo="${esc(report.id)}">Ver la foto denunciada</button></p>` : ''}${report.content?.hasImage ? '<p class="muted">La quedada tiene imagen: revísala en el grupo.</p>' : ''}${report.note ? `<p><strong>Nota:</strong> ${esc(report.note)}</p>` : ''}<p class="muted">Grupo «${esc(report.groupName)}»${report.slug ? ` · <a href="/${esc(report.slug)}" target="_blank" rel="noopener">abrir</a>` : ''} · Denuncia de ${esc(report.reporterName)} (${esc(report.reporterEmail)}) · ${esc(dateTimeLabel(new Date(report.createdAt)))}</p>${report.action ? `<p class="muted">Acción: ${esc(report.action)}</p>` : ''}${report.status === 'pendiente' ? `<div class="actions"><button type="button" data-report-act="moderate" data-report-id="${esc(report.id)}">${actionLabel[report.kind]}</button><button type="button" class="secondary" data-report-act="dismiss" data-report-id="${esc(report.id)}">Descartar</button></div>` : ''}</article>`).join('')}</div>` : '<p class="muted">No hay denuncias.</p>'}`;
   $('#dashboard-reports').onclick = event => {
     const picture = event.target.closest('[data-report-photo]');
-    if (picture) { action(async () => { const result = await fetch('/api/admin/reports/act', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key }, body: JSON.stringify({ id: picture.dataset.reportPhoto, action: 'foto' }) }); if (!result.ok) throw new Error('La foto ya no está disponible.'); const reader = new FileReader(); reader.onload = () => { $('#chat-photo-big').src = reader.result; $('#chat-photo-dialog').showModal(); }; reader.readAsDataURL(await result.blob()); }); return; }
+    if (picture) { action(async () => { const result = await fetch('/api/admin/reports/act', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key }, body: JSON.stringify({ id: picture.dataset.reportPhoto, action: 'foto', n: Number(picture.dataset.n) || 0 }) }); if (!result.ok) throw new Error('La foto ya no está disponible.'); const reader = new FileReader(); reader.onload = () => { $('#chat-photo-big').src = reader.result; $('#chat-photo-dialog').showModal(); }; reader.readAsDataURL(await result.blob()); }); return; }
     const button = event.target.closest('[data-report-act]');
     if (!button) return;
     if (button.dataset.reportAct === 'moderate' && !confirm(`¿${button.textContent}? No se puede deshacer.`)) return;
@@ -894,7 +924,7 @@ function renderAccount() {
   if (!account) { button.textContent = '◯'; $('#account-content').innerHTML = ''; return; }
   button.innerHTML = account.picture ? `<img src="${esc(account.picture)}" alt="">` : esc(accountInitials(account.name));
   button.setAttribute('aria-label', `Cuenta de ${account.name}`);
-  $('#account-content').innerHTML = `<p><strong>${esc(account.name)}</strong><br><span class="muted">${esc(account.email)}</span></p><label>Foto de perfil<input id="profile-photo" type="file" accept="image/*"></label><p class="muted">Se reduce automáticamente a WebP antes de guardarla.</p><button id="logout" class="secondary">Cerrar sesión</button><details class="delete-account"><summary>Eliminar mi cuenta</summary><p class="muted">Se borran tu cuenta, tu correo, tu foto, tu lista de grupos y tus sesiones. Tu nombre puede seguir apareciendo en las quedadas a las que te apuntaste; los grupos los gestiona su administrador. No se puede deshacer.</p><button id="delete-account" class="secondary danger">Eliminar mi cuenta para siempre</button></details>`;
+  $('#account-content').innerHTML = `<p><strong>${esc(account.name)}</strong><br><span class="muted">${esc(account.email)}</span></p><label>Foto de perfil<input id="profile-photo" type="file" accept="image/*"></label><p class="muted">Se reduce automáticamente a WebP antes de guardarla.</p><button id="logout" class="secondary">Cerrar sesión</button><details class="delete-account"><summary>Eliminar mi cuenta</summary><p class="muted">Se borran tu cuenta, tu correo, tu foto, tu lista de grupos, tus sesiones y tu perfil del muro con todo lo que has publicado. Tu nombre puede seguir apareciendo en las quedadas a las que te apuntaste; los grupos los gestiona su administrador. No se puede deshacer.</p><button id="delete-account" class="secondary danger">Eliminar mi cuenta para siempre</button></details>`;
   $('#delete-account').onclick = () => { if (!confirm('¿Seguro que quieres eliminar tu cuenta de Quedario? No se puede deshacer.')) return; action(async () => { const response = await fetch('/api/auth/delete', { method: 'POST', headers: {'Content-Type':'application/json'} }); if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'No se ha podido eliminar la cuenta.'); account = null; saved = {}; renderAccount(); $('#account-dialog').close(); history.replaceState(null, '', '/'); showLogin(); $('#login-status').textContent = 'Tu cuenta se ha eliminado.'; }); };
   $('#logout').onclick = () => action(async () => { leaveView(); await fetch('/api/auth/logout', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ endpoint: await pushEndpoint() }) }); account = null; saved = {}; renderAccount(); $('#account-dialog').close(); history.replaceState(null, '', '/'); showLogin(); });
   $('#profile-photo').onchange = event => action(async () => { const file = event.target.files[0]; if (!file) return; const picture = await compressProfilePhoto(file); const response = await fetch('/api/auth/profile', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ picture }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'No se pudo guardar la foto.'); account = data.account; renderAccount(); });
@@ -912,6 +942,7 @@ async function googleCredential(response) {
 }
 // Registro obligatorio: sin sesión solo se ve la pantalla de entrada. La dirección pedida se guarda para volver a ella.
 function showLogin() {
+  showMain(''); wall.forget();
   for (const section of ['#home', '#group', '#locked', '#members-section', '#dashboard', '#my-agenda']) $(section).hidden = true;
   $('#new-event-mobile').hidden = true;
   $('#login').hidden = false;

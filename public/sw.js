@@ -21,7 +21,7 @@ self.addEventListener('push', (event) => {
   try { notice = event.data.json(); } catch { /* Aviso sin contenido. */ }
   const title = notice.title || 'Quedario';
   event.waitUntil(self.registration.showNotification(title, {
-    body: notice.count > 1 ? `${notice.count} mensajes nuevos\n${notice.body || ''}` : notice.body || 'Hay novedades en tus grupos.',
+    body: notice.count > 1 ? `${notice.count} ${notice.many || 'mensajes nuevos'}\n${notice.body || ''}` : notice.body || 'Hay novedades en tus grupos.',
     icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: notice.tag || 'quedario', renotify: true, lang: 'es', data: { url: notice.url || '/' },
   }));
 });

@@ -53,6 +53,23 @@ assert.equal((await request('/report', 'POST', { kind: 'event', targetId: 'no-ex
 assert.equal((await request('/report', 'POST', { kind: 'event', targetId: event, reason: 'inventado' }, guest)).status, 400);
 result = await request('/report', 'POST', { kind: 'event', targetId: event, reason: 'spam', note: 'Prueba de integración' }, guest);
 assert.equal(result.status, 200, JSON.stringify(result.data));
+// Muro: solo con cuenta, con perfil propio, y las quedadas solo desde grupos abiertos.
+const muro = async (path, method = 'GET', body, cookie = '') => { const r = await fetch(origin + '/api/muro/' + path, { method, headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: cookie }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: r.status, data: await r.json() }; };
+const tail = Date.now().toString(36);
+assert.equal((await muro('feed')).status, 401, 'Sin sesión no se ve el muro');
+assert.equal((await muro('interno/olvidar', 'POST', { account: 'x' }, owner)).status, 404, 'Las órdenes internas no se pueden usar desde fuera');
+assert.equal((await muro('posts', 'POST', { text: 'Hola' }, owner)).status, 403);
+assert.equal((await muro('yo', 'PUT', { handle: 'ana_' + tail, name: 'Ana' }, owner)).status, 200);
+assert.equal((await muro('yo', 'PUT', { handle: 'bea_' + tail, name: 'Bea' }, guest)).status, 200);
+const post = (await muro('posts', 'POST', { text: 'Hola muro', card: { title: 'inventada' } }, owner)).data.post;
+assert.equal(post.event, undefined, 'La ficha de una quedada no se puede inventar');
+assert.equal((await muro(`posts/${post.id}/gusta`, 'POST', { on: true }, guest)).data.post.likes, 1);
+const shared = await muro('posts', 'POST', { text: 'Venid', event: { groupId: id, eventId: event } }, owner);
+const openNow = (await request('', 'GET', undefined, owner)).data.access === 'abierto';
+assert.equal(shared.status, openNow ? 200 : 400, JSON.stringify(shared.data));
+assert.equal((await request('/event-card/' + event, 'GET', undefined, owner)).status, 404);
+assert.equal((await muro('report', 'POST', { kind: 'post', targetId: post.id, reason: 'spam' }, guest)).status, 200);
+assert.equal((await muro('posts/' + post.id, 'DELETE', {}, owner)).status, 200);
 // Chat: solo miembros, mensajes al momento y conexión protegida.
 const stranger = await login('Carla');
 assert.equal((await request('/chat/messages', 'GET', undefined, stranger)).status, 401, 'Quien no es miembro no lee el chat');
@@ -96,4 +113,4 @@ assert.equal((await request('', 'DELETE', { confirmName: name }, owner)).status,
 assert.equal((await myGroups(owner)).some(group => group.id === id), false, 'Al borrarlo desaparece de «Tus grupos»');
 assert.equal((await request('', 'GET', undefined, owner)).status, 410);
 assert.equal((await fetch(origin + '/api/resolve/' + created.data.slug)).status, 404);
-console.log(`Integración correcta: registro obligatorio, grupos por cuenta, solicitudes, concurrencia, permisos, espera, promoción, denuncias, chat${process.env.QUEDARIO_ADMIN_KEY ? ' y moderación' : ''} y borrado.`);
+console.log(`Integración correcta: registro obligatorio, grupos por cuenta, solicitudes, concurrencia, permisos, espera, promoción, denuncias, muro, chat${process.env.QUEDARIO_ADMIN_KEY ? ' y moderación' : ''} y borrado.`);

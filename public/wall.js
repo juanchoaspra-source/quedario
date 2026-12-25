@@ -1,0 +1,233 @@
+// Muro: «Para ti», «Siguiendo», publicaciones, perfiles, buscar y actividad.
+import { compressChatPhoto } from './chat.js?v=app-15';
+const $ = selector => document.querySelector(selector);
+const LIMIT = 500, WALL_HASH = /^#(?:muro|siguiendo|actividad|buscar(?:=.*)?|p=\d{1,15}|u=[a-z0-9_]{3,20}(?:&respuestas)?)$/i;
+export const isWallRoute = hash => !hash || hash === '#' || WALL_HASH.test(hash);
+
+export function createWall({ esc, notice, onLogin, report, createEvent }) {
+  const feed = $('#wall-feed'), top = $('#wall-top'), composer = $('#post-dialog'), form = $('#post-form'), profileForm = $('#wall-profile-form');
+  const store = new Map(); // Publicaciones en pantalla, para los botones.
+  let me = null, unseen = 0, loaded = false, turn = 0, more = null, draft = {}, photos = [], afterProfile = null, newPhoto = '', removePhoto = false, person = null;
+
+  async function call(path, method = 'GET', body) {
+    let response;
+    try { response = await fetch('/api/muro/' + path, { method, ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : method === 'GET' ? {} : { headers: { 'Content-Type': 'application/json' }, body: '{}' }) }); }
+    catch { throw new Error('No se pudo conectar. Comprueba tu conexión y vuelve a intentarlo.'); }
+    const data = await response.json().catch(() => ({}));
+    if (data.login) onLogin();
+    if (data.profile === true) openProfile();
+    if (!response.ok) throw new Error(data.error || 'No se pudo completar.');
+    return data;
+  }
+  const attempt = async fn => { try { await fn(); } catch (error) { notice(error.message); } };
+  const ago = value => { const minutes = Math.floor((Date.now() - value) / 60000); return minutes < 1 ? 'ahora' : minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${Math.floor(minutes / 60)} h` : minutes < 10080 ? `${Math.floor(minutes / 1440)} d` : new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', ...(Date.now() - value > 3e10 ? { year: 'numeric' } : {}) }); };
+  const avatar = (who, css = '') => who.photo ? `<img class="avatar ${css}" src="/api/muro/fotos/${who.photo}" alt="" loading="lazy">` : `<span class="avatar ${css}" aria-hidden="true">${esc([...who.name][0]?.toUpperCase() || '?')}</span>`;
+  // Primero se neutraliza el texto; después se marcan enlaces, @usuarios y #temas.
+  const rich = text => esc(text).split(/(https?:\/\/[^\s<]+)/g).map((part, index) => {
+    if (index % 2) { const [, url, rest] = part.match(/^(.*?)((?:[.,;:!?)]|&quot;|&#39;)*)$/); return `<a href="${url}" target="_blank" rel="noopener noreferrer nofollow ugc">${url.replace(/^https?:\/\/(?:www\.)?/, '').slice(0, 45)}${url.length > 55 ? '…' : ''}</a>${rest}`; }
+    return part.replace(/(^|[^\w@&#])@([a-z0-9_]{3,20})/gi, (all, before, handle) => `${before}<a href="#u=${handle.toLowerCase()}">@${handle}</a>`).replace(/(^|[\s(])#([\p{L}\d_]{2,40})/gu, (all, before, tag) => `${before}<a href="#buscar=${encodeURIComponent('#' + tag)}">#${tag}</a>`);
+  }).join('');
+  const pictures = post => post.photos?.length ? `<div class="post-photos n${post.photos.length}">${post.photos.map((id, index) => `<button type="button" class="post-photo" data-big="${id}" aria-label="Ampliar foto ${index + 1}"><img src="/api/muro/fotos/${id}" alt="Foto ${index + 1} de ${esc(post.author.name)}" loading="lazy"></button>`).join('')}</div>` : '';
+  const eventMark = event => event ? `<a class="post-event" href="#g=${esc(event.groupId)}&e=${esc(event.eventId)}"><span>📅 Quedada en ${esc(event.group)}</span><strong>${esc(event.title)}</strong><span>${esc(new Date(event.date).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))} · ${esc(event.place)}</span><b>${new Date(event.date) > new Date() ? 'Ver y apuntarme →' : 'Ya ha pasado'}</b></a>` : '';
+  const head = post => `<div class="post-head"><a href="#u=${esc(post.author.handle)}"><strong>${esc(post.author.name)}</strong> <span>@${esc(post.author.handle)}</span></a><a class="post-time" href="#p=${post.id}" title="${esc(new Date(post.createdAt).toLocaleString('es-ES'))}">${ago(post.createdAt)}</a></div>`;
+  function card(post, css = '') {
+    if (post.gone) return '<article class="post gone"><p>Esta publicación ya no está disponible.</p></article>';
+    store.set(post.id, post);
+    const quote = post.quote && (post.quote.gone ? '<div class="post-quote"><p class="muted">La publicación citada ya no está disponible.</p></div>' : `<div class="post-quote" data-open="${post.quote.id}">${head(post.quote)}<p>${rich(post.quote.text)}</p>${pictures(post.quote)}${eventMark(post.quote.event)}</div>`);
+    const button = (act, icon, count, label, on) => `<button type="button" class="post-act${on ? ' on' : ''}" data-act="${act}" aria-label="${label}${count ? `, ${count}` : ''}"${on === undefined ? '' : ` aria-pressed="${on}"`}><span aria-hidden="true">${icon}</span>${count || ''}</button>`;
+    return `<article class="post ${css}" data-post="${post.id}">${post.repostedBy ? `<p class="post-by">🔁 ${esc(post.repostedBy)} ha republicado</p>` : ''}<a class="post-avatar" href="#u=${esc(post.author.handle)}" tabindex="-1" aria-hidden="true">${avatar(post.author)}</a><div class="post-body">${head(post)}${post.replyTo ? `<p class="post-to">En respuesta a <a href="#u=${esc(post.replyTo)}">@${esc(post.replyTo)}</a></p>` : ''}${post.text ? `<p class="post-text">${rich(post.text)}</p>` : ''}${pictures(post)}${eventMark(post.event)}${quote || ''}<div class="post-acts">${button('gusta', post.liked ? '❤️' : '🤍', post.likes, 'Me gusta', post.liked)}${button('responde', '💬', post.replies, 'Responder')}${button('republica', '🔁', post.reposts, 'Republicar o citar', post.reposted)}${button('plan', '📅', 0, 'Crear una quedada con esto')}${button('menu', '⋯', 0, 'Más opciones')}</div></div></article>`;
+  }
+  const refresh = post => { for (const element of document.querySelectorAll(`#wall [data-post="${post.id}"]`)) element.outerHTML = card({ ...post, repostedBy: store.get(post.id)?.repostedBy }, element.classList.contains('main') ? 'main' : ''); };
+  const empty = text => `<p class="empty">${text}</p>`;
+  const personRow = who => `<article class="person"><a href="#u=${esc(who.handle)}">${avatar(who)}<span><strong>${esc(who.name)}</strong><span>@${esc(who.handle)}</span>${who.bio ? `<em>${esc(who.bio)}</em>` : ''}</span></a><button type="button" class="${who.followed ? 'secondary' : ''}" data-follow="${esc(who.handle)}" data-on="${!who.followed}">${who.followed ? 'Siguiendo' : 'Seguir'}</button></article>`;
+
+  // --- Pantallas ---
+  const paint = () => {
+    $('#wall-badge').textContent = unseen > 99 ? '99+' : unseen; $('#wall-badge').hidden = !unseen;
+    $('#wall-me').innerHTML = me ? avatar(me, 'small') : '<span class="avatar small" aria-hidden="true">＋</span>'; $('#wall-me').href = me ? '#u=' + me.handle : '#muro';
+    $('#wall-me').setAttribute('aria-label', me ? 'Mi perfil' : 'Crear mi perfil');
+    $('#wall-ask').innerHTML = `${me ? avatar(me) : '<span class="avatar" aria-hidden="true">✏️</span>'}<span>${me ? '¿Qué te apetece hacer?' : 'Crea tu perfil para publicar'}</span>`;
+  };
+  async function loadMe() { const data = await call('yo'); me = data.profile; unseen = data.unseen; me && Object.assign(me, { blocked: data.blocked, muted: data.muted }); loaded = true; paint(); }
+  async function pages(path, key = 'posts', first) {
+    const mine = turn, join = path.includes('?') ? '&' : '?';
+    const page = first || await call(path);
+    if (mine !== turn) return page;
+    more = page.next ? async () => { const next = await call(`${path}${join}desde=${page.next}`); if (mine !== turn) return; append(next[key].filter(post => !store.has(post.id))); page.next = next.next; } : null;
+    if (more) { const step = more; more = async () => { await step(); if (!page.next) { more = null; $('#wall-more').hidden = true; } }; }
+    $('#wall-more').hidden = !more;
+    return page;
+  }
+  const append = posts => feed.insertAdjacentHTML('beforeend', posts.map(post => card(post)).join(''));
+  async function show(hash = '') {
+    const mine = ++turn, name = hash.replace(/^#/, ''), [area, value = ''] = [name.split('=')[0], name.slice(name.indexOf('=') + 1)];
+    $('#wall').hidden = false; more = null; store.clear(); person = null;
+    const main = !name || ['muro', 'siguiendo'].includes(name);
+    const chosen = name === 'siguiendo' ? 'siguiendo' : 'muro';
+    for (const tab of document.querySelectorAll('[data-wall-tab]')) tab.setAttribute('aria-current', main && tab.dataset.wallTab === chosen ? 'page' : area === tab.dataset.wallTab ? 'page' : 'false');
+    $('#wall-ask').hidden = !main; $('#wall-search').hidden = area !== 'buscar'; $('#wall-more').hidden = true;
+    top.innerHTML = main || area === 'buscar' ? '' : '<button type="button" class="secondary wall-back" data-back>← Volver</button>';
+    feed.innerHTML = '<p class="muted wall-loading">Cargando…</p>';
+    if (area !== 'buscar') scrollTo(0, 0);
+    try {
+      if (!loaded) await loadMe(); else if (main) loadMe().catch(() => {});
+      if (mine !== turn) return;
+      if (main) {
+        const page = await pages('feed?tipo=' + (chosen === 'siguiendo' ? 'siguiendo' : 'parati'));
+        if (mine !== turn) return;
+        feed.innerHTML = ''; append(page.posts);
+        if (!page.posts.length) feed.innerHTML = empty(chosen === 'siguiendo' ? 'Aquí verás lo que publique la gente a la que sigas. <a href="#buscar">Buscar gente</a>' : 'Todavía no hay nada publicado. ¡Estrena el muro!');
+      } else if (area === 'p') {
+        const data = await pages('posts/' + value, 'replies');
+        if (mine !== turn) return;
+        feed.innerHTML = `${data.above.map(post => card(post, 'above')).join('')}${card(data.post, 'main')}<h2 class="wall-title">Respuestas</h2>`;
+        append(data.replies);
+        if (!data.replies.length) feed.insertAdjacentHTML('beforeend', empty('Todavía no hay respuestas.'));
+        if (data.above.length) feed.querySelector('.main')?.scrollIntoView({ block: 'center' });
+      } else if (area === 'u') {
+        const [handle, answers] = value.split('&'), path = `perfil/${handle}${answers ? '?tipo=respuestas' : ''}`, data = await pages(path);
+        if (mine !== turn) return;
+        person = data.profile; showPerson(person, !!answers);
+        feed.innerHTML = person.blocked ? empty('Has bloqueado este perfil. No veis nada el uno del otro.') : ''; append(data.posts);
+        if (!data.posts.length && !person.blocked) feed.innerHTML = empty(answers ? 'Todavía no ha respondido a nadie.' : 'Todavía no ha publicado nada.');
+      } else if (area === 'buscar') {
+        const words = name.includes('=') ? decodeURIComponent(value) : '', input = $('#wall-search').elements.q;
+        if (document.activeElement !== input) input.value = words;
+        const data = await call('buscar?q=' + encodeURIComponent(words));
+        if (mine !== turn) return;
+        feed.innerHTML = `${data.people.length ? `<h2 class="wall-title">${words ? 'Personas' : 'Gente en Quedario'}</h2>${data.people.map(personRow).join('')}` : ''}${data.posts.length ? '<h2 class="wall-title">Publicaciones</h2>' : ''}`;
+        append(data.posts);
+        if (!data.people.length && !data.posts.length) feed.innerHTML = empty(words ? 'No hemos encontrado nada con esas palabras.' : 'Todavía no hay nadie más por aquí.');
+      } else if (area === 'actividad') {
+        const { items } = await call('actividad');
+        if (mine !== turn) return;
+        unseen = 0; paint();
+        const words = { gusta: 'le gusta tu publicación', republica: 'ha republicado tu publicación', sigue: 'ha empezado a seguirte', responde: 'te ha respondido', menciona: 'te ha mencionado', cita: 'ha citado tu publicación' };
+        feed.innerHTML = items.length ? items.map(item => `<a class="activity${item.fresh ? ' fresh' : ''}" href="${item.post ? '#p=' + item.post : '#u=' + esc(item.actor.handle)}">${avatar(item.actor)}<span><strong>${esc(item.actor.name)}</strong> ${words[item.kind] || ''} · <small>${ago(item.createdAt)}</small>${item.text ? `<em>${esc(item.text)}</em>` : ''}</span></a>`).join('') : empty('Aquí verás quién te sigue, te responde o te menciona.');
+      }
+    } catch (error) { if (mine === turn) feed.innerHTML = empty(esc(error.message)); }
+  }
+  function showPerson(who, answers) {
+    top.innerHTML = `<button type="button" class="secondary wall-back" data-back>← Volver</button><section class="wall-person">${avatar(who, 'big')}<div><h1>${esc(who.name)}</h1><p class="muted">@${esc(who.handle)}${who.followsMe ? ' · <span class="badge">Te sigue</span>' : ''}</p></div>${who.bio ? `<p class="wall-bio">${rich(who.bio)}</p>` : ''}<p class="muted">${who.city ? `📍 ${esc(who.city)} · ` : ''}<strong>${who.followers}</strong> ${who.followers === 1 ? 'seguidor' : 'seguidores'} · <strong>${who.following}</strong> siguiendo</p><div class="actions">${who.mine ? '<button type="button" class="secondary" data-edit>Editar perfil</button>' : who.blocked ? `<button type="button" class="secondary" data-hide="bloqueo" data-on="false">Desbloquear</button>` : `<button type="button" class="${who.followed ? 'secondary' : ''}" data-follow="${esc(who.handle)}" data-on="${!who.followed}">${who.followed ? 'Siguiendo' : 'Seguir'}</button><button type="button" class="secondary" data-person-menu aria-label="Más opciones de ${esc(who.name)}">⋯</button>`}</div></section>${who.blocked ? '' : `<nav class="wall-sub" aria-label="Contenido del perfil"><a href="#u=${esc(who.handle)}" aria-current="${answers ? 'false' : 'page'}">Publicaciones</a><a href="#u=${esc(who.handle)}&respuestas" aria-current="${answers ? 'page' : 'false'}">Respuestas</a></nav>`}`;
+  }
+
+  // --- Escribir ---
+  const count = () => { const left = LIMIT - form.elements.text.value.trim().length; $('#post-count').textContent = left; $('#post-count').classList.toggle('over', left < 0); $('#post-send').disabled = left < 0; };
+  function drawDraft() {
+    const about = draft.reply || draft.quote;
+    $('#post-title').textContent = draft.reply ? 'Responder' : draft.quote ? 'Citar' : 'Nueva publicación';
+    $('#post-about').innerHTML = about ? `<div class="post-quote">${head(about)}<p>${rich(about.text)}</p></div>` : draft.event ? eventMark(draft.event) : '';
+    $('#post-photos').innerHTML = photos.map((photo, index) => `<span><img src="${esc(photo)}" alt="Foto ${index + 1}"><button type="button" data-drop="${index}" aria-label="Quitar foto ${index + 1}">✕</button></span>`).join('');
+    form.elements.text.placeholder = draft.reply ? `Responde a @${draft.reply.author.handle}` : draft.event ? 'Anima a la gente a venir (opcional)' : '¿Qué te apetece hacer?';
+    count();
+  }
+  async function compose(options = {}) {
+    if (!loaded) { try { await loadMe(); } catch (error) { notice(error.message); return; } } // Se puede llegar desde un grupo sin haber abierto el muro.
+    if (!me) { openProfile(() => compose(options)); return; }
+    draft = options; photos = []; form.reset(); $('#post-status').textContent = '';
+    drawDraft(); if (!composer.open) composer.showModal(); form.elements.text.focus();
+  }
+  $('#post-close').onclick = () => { if ((form.elements.text.value.trim() || photos.length) && !confirm('¿Descartar lo que has escrito?')) return; composer.close(); };
+  composer.addEventListener('cancel', event => { if ((form.elements.text.value.trim() || photos.length) && !confirm('¿Descartar lo que has escrito?')) event.preventDefault(); });
+  form.elements.text.addEventListener('input', count);
+  form.elements.photos.onchange = async event => {
+    const files = [...event.target.files]; event.target.value = '';
+    try {
+      if (photos.length + files.length > 4) throw new Error('Puedes poner hasta 4 fotos.');
+      $('#post-status').textContent = 'Preparando las fotos…';
+      for (const file of files) photos.push(await compressChatPhoto(file, 1280, 400000));
+      $('#post-status').textContent = '';
+    } catch (error) { $('#post-status').textContent = error.message; }
+    drawDraft();
+  };
+  $('#post-photos').onclick = event => { const button = event.target.closest('[data-drop]'); if (button) { photos.splice(Number(button.dataset.drop), 1); drawDraft(); } };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    $('#post-send').disabled = true; $('#post-status').textContent = 'Publicando…';
+    try {
+      const { post } = await call('posts', 'POST', { text: form.elements.text.value, photos, ...(draft.reply ? { reply: draft.reply.id } : {}), ...(draft.quote ? { quote: draft.quote.id } : {}), ...(draft.event ? { event: { groupId: draft.event.groupId, eventId: draft.event.eventId } } : {}) });
+      composer.close(); form.reset(); photos = [];
+      if (draft.reply && location.hash === '#p=' + draft.reply.id) show(location.hash);
+      else if (draft.reply) { refresh({ ...store.get(draft.reply.id) || draft.reply, replies: (draft.reply.replies || 0) + 1 }); notice('Respuesta publicada.'); }
+      else if (!$('#wall').hidden && (!location.hash || ['#muro', '#siguiendo'].includes(location.hash))) { feed.querySelector('.empty')?.remove(); feed.insertAdjacentHTML('afterbegin', card(post)); scrollTo({ top: 0, behavior: 'smooth' }); }
+      else { history.pushState(null, '', '/#p=' + post.id); dispatchEvent(new HashChangeEvent('hashchange')); } // También desde dentro de un grupo, cuya dirección es otra.
+    } catch (error) { $('#post-status').textContent = error.message; } finally { count(); }
+  };
+
+  // --- Perfil propio ---
+  function openProfile(next) {
+    afterProfile = typeof next === 'function' ? next : null; newPhoto = ''; removePhoto = false; profileForm.reset(); $('#wall-profile-status').textContent = '';
+    for (const key of ['handle', 'name', 'bio', 'city']) profileForm.elements[key].value = me?.[key] || '';
+    profileForm.elements.notify.checked = me?.notify !== false;
+    $('#wall-profile-title').textContent = me ? 'Editar perfil' : 'Crea tu perfil del muro';
+    $('#wall-profile-photo').innerHTML = me?.photo ? `${avatar(me, 'big')}<button type="button" class="secondary" id="wall-photo-remove">Quitar foto</button>` : '';
+    const hidden = [...(me?.blocked || []).map(who => ({ ...who, word: 'Bloqueado' })), ...(me?.muted || []).map(who => ({ ...who, word: 'Silenciado' }))];
+    $('#wall-hidden').innerHTML = hidden.length ? `<h3>Bloqueados y silenciados</h3>${hidden.map(who => `<p>${esc(who.name)} <a href="#u=${esc(who.handle)}">@${esc(who.handle)}</a> · ${who.word}</p>`).join('')}` : '';
+    if (!$('#wall-profile-dialog').open) $('#wall-profile-dialog').showModal();
+  }
+  $('#wall-profile-close').onclick = () => $('#wall-profile-dialog').close();
+  $('#wall-hidden').onclick = event => { if (event.target.closest('a')) $('#wall-profile-dialog').close(); };
+  $('#wall-profile-photo').onclick = event => { if (event.target.closest('#wall-photo-remove')) { removePhoto = true; newPhoto = ''; $('#wall-profile-photo').innerHTML = ''; } };
+  profileForm.elements.photo.onchange = async event => { const file = event.target.files[0]; if (!file) return; try { newPhoto = await compressChatPhoto(file, 320, 90000, true); $('#wall-profile-photo').innerHTML = `<img class="avatar big" src="${esc(newPhoto)}" alt="Tu nueva foto">`; } catch (error) { $('#wall-profile-status').textContent = error.message; } };
+  profileForm.onsubmit = async event => {
+    event.preventDefault();
+    const field = profileForm.elements;
+    try {
+      await call('yo', 'PUT', { handle: field.handle.value, name: field.name.value, bio: field.bio.value, city: field.city.value, notify: field.notify.checked, ...(newPhoto ? { photo: newPhoto } : {}), ...(removePhoto && !newPhoto ? { removePhoto } : {}) });
+      await loadMe(); $('#wall-profile-dialog').close();
+      if (afterProfile) afterProfile(); else if (person?.mine) { location.hash === '#u=' + me.handle ? show(location.hash) : location.hash = 'u=' + me.handle; } else notice('Perfil guardado.');
+    } catch (error) { $('#wall-profile-status').textContent = error.message; }
+  };
+
+  // --- Botones ---
+  function menu(title, options) {
+    const box = $('#wall-menu');
+    box.innerHTML = `<p class="muted">${esc(title)}</p>${options.map(([label, , css = ''], index) => `<button type="button" class="secondary ${css}" data-pick="${index}">${label}</button>`).join('')}<button type="button" data-pick="-1">Cerrar</button>`;
+    box.onclick = event => { const button = event.target.closest('[data-pick]'); if (!button) { if (event.target === box) box.close(); return; } box.close(); const option = options[button.dataset.pick]; if (option) attempt(option[1]); };
+    box.showModal();
+  }
+  async function share(post) {
+    const url = `${location.origin}/#p=${post.id}`;
+    if (navigator.share) { try { await navigator.share({ title: 'Quedario', text: `${post.author.name} en Quedario`, url }); } catch { /* Compartir cancelado. */ } return; }
+    await navigator.clipboard.writeText(url); notice('Enlace copiado.');
+  }
+  // Si aún no hay perfil, se crea y se sigue con lo que se quería hacer.
+  const need = fn => { if (me) return fn(); openProfile(() => attempt(fn)); };
+  const toggle = (post, act) => need(async () => { const key = act === 'gusta' ? 'liked' : 'reposted'; refresh((await call(`posts/${post.id}/${act}`, 'POST', { on: !post[key] })).post); });
+  const hide = (handle, kind, on) => need(async () => { if (on && kind === 'bloqueo' && !confirm(`¿Bloquear a @${handle}? No veréis nada el uno del otro en el muro y dejaréis de seguiros.`)) return; await call(`perfil/${handle}/${kind}`, 'POST', { on }); await loadMe(); notice(on ? (kind === 'bloqueo' ? 'Perfil bloqueado.' : 'Perfil silenciado: no verás sus publicaciones en el muro.') : 'Hecho.'); show(location.hash); });
+  async function follow(button) { need(async () => { const on = button.dataset.on === 'true'; await call(`perfil/${button.dataset.follow}/sigue`, 'POST', { on }); if (person?.handle === button.dataset.follow) { person.followed = on; person.followers += on ? 1 : -1; showPerson(person, location.hash.endsWith('&respuestas')); return; } button.dataset.on = !on; button.textContent = on ? 'Siguiendo' : 'Seguir'; button.classList.toggle('secondary', on); }); }
+  $('#wall').addEventListener('click', event => {
+    const target = event.target, post = store.get(Number(target.closest('[data-post]')?.dataset.post)), button = target.closest('button');
+    if (target.closest('[data-back]')) { if (history.length > 1) history.back(); else location.hash = 'muro'; return; }
+    if (target.closest('[data-edit]')) return openProfile();
+    if (button?.dataset.follow) return attempt(() => follow(button));
+    if (button?.dataset.hide) return attempt(() => hide(person.handle, button.dataset.hide, button.dataset.on === 'true'));
+    if (button?.dataset.personMenu !== undefined) return menu(`@${person.handle}`, [person.muted ? ['Dejar de silenciar', () => hide(person.handle, 'silencio', false)] : ['🔇 Silenciar', () => hide(person.handle, 'silencio', true)], ['🚫 Bloquear', () => hide(person.handle, 'bloqueo', true), 'danger'], ['🚩 Denunciar perfil', () => report('profile', person.handle), 'danger']]);
+    if (button?.dataset.big) { $('#chat-photo-big').src = '/api/muro/fotos/' + button.dataset.big; $('#chat-photo-dialog').showModal(); return; }
+    if (button?.dataset.act && post) {
+      const act = button.dataset.act;
+      if (act === 'gusta') attempt(() => toggle(post, 'gusta'));
+      if (act === 'responde') compose({ reply: post });
+      if (act === 'republica') menu('Compartir con tus seguidores', [[post.reposted ? '🔁 Quitar republicación' : '🔁 Republicar', () => toggle(post, 'republica')], ['✍️ Citar', () => compose({ quote: post })]]);
+      if (act === 'plan') createEvent(post.text);
+      if (act === 'menu') menu(`Publicación de @${post.author.handle}`, [['🔗 Compartir enlace', () => share(post)], ...(post.mine ? [['🗑️ Eliminar', async () => { if (!confirm('¿Eliminar esta publicación?')) return; await call('posts/' + post.id, 'DELETE'); if (location.hash === '#p=' + post.id) location.hash = 'muro'; else for (const element of document.querySelectorAll(`#wall [data-post="${post.id}"]`)) element.remove(); notice('Publicación eliminada.'); }, 'danger']] : [['🔇 Silenciar a @' + esc(post.author.handle), () => hide(post.author.handle, 'silencio', true)], ['🚫 Bloquear a @' + esc(post.author.handle), () => hide(post.author.handle, 'bloqueo', true), 'danger'], ['🚩 Denunciar', () => report('post', String(post.id)), 'danger']])]);
+      return;
+    }
+    if (target.closest('a, button')) { if (target.closest('#wall-me') && !me) { event.preventDefault(); openProfile(); } return; }
+    // Tocar el cuerpo abre el hilo, salvo si se está seleccionando texto.
+    const open = target.closest('[data-open]')?.dataset.open || post?.id;
+    if (open && !String(getSelection()) && location.hash !== '#p=' + open) location.hash = 'p=' + open;
+  });
+  $('#wall-ask').onclick = () => compose(); $('#wall-write').onclick = () => compose();
+  $('#wall-more').onclick = async event => { event.target.disabled = true; await attempt(() => more?.()); event.target.disabled = false; };
+  // Carga más al acercarse al final.
+  if ('IntersectionObserver' in window) new IntersectionObserver(entries => { if (entries[0].isIntersecting && more && !$('#wall-more').disabled) $('#wall-more').click(); }, { rootMargin: '500px' }).observe($('#wall-more'));
+  let typing;
+  const search = () => { const words = $('#wall-search').elements.q.value.trim(); history.replaceState(null, '', words ? '/#buscar=' + encodeURIComponent(words) : '/#buscar'); show(location.hash); };
+  $('#wall-search').onsubmit = event => { event.preventDefault(); clearTimeout(typing); search(); };
+  $('#wall-search').elements.q.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(search, 450); });
+  // Tocar la pestaña en la que ya se está vuelve a cargarla.
+  document.addEventListener('click', event => { const link = event.target.closest('[data-wall-tab], #main-wall'); if (link && link.getAttribute('href') === (location.hash || '#muro')) { event.preventDefault(); show(location.hash); } });
+
+  return { show, compose, hide() { turn++; $('#wall').hidden = true; }, forget() { me = null; loaded = false; unseen = 0; store.clear(); feed.innerHTML = ''; top.innerHTML = ''; }, sendReport: body => call('report', 'POST', body) };
+}

@@ -28,6 +28,14 @@ Todas las personas con acceso al grupo pueden crear planes. Los administradores 
 
 El registro es obligatorio: hay que entrar con una cuenta (por ahora, Google) para ver, crear o apuntarse a grupos. La identidad es la cuenta, no el navegador, así que cada persona ve sus grupos y quedadas en cualquier dispositivo. Se guardan el identificador de la cuenta, el nombre, el correo, la foto y la lista de grupos de la cuenta. Si dos proveedores de acceso dan el mismo correo verificado, se tratan como la misma cuenta. La primera vez que alguien entra desde un navegador que ya usaba Quedario sin cuenta, sus grupos, permisos, planes e inscripciones se traspasan a la cuenta.
 
+## Muro y perfil público
+
+El muro lo puede leer cualquier persona con cuenta en Quedario. Para publicar creas un perfil aparte, con el usuario, el nombre, la foto, la descripción y la ciudad que tú elijas: no se muestran tu correo ni el nombre de tu cuenta de Google. Se guardan tus publicaciones, fotos, respuestas, republicaciones y me gusta, a quién sigues, y a quién bloqueas o silencias (esto último solo lo ves tú). Lo que pasa en un grupo no sale al muro, salvo que alguien publique una quedada de un grupo abierto. Al borrar una publicación desaparecen su texto y sus fotos; si está denunciada, la copia se conserva hasta resolver la denuncia.
+
+## Cómo se ordena el muro
+
+«Siguiendo» muestra lo que publica y republica la gente a la que sigues, por fecha. «Para ti» ordena las publicaciones recientes según su antigüedad, su conversación (respuestas, republicaciones y me gusta), si son de gente a la que sigues y si son de tu ciudad. También reparte el espacio entre autores. No clasificamos a nadie por su ideología ni por otros rasgos personales, y las normas son las mismas para todo el mundo.
+
 ## Chat de los grupos
 
 El chat de cada grupo solo lo ven sus miembros. En un grupo abierto puede unirse cualquiera con cuenta y leerlo. Se guardan los mensajes, las fotos, las respuestas, las menciones, las reacciones y hasta dónde has leído. Los mensajes viajan cifrados por internet, pero no llevan cifrado de extremo a extremo: están guardados en los servidores de Quedario. No leemos los chats; solo se revisa un mensaje cuando un miembro lo denuncia. Puedes borrar tus mensajes para todos, y los administradores pueden borrar cualquiera de su grupo. Se conservan los últimos 20.000 mensajes y las últimas 400 fotos de cada grupo, y todo se borra al borrar el grupo. Si sales del grupo o eliminas tu cuenta, los mensajes que no hayas borrado siguen en el chat con tu nombre.
@@ -38,7 +46,7 @@ Son opcionales. Si los activas, se guarda la dirección que tu navegador crea pa
 
 ## Eliminar la cuenta
 
-Puedes eliminar tu cuenta cuando quieras desde la app o la web: pulsa el botón de tu cuenta (arriba a la derecha), abre «Eliminar mi cuenta» y confirma. Se borran al momento tu cuenta, tu nombre de cuenta, tu correo, tu foto, tus accesos con Google y otros proveedores, tu lista de grupos y todas tus sesiones. Tu nombre y comentarios pueden seguir apareciendo en las quedadas y grupos en los que participaste, porque forman parte de la organización del grupo; puedes pedir a su administrador que los borre o borrar el grupo si eres administrador. Si no puedes entrar, escribe al correo de contacto y la eliminaremos en un plazo máximo de 30 días.
+Puedes eliminar tu cuenta cuando quieras desde la app o la web: pulsa el botón de tu cuenta (arriba a la derecha), abre «Eliminar mi cuenta» y confirma. Se borran al momento tu cuenta, tu nombre de cuenta, tu correo, tu foto, tus accesos con Google y otros proveedores, tu lista de grupos y todas tus sesiones. También se borran tu perfil del muro, tus publicaciones con sus fotos, tus me gusta y las personas a las que sigues. Tu nombre y comentarios pueden seguir apareciendo en las quedadas y grupos en los que participaste, porque forman parte de la organización del grupo; puedes pedir a su administrador que los borre o borrar el grupo si eres administrador. Si no puedes entrar, escribe al correo de contacto y la eliminaremos en un plazo máximo de 30 días.
 
 ## Denuncias
 

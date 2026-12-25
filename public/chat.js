@@ -2,19 +2,21 @@
 const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 const $ = selector => document.querySelector(selector);
 
-export async function compressChatPhoto(file) {
+export async function compressChatPhoto(file, side = 1280, limit = 700000, square = false) {
   if (!file?.type.startsWith('image/')) throw new Error('Selecciona una imagen.');
   const source = await createImageBitmap(file);
-  let scale = Math.min(1, 1280 / Math.max(source.width, source.height));
+  // En las fotos de perfil se recorta el centro para que queden cuadradas.
+  const width = square ? Math.min(source.width, source.height) : source.width, height = square ? width : source.height;
+  let scale = Math.min(1, side / Math.max(width, height));
   for (let attempt = 0; attempt < 5; attempt++) {
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(source.width * scale)); canvas.height = Math.max(1, Math.round(source.height * scale));
+    canvas.width = Math.max(1, Math.round(width * scale)); canvas.height = Math.max(1, Math.round(height * scale));
     const context = canvas.getContext('2d'); context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(source, 0, 0, canvas.width, canvas.height);
+    context.drawImage(source, (source.width - width) / 2, (source.height - height) / 2, width, height, 0, 0, canvas.width, canvas.height);
     // Safari no sabe crear WebP: en ese caso se usa JPEG.
     let image = canvas.toDataURL('image/webp', .78);
     if (!image.startsWith('data:image/webp')) image = canvas.toDataURL('image/jpeg', .8);
-    if (image.length <= 700000) return image;
+    if (image.length <= limit) return image;
     scale *= .75;
   }
   throw new Error('No se pudo reducir esa foto. Prueba con otra.');
