@@ -947,6 +947,7 @@ async function setupAuth() {
   account = me.account; renderAccount(); if (account) syncPush();
   $('#dev-login').hidden = !config.devLogin;
   $('#review-login').hidden = !config.reviewLogin;
+  if (config.devLogin) { $('#google-home').hidden = true; return; } // Google solo admite quedario.com; en local se entra con el formulario de pruebas.
   if (!config.googleClientId) { if (!config.devLogin) $('#login-status').textContent = 'El acceso con Google aún no está disponible. Vuelve a intentarlo más tarde.'; return; }
   const script = document.createElement('script'); script.src = 'https://accounts.google.com/gsi/client'; script.async = true;
   script.onload = () => { google.accounts.id.initialize({ client_id: config.googleClientId, callback: response => action(() => googleCredential(response)), auto_select: false }); googleReady = true; renderLoginButton(); };
