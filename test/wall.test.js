@@ -153,6 +153,9 @@ test('noticias de la cuenta oficial: solo salen aprobadas, repartidas, con fuent
   let { data } = await ana('feed');
   assert.deepEqual(data.posts.map(post => post.text), ['Noticia 1 corregida\n\nMedio · 20/12/2026\nhttps://medio.example/1']);
   assert.deepEqual([data.posts[0].author.official, data.posts[0].author.handle], [true, 'quedario']);
+  const explore = (await ana('buscar?q=')).data;
+  assert.deepEqual([explore.people.length, explore.posts.length], [0, 1], 'Sin buscar nada salen noticias, no la tarjeta de seguir a la cuenta oficial');
+  assert.equal((await ana('buscar?q=quedario')).data.people.length, 1);
   const { planned, published } = (await news({ action: 'ver' })).data;
   assert.equal(planned.length, 1); assert.equal(db.alarm, planned[0].at);
   assert.ok(planned[0].at - published[0].at >= 14 * 60000);

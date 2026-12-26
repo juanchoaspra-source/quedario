@@ -191,9 +191,9 @@ export class Wall {
     }
     if (area === 'buscar' && method === 'GET') {
       const words = plain(clean(url.searchParams.get('q') || '', 60)), like = `%${words.replace(/[\\%_]/g, '\\$&')}%`;
-      const people = this.rows(`SELECT * FROM profiles WHERE suspended = 0 AND account <> ? ${words ? "AND plain LIKE ? ESCAPE '\\'" : ''} ORDER BY followers DESC, created DESC LIMIT 12`, account, ...(words ? [like.replace('%@', '%')] : [])).filter(item => !hide.all.has(item.account));
+      const people = this.rows(`SELECT * FROM profiles WHERE suspended = 0 AND account <> ? ${words ? "AND plain LIKE ? ESCAPE '\\'" : 'AND account <> ?'} ORDER BY followers DESC, created DESC LIMIT 12`, account, words ? like.replace('%@', '%') : OFFICIAL).filter(item => !hide.all.has(item.account));
       // Solo se busca en lo más reciente, para que siga siendo rápido cuando haya mucho publicado.
-      const posts = words ? this.rows("SELECT * FROM posts WHERE id > (SELECT COALESCE(MAX(id), 0) FROM posts) - 5000 AND deleted = 0 AND plain LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 30", like).filter(post => !hide.all.has(post.account)) : [];
+      const posts = words ? this.rows("SELECT * FROM posts WHERE id > (SELECT COALESCE(MAX(id), 0) FROM posts) - 5000 AND deleted = 0 AND plain LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 30", like).filter(post => !hide.all.has(post.account)) : this.rows('SELECT * FROM posts WHERE deleted = 0 AND reply IS NULL ORDER BY id DESC LIMIT 30').filter(post => !hide.all.has(post.account));
       return json({ people: people.map(item => ({ ...this.person(item), bio: item.bio, followers: item.followers, followed: !!this.row('SELECT 1 AS x FROM follows WHERE account = ? AND target = ?', account, item.account) })), posts: this.listing(posts, account, blocked) });
     }
     if (area === 'actividad' && method === 'GET') {

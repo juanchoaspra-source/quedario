@@ -1,5 +1,5 @@
 // Muro: «Para ti», «Siguiendo», publicaciones, perfiles, buscar y actividad.
-import { compressChatPhoto } from './chat.js?v=app-19';
+import { compressChatPhoto } from './chat.js?v=app-20';
 const $ = selector => document.querySelector(selector);
 const LIMIT = 500, WALL_HASH = /^#(?:muro|siguiendo|actividad|buscar(?:=.*)?|p=\d{1,15}|u=[a-z0-9_]{3,20}(?:&respuestas)?)$/i;
 export const isWallRoute = hash => !hash || hash === '#' || WALL_HASH.test(hash);
@@ -96,8 +96,11 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
         if (document.activeElement !== input) input.value = words;
         const data = await call('buscar?q=' + encodeURIComponent(words));
         if (mine !== turn) return;
-        feed.innerHTML = `${data.people.length ? `<h2 class="wall-title">${words ? 'Personas' : 'Gente en Quedario'}</h2>${data.people.map(personRow).join('')}` : ''}${data.posts.length ? '<h2 class="wall-title">Publicaciones</h2>' : ''}`;
+        const people = data.people.length ? `<h2 class="wall-title">${words ? 'Personas' : 'Gente en Quedario'}</h2>${data.people.map(personRow).join('')}` : '';
+        // Sin buscar nada, primero lo publicado y después la gente.
+        feed.innerHTML = words ? `${people}${data.posts.length ? '<h2 class="wall-title">Publicaciones</h2>' : ''}` : '';
         append(data.posts);
+        if (!words) feed.insertAdjacentHTML('beforeend', people);
         if (!data.people.length && !data.posts.length) feed.innerHTML = empty(words ? 'No hemos encontrado nada con esas palabras.' : 'Todavía no hay nadie más por aquí.');
       } else if (area === 'actividad') {
         const { items } = await call('actividad');
