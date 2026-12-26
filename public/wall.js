@@ -1,5 +1,5 @@
 // Muro: «Para ti», «Siguiendo», publicaciones, perfiles, buscar y actividad.
-import { compressChatPhoto } from './chat.js?v=app-21';
+import { compressChatPhoto } from './chat.js?v=app-22';
 const $ = selector => document.querySelector(selector);
 const LIMIT = 500, WALL_HASH = /^#(?:muro|siguiendo|actividad|buscar(?:=.*)?|p=\d{1,15}|u=[a-z0-9_]{3,20}(?:&respuestas)?)$/i;
 export const isWallRoute = hash => !hash || hash === '#' || WALL_HASH.test(hash);
@@ -194,7 +194,7 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   function shareNews(post) {
     const url = `${location.origin}/n/${post.id}`, text = post.text.split('\n')[0], to = address => () => { open(address, '_blank', 'noopener'); };
     menu('Compartir la noticia', [['🔗 Copiar enlace', async () => { await navigator.clipboard.writeText(url); notice('Enlace copiado.'); }],
-      ['🧵 Publicar en Threads', to(`https://www.threads.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`)],
+      ['🧵 Publicar en Threads', to(`https://www.threads.com/intent/post?text=${encodeURIComponent(text.replace(/^[^\p{L}\p{N}«¿¡]+/u, ''))}&url=${encodeURIComponent(url)}`)], // Threads estropea el emoji inicial.
       ['🐦 Publicar en X (Twitter)', to(`https://x.com/intent/post?text=${encodeURIComponent([...text].length > 250 ? [...text].slice(0, 249).join('').replace(/\s+\S*$/, '') + '…' : text)}&url=${encodeURIComponent(url)}`)],
       ['💬 Enviar por WhatsApp', to(`https://wa.me/?text=${encodeURIComponent(text + '\n' + url)}`)]]);
   }
