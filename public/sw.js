@@ -1,5 +1,5 @@
 // Service worker mínimo: Quedario necesita conexión; sin red muestra un aviso.
-const CACHE = 'quedario-offline-1';
+const CACHE = 'quedario-offline-2';
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', (event) => {
