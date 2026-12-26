@@ -170,8 +170,9 @@ test('noticias de la cuenta oficial: solo salen aprobadas, repartidas, con fuent
   const daily = { tanda: '2026-12-21', items: [item(1), { text: 'Mal' }, item(7), item(8)] };
   assert.match((await order('tanda', daily)).data.done, /^2 noticias aprobadas/, 'Salta la mal escrita y la que ya se retiró');
   assert.equal((await order('tanda', daily)).data.repeated, true, 'Cada tanda sale una sola vez');
-  assert.match((await order('tanda', { tanda: '2026-12-21-b', cada: 12, items: [item(9)] })).data.done, /^Noticia aprobada/);
-  const pace = (await news({ action: 'ver' })).data.planned.map(entry => entry.at);
+  assert.match((await order('tanda', { tanda: '2026-12-21-b', cada: 12, items: [{ ...item(9), date: '2026-12-21' }] })).data.done, /^Noticia aprobada/);
+  const board = (await news({ action: 'ver' })).data, pace = board.planned.map(entry => entry.at);
+  assert.match([...board.published, ...board.planned].find(entry => /^Noticia (?:2|9)/.test(entry.text)).text, /^Noticia 9/, 'Las más recientes salen antes que las que esperaban');
   assert.ok(pace.length >= 3 && pace.slice(1).every((time, index) => time > pace[index]), 'También se reordena lo que esperaba');
   assert.throws(() => handleInput('quedario'), 'Nadie puede hacerse pasar por la cuenta oficial');
 });

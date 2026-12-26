@@ -1,5 +1,5 @@
 // Muro: «Para ti», «Siguiendo», publicaciones, perfiles, buscar y actividad.
-import { compressChatPhoto, linkTags } from './chat.js?v=app-23';
+import { compressChatPhoto, linkTags } from './chat.js?v=app-24';
 const $ = selector => document.querySelector(selector);
 const LIMIT = 500, WALL_HASH = /^#(?:muro|siguiendo|actividad|buscar(?:=.*)?|p=\d{1,15}|u=[a-z0-9_]{3,20}(?:&respuestas)?)$/i;
 export const isWallRoute = hash => !hash || hash === '#' || WALL_HASH.test(hash);
@@ -216,7 +216,7 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   }
   // Las noticias tienen página abierta: se leen sin cuenta y sirven para otras redes.
   function shareNews(post) {
-    const url = `${location.origin}/n/${post.id}`, tags = (post.text.match(/(?:#[\p{L}\d_]+ ?)+$/u)?.[0] || '').trim(), line = post.text.split('\n')[0], room = 249 - tags.length, short = [...line].length > room ? [...line].slice(0, room - 1).join('').replace(/\s+\S*$/, '') + '…' : line, text = tags ? line + '\n' + tags : line, to = address => () => { open(address, '_blank', 'noopener'); };
+    const url = `${location.origin}/n/${post.id}`, tags = (post.text.match(/(?:#[\p{L}\d_]+ ?)+$/u)?.[0] || '').trim(), line = post.text.split('\n')[0], room = 249 - tags.length, short = [...line].length > room ? [...line].slice(0, room - 1).join('').replace(/\s+\S*$/, '') + '…' : line, text = tags ? line + '\n' + tags : line, to = address => () => { reading = true; open(address, '_blank', 'noopener'); };
     menu('Compartir la noticia', [['🔗 Copiar enlace', async () => { await navigator.clipboard.writeText(url); notice('Enlace copiado.'); }],
       ['🧵 Publicar en Threads', to(`https://www.threads.com/intent/post?text=${encodeURIComponent(text.replace(/^[^\p{L}\p{N}«¿¡]+/u, ''))}&url=${encodeURIComponent(url)}`)], // Threads estropea el emoji inicial.
       ['🐦 Publicar en X (Twitter)', to(`https://x.com/intent/post?text=${encodeURIComponent(tags ? short + '\n' + tags : short)}&url=${encodeURIComponent(url)}`)],
@@ -225,6 +225,7 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   async function share(post) {
     if (post.author.official) return shareNews(post);
     const url = `${location.origin}/#p=${post.id}`;
+    reading = true;
     if (navigator.share) { try { await navigator.share({ title: 'Quedario', text: `${post.author.name} en Quedario`, url }); } catch { /* Compartir cancelado. */ } return; }
     await navigator.clipboard.writeText(url); notice('Enlace copiado.');
   }
@@ -266,6 +267,18 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   $('#wall-search').elements.q.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(search, 450); });
   // Tocar la pestaña en la que ya se está vuelve a cargarla.
   document.addEventListener('click', event => { const link = event.target.closest('[data-wall-tab], #main-wall'); if (link && link.getAttribute('href') === (location.hash || '#muro')) { event.preventDefault(); show(location.hash); } });
+
+  // Volver a Quedario es ver el muro al día, desde arriba. Si solo se salió un momento a leer un enlace o a compartir, se conserva el sitio.
+  let leftAt = 0, reading = false;
+  document.addEventListener('click', event => { if (event.target.closest('#wall a[target="_blank"]')) reading = true; });
+  const comeBack = () => {
+    const away = leftAt && Date.now() - leftAt, keep = reading && away < 5 * 60000;
+    leftAt = 0; reading = false;
+    if (!away || keep || !navigator.onLine || $('#wall').hidden || !['', '#muro', '#siguiendo'].includes(location.hash) || document.querySelector('dialog[open]')) return;
+    show(location.hash);
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leftAt = Date.now(); else comeBack(); });
+  addEventListener('pageshow', event => { if (event.persisted) comeBack(); });
 
   return { show, compose, hide() { turn++; $('#wall').hidden = true; }, forget() { me = null; loaded = false; unseen = 0; store.clear(); feed.innerHTML = ''; top.innerHTML = ''; }, sendReport: body => call('report', 'POST', body) };
 }
