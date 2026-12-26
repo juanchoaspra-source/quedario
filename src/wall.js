@@ -306,7 +306,8 @@ export class Wall {
 
   // La tanda diaria llega con la web y sale sola, una única vez. Una noticia mal escrita se salta sin frenar las demás.
   // «cada» son los minutos entre noticias; si viene, también se ajustan a ese ritmo las que estaban esperando su hora.
-  async batch({ tanda, items, cada }) {
+  // Con «noche», la cola no se para de 23 a 9 h.
+  async batch({ tanda, items, cada, noche }) {
     if (typeof tanda !== 'string' || !tanda || this.row('SELECT 1 AS x FROM news_batches WHERE id = ?', tanda)) return json({ ok: true, repeated: true });
     this.sql.exec('INSERT INTO news_batches (id) VALUES (?)', tanda);
     const good = (Array.isArray(items) ? items : []).filter(item => { try { return newsInput(item); } catch (error) { console.error('Noticia saltada:', error.message); return false; } });
@@ -317,7 +318,7 @@ export class Wall {
     const answer = await this.news({ action: 'aprobar', items: fresh });
     if (Number.isInteger(cada) && cada >= 5 && cada <= 240) {
       const planned = this.rows("SELECT id FROM news WHERE status = 'programada' ORDER BY date DESC, at, id");
-      const times = newsTimes(planned.length, Date.now(), this.row("SELECT MAX(at) AS at FROM news WHERE status = 'publicada'").at || 0, cada);
+      const times = newsTimes(planned.length, Date.now(), this.row("SELECT MAX(at) AS at FROM news WHERE status = 'publicada'").at || 0, cada, noche === true);
       planned.forEach((item, index) => this.sql.exec('UPDATE news SET at = ? WHERE id = ?', times[index], item.id));
       await this.alarm();
     }

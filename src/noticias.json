@@ -1,328 +1,56 @@
 {
- "tanda": "2026-12-26-c",
+ "tanda": "2026-12-26-d",
  "cada": 12,
+ "noche": true,
  "items": [
   {
    "kind": "derechas",
    "date": "2026-12-26",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/madrid/constitucional-desmonta-seis-sentencias-blindaje-parlamentario-ayuso_1_13752970.html",
-   "text": "⚖️ Seis sentencias en un año: el Constitucional ha corregido otras tantas veces a la Asamblea de Madrid, con mayoría del PP, por frenar comisiones de investigación e iniciativas para controlar al Gobierno de Ayuso."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "El Mundo",
-   "url": "https://www.elmundo.es/economia/2026/12/26/6b2fb2a4fdddffd76e8b456d.html",
-   "text": "💶 El salario mínimo sube 65 euros al mes desde el 1 de enero: 1.286 euros en 14 pagas. Lo cobran unos 2,7 millones de personas, en su mayoría mujeres."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "ElPlural",
-   "url": "https://www.elplural.com/politica/espana/ayuso-lleva-limite-pulso-profesores-madrilenos-mas-dos-meses-huelga_808308102",
-   "text": "📚 Más de dos meses de huelga y sin acuerdo a la vista: en plena Navidad, el Gobierno de Ayuso reclama al profesorado madrileño que ponga las notas pendientes antes del 12 de enero."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "El Periódico",
-   "url": "https://www.elperiodico.com/es/sociedad/20261226/generalitat-eleva-240-millones-financiacion-municipal-sinhogarismo-137834687",
-   "text": "🛏️ La Generalitat de Catalunya destinará 240 millones a los ayuntamientos entre 2027 y 2030 para combatir el sinhogarismo: cuatro veces más que antes y 1.100 nuevas plazas de emergencia."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/comunitat-valenciana/valencia/tsj-obliga-catala-readmitir-funcionarios-cesados-ilegalmente-area-fallas-fichados-compromis_1_13759861.html",
-   "text": "⚖️ Revés judicial para el Ayuntamiento de València, de PP y Vox: el Tribunal Superior de Justicia confirma que fue ilegal cesar en 2024 a dos funcionarios del área de Fallas y obliga a darles un puesto."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "Público",
-   "url": "https://www.publico.es/sociedad/plan-barrios-2025-2029-quiere-combatir-desigualdades-territoriales-regeneracion-urbana-integral.html",
-   "text": "🏘️ Mejorar edificios, calles y servicios donde más falta hace: el Plan de Barrios 2025-2029 de la Generalitat ayuda a los municipios con zonas más vulnerables a renovarlas de forma integral."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "Público",
-   "url": "https://www.publico.es/politica/psoe-arremete-gestion-dependencia-andalucia-califica-vergonzosa-indecente-e-inhumana.html",
-   "text": "🧓 El PSOE andaluz denuncia que 7.000 personas murieron el año pasado esperando su ayuda a la dependencia. La espera media es de 393 días y la ley marca seis meses. La Junta del PP responde que la ha reducido a menos de la mitad."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "ElPlural",
-   "url": "https://www.elplural.com/politica/espana/feijoo-quiere-atar-hasta-cinco-presupuestos-vox-mientras-abascal-decide-si-entra-gobierno_808302102",
-   "text": "🗓️ Feijóo se había puesto el 23 de diciembre como fecha para cerrar el acuerdo con Vox y ha pasado de largo. Abascal promete sus votos para la investidura, pero no aclara si quiere entrar en el Gobierno."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "COPE",
-   "url": "https://www.cope.es/emisoras/catalunya/noticias/gobierno-confirma-subida-ingreso-minimo-vital-2027-asi-quedan-nuevas-cuantias-20261226_3500191.html",
-   "text": "👨‍👩‍👧 El ingreso mínimo vital sube un 14,1 % en 2027. Llega a unos 880.000 hogares, en los que viven 1,1 millones de niños, niñas y adolescentes."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "ElPlural",
-   "url": "https://www.elplural.com/autonomias/castilla-la-mancha/portavoz-pp-cuenca-enfrenta-posible-devolucion-sueldo-publico-mantener-actividades-privadas_808236102",
-   "text": "💼 El Pleno de Cuenca reprueba al portavoz del PP, Álvaro Barambio, por mantener actividades privadas mientras cobraba por dedicación exclusiva. Hay un procedimiento abierto para ver si debe devolver dinero; aún no está resuelto."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "La Vanguardia",
-   "url": "https://www.lavanguardia.com/elllobregat/sociedad/20261226/11716767/baix-llobregat-blinda-194-pisos-alquiler-social-cesion-99-anos.html",
-   "text": "🔒 194 pisos de alquiler social asegurados en Gavà, Molins de Rei, Sant Feliu y Sant Just: el Área Metropolitana de Barcelona cede su gestión a la Fundación Hàbitat3 por 99 años, sin vender los edificios."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/comunitat-valenciana/estudios-firmar-e-hipotesis-justifica-consell-976-000-euros-patrocinio-denunciado-tribunal-cuentas_1_13760049.html",
-   "text": "🚴 La Sindicatura de Comptes ha denunciado ante el Tribunal de Cuentas un patrocinio de 488.840 euros del Gobierno valenciano, entonces de Mazón (PP), a una prueba ciclista en La Nucía. El año anterior se había hecho lo mismo."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "La Vanguardia",
-   "url": "https://www.lavanguardia.com/local/madrid/20261226/11717104/ayuso-exige-profesores-huelga-poner-notas-12-enero.html",
-   "text": "✏️ Poner notas estando en huelga: es lo que pide la Comunidad de Madrid, del PP, a los docentes en paro indefinido desde el 14 de octubre. El profesorado afectado lo ve como un ataque a su derecho a la huelga."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "Tercera Información",
-   "url": "https://www.tercerainformacion.es/articulo/actualidad/26/12/2026/el-gobierno-en-funciones-prolonga-las-medidas-del-escudo-social-para-los-consumidores-vulnerables/",
-   "text": "💡 Nadie vulnerable sin luz, agua ni gas: el Gobierno en funciones prorroga hasta el 31 de enero, por real decreto-ley, la prohibición de cortar los suministros y el refuerzo del bono social eléctrico."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-25",
-   "source": "Diario Red",
-   "url": "https://www.diario-red.com/espana/nuevo-presidente-caritas-prioridad-nacional-que-defiende-vox-parece-que-estamos-estableciendo-jerarquias-dignidad-personas/20261225180631082632.html",
-   "text": "🤲 El nuevo presidente de Cáritas, Luis Ayala, critica la «prioridad nacional» que defiende Vox: «parece que estamos estableciendo jerarquías en la dignidad de las personas»."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "La Ciutat",
-   "url": "https://laciutat.cat/es/laciutatdebarcelona/vecinos-barcelona-podran-recibir-hasta-2500-euros-protegerse-contra-pisos-turisticos_908710_102.html",
-   "text": "🏙️ Barcelona amplía a todo 2027 las ayudas de hasta 2.500 euros para las comunidades de vecinos que prohíban los pisos turísticos en su edificio. Ya hay 211 solicitudes."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "ElPlural",
-   "url": "https://www.elplural.com/politica/espana/mas-madrid-quiere-llevar-onu-protocolos-verguenza-ayuso_808297102",
-   "text": "🏥 Más Madrid quiere que la ONU impulse una auditoría independiente sobre los protocolos que limitaron en 2020 el traslado de mayores de las residencias a los hospitales en la Comunidad de Ayuso. Lo pide con una iniciativa en la Asamblea."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "El Periódico de España",
-   "url": "https://www.epe.es/es/madrid/20261226/renfe-abre-venta-abonos-bonificados-137842491",
-   "text": "🚆 Siguen las ayudas al transporte público: ya se pueden comprar los abonos bonificados de Cercanías de Madrid para 2027, con viajes ilimitados en todas las zonas. Sirven desde el 1 de enero."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "La Opinión de Zamora",
-   "url": "https://www.laopiniondezamora.es/zamora/2026/12/26/psoe-teme-cierre-centro-lobo-137846220.html",
-   "text": "🐺 El PSOE teme que el Centro del Lobo Ibérico de Robledo, en Sanabria, cierre el 1 de enero después de que la Junta de Castilla y León, de PP y Vox, haya desistido del concurso para gestionarlo."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "ElPlural",
-   "url": "https://www.elplural.com/autonomias/castilla-la-mancha/promesas-vivienda-pp-chocan-realidad-toledo-guadalajara-3500-euros-mas-ano-alquiler_808224102",
-   "text": "🏠 Alquilar en Guadalajara cuesta un 43,4 % más que en junio de 2023 y en Toledo un 33,7 % más, según datos de Idealista. Sus alcaldes, del PP, rechazan pedir la declaración de zona tensionada."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "Noticias para Municipios",
-   "url": "https://noticiasparamunicipios.com/municipios-madrid/noticias-rivas-vaciamadrid/recta-final-del-proyecto-de-climatizacion-de-todos-los-colegios-publicos-de-rivas/",
-   "text": "🌡️ Rivas empieza la contratación de la última fase para climatizar todos sus colegios públicos, cambiando las calderas de gas por aerotermia. Además, repartirá electricidad solar entre familias vulnerables."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "Demócrata",
-   "url": "https://www.democrata.es/politica/cha-pide-a-azcon-explicaciones-por-la-prioridad-nacional-pactada-con-vox-en-aragon/",
-   "text": "📜 Chunta Aragonesista pide explicaciones a Azcón (PP) por la «prioridad nacional» que pactó con Vox en Aragón y avisa de que «choca con los tribunales y con Europa»."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "Canarias en Pleno",
-   "url": "https://www.canariasenpleno.com/cambios-economicos-canarias-2027/",
-   "text": "👵 Las pensiones contributivas suben un 3,5 % en 2027, y las mínimas y no contributivas entre un 8,8 % y un 14,2 %. En Canarias seguirán gratis las guaguas y el tranvía para quien los usa a menudo."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "laSexta",
-   "url": "https://www.lasexta.com/noticias/nacional/deberes-vox-ano-nuevo-cerrar-gobierno-acuerdo-programatico-despejar-incognita-papel-abascal_202612266b2f90f1e379b114e4e4a36e.html",
-   "text": "🤝 PP y Vox empezarán el año con los deberes sin hacer: tras más de tres semanas de negociación siguen los roces por la «remigración», la «prioridad nacional» y la política exterior."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "20minutos",
-   "url": "https://www.20minutos.es/murcia/psoe-acusa-feijoo-asumir-enfoques-vox-le-pide-que-explique-forma-inmediata-que-significa-remigracion_7077893_0.html",
-   "text": "❓ ¿Qué significa «remigración»? El PSOE de Murcia exige a Feijóo que lo explique de forma inmediata y le acusa de asumir los planteamientos de Vox."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "La Cerca",
-   "url": "https://www.lacerca.com/noticias/ciudad_real/oferta-integrada-formacion-profesional-entidades-sociales-ciudad-real-842604-1.html",
-   "text": "🎓 Formación profesional para quien más la necesita: el Gobierno de Castilla-La Mancha lleva 24 certificados a entidades sociales de Ciudad Real, con unos 360 alumnos y más de 1,1 millones de euros."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
    "source": "Europa Press",
-   "url": "https://www.europapress.es/aragon/noticia-cha-reclama-medidas-urgentes-aplacar-saturacion-salud-mental-aragon-reducir-actual-lista-espera-20261226142448.html",
-   "text": "🧠 Entre seis y doce meses puede llegar a esperar un paciente de salud mental en Aragón, según un informe del Justicia. CHA exige al Gobierno autonómico, del PP, plazos obligatorios y más profesionales."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "infoemplea2",
-   "url": "https://infoemplea2.com/cataluna-prepara-nuevas-ayudas-al-alquiler-y-la-compra-de-vivienda-con-una-financiacion-de-899-millones-de-euros/",
-   "text": "🏡 899 millones para vivienda en Catalunya hasta 2030: el Ministerio pone 493 y la Generalitat 406, según el convenio publicado en el BOE."
+   "url": "https://www.europapress.es/nacional/noticia-pp-vox-alargan-plazos-pacto-programatico-mientras-abascal-mantiene-incognita-si-gobernara-feijoo-20261226092951.html",
+   "text": "⏰ PP y Vox se dan más plazo para cerrar su pacto y reconocen fricciones. En el PP admiten que no saben si Abascal querrá sentarse en el Consejo de Ministros."
   },
   {
    "kind": "derechas",
    "date": "2026-12-26",
-   "source": "Levante-EMV",
-   "url": "https://www.levante-emv.com/valencia/2026/12/26/tsj-confirma-despido-funcionarios-fallas-137835595.html",
-   "text": "🔥 «Una purga política»: así define Compromís el cese de dos responsables de los museos y el patrimonio de Fallas por el Ayuntamiento de Catalá (PP). El TSJ confirma que no podía echarlos."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "ElPlural",
-   "url": "https://www.elplural.com/autonomias/castilla-la-mancha/pp-apoya-vox-regular-burka-ciudad-real-sin-policia-local-haya-registrado-incidencias_808246102",
-   "text": "🏛️ El PP de Ciudad Real apoya la moción de Vox contra el rostro cubierto en edificios municipales, aunque reconoce que no consta ni una incidencia de la Policía Local. PSOE y Ciudadanos votaron en contra."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "gava.info",
-   "url": "https://gava.info/sociedad/gava-aprueba-un-presupuesto-de-74-millones-para-2027-con-18-millones-para-obras-en-calles-y-equipamientos/",
-   "text": "🏗️ Gavà aprueba un presupuesto de 74,1 millones para 2027, con recargos a los pisos vacíos y turísticos y la previsión de más de 1.500 viviendas protegidas en cinco años. PP y Vox votaron en contra."
+   "source": "El Diario Vasco",
+   "url": "https://www.diariovasco.com/politica/pablo-iglesias-pp-vox-necesitan-choque-euskadi-cataluna-20261226104327-nt.html",
+   "text": "🗣️ Pablo Iglesias cree que a PP y Vox les conviene el choque con Euskadi y Catalunya para que no se hable del paro, los recortes o la ley de eutanasia."
   },
   {
    "kind": "derechas",
    "date": "2026-12-25",
-   "source": "Diario Red",
-   "url": "https://www.diario-red.com/espana/organizaciones-ecologistas-temen-que-pp-vox-alarguen-vida-nucleares-desprotejan-lobo/20261225175550082630.html",
-   "text": "🌍 Greenpeace, WWF, Amigas de la Tierra y SEO/BirdLife temen retrocesos ambientales con un Gobierno de PP y Vox: más años de centrales nucleares, menos normas y el lobo sin protección."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
    "source": "Público",
-   "url": "https://www.publico.es/sociedad/barcelona-amplia-plazo-ayudas-comunidades-prohiban-pisos-turisticos-2027.html",
-   "text": "🚪 Tu comunidad puede decir no a los pisos turísticos, y Barcelona ayuda a pagarlo: el plazo para pedir la subvención se alarga durante todo 2027."
+   "url": "https://www.publico.es/sociedad/educacion/ayuso-lleva-ia-aulas-plena-huelga-docente-pretenden-sustituir-profesorado-maquinas.html",
+   "text": "🤖 Con la huelga docente sin resolver, el Gobierno de Ayuso presenta una plataforma de inteligencia artificial para preparar la PAU. Los sindicatos hablan de «esquirolaje tecnológico»; la Consejería, de un refuerzo gratuito."
   },
   {
    "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "lavozdelsur.es",
-   "url": "https://www.lavozdelsur.es/actualidad/sociedad/el-psoe-denuncia-que-7000-andaluces-murieron-en-un-ano-sin-recibir-las-ayudas-a-la-dependencia.html",
-   "text": "⏳ 393 días de media para recibir la ayuda a la dependencia en Andalucía. El PSOE lo califica de «inhumano»; la Junta de Moreno Bonilla (PP) defiende sus avances y pide a los socialistas que se disculpen."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/economia/llamadas-spam-respuestas-tres-minutos-vence-plazo-cumplir-ley-atencion-cliente_1_13758181.html",
-   "text": "📞 Adiós a esperar sin fin al teléfono: el 28 de diciembre acaba el plazo para que las grandes empresas cumplan la ley de atención al cliente, con trato personal y prefijo propio para las llamadas comerciales."
+   "date": "2026-12-23",
+   "source": "Público",
+   "url": "https://www.publico.es/politica/congreso/pp-vox-quieren-recortar-asignacion-economica-reciben-grupos-pequenos-congreso.html",
+   "text": "✂️ PP y Vox plantean reducir a la mitad la asignación fija de los grupos del Congreso, lo que perjudicaría a los más pequeños. El PP lo defiende como ahorro; aún no está decidido."
   },
   {
    "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "Europa Press",
-   "url": "https://www.europapress.es/comunitat-valenciana/noticia-pspv-acusa-llorca-vivir-fuera-realidad-denuncia-politicas-solo-benefician-mas-rico-20261226145703.html",
-   "text": "🎄 El PSPV acusa al president Pérez Llorca (PP) de vivir «fuera de la realidad»: denuncia el deterioro de los servicios públicos, las listas de espera y la falta de respuestas ante el precio de la vivienda."
+   "date": "2026-12-23",
+   "source": "Público",
+   "url": "https://www.publico.es/politica/tribunales/fiscalia-pide-dos-anos-carcel-edil-pp-agredio-delegado-gobierno-cantabria.html",
+   "text": "⚖️ La Fiscalía pide dos años de cárcel para un concejal del PP de Ruesga (Cantabria), acusado de atentado contra la autoridad por la presunta agresión al delegado del Gobierno, del PSOE. Todavía no ha sido juzgado."
   },
   {
    "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "Zamora News",
-   "url": "https://www.zamoranews.com/zamora/carlos-martinez-carga-zamora-junta-cierre-centro-lobo-es-absolutamente-indignante/20261226191212428421.html",
-   "text": "🐾 «La mano de Vox y la complicidad del PP»: Carlos Martínez, líder del PSOE de Castilla y León, carga contra la Junta por el posible cierre del Centro del Lobo de Sanabria."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "Ecosistema Startup",
-   "url": "https://ecosistemastartup.com/barcelona-frena-los-centros-de-datos-un-ano-sin-licencias/",
-   "text": "💧 Barcelona frena los nuevos centros de datos: suspende las licencias hasta un año para regular antes cómo y dónde se instalan."
+   "date": "2026-12-21",
+   "source": "infoLibre",
+   "url": "https://www.infolibre.es/economia-y-sociedad/educacion/tsj-madrid-admite-recurso-normas-neutralidad-educativa-ayuso_1_2243080.html",
+   "text": "🏫 El Tribunal Superior de Madrid admite a trámite un recurso de CGT contra las normas de «neutralidad» de Ayuso, que impiden usar aulas y fachadas de los centros para promover la huelga. Falta la sentencia."
   },
   {
    "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "El Periódico Mediterráneo",
-   "url": "https://www.elperiodicomediterraneo.com/castello/2026/12/26/pspv-dice-castello-encara-final-137843727.html",
-   "text": "🔑 Más de 4.300 solicitudes de vivienda protegida en Castelló en cuatro años. El PSPV critica que en suelo que era público se vendan pisos por encima de 200.000 euros con Begoña Carrasco (PP) de alcaldesa."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "laSexta",
-   "url": "https://www.lasexta.com/noticias/nacional/activismo-vivienda-campo-ensenanza-perfil-cuatro-diputados-adelante-andalucia-congreso_202612266b2fda8aca3ee244ee0c0bd3.html",
-   "text": "🌾 Del activismo por la vivienda, del campo y de la enseñanza al Congreso: así son las cuatro personas que Adelante Andalucía ha llevado al hemiciclo."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-25",
-   "source": "laSexta",
-   "url": "https://www.lasexta.com/noticias/nacional/nuevo-choque-educativo-madrid-ayuso-obliga-ahora-docentes-huelga-poner-notas-antes-12-enero_202612256b2ebf90187d0d4959bf774a.html",
-   "text": "🏫 Ultimátum a los docentes en huelga en Madrid: la Consejería de Educación de Ayuso les exige evaluar a sus alumnos, sobre todo en 2.º de Bachillerato, y pide a los centros que informen a la Inspección."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "El Periódico",
-   "url": "https://www.elperiodico.com/es/politica/20261226/madrid-reclama-onu-haga-auditoria-137844644",
-   "text": "🕯️ Seis años después, las familias de las residencias de Madrid siguen pidiendo verdad y justicia. Más Madrid reclama que Naciones Unidas audite la gestión del Gobierno de Ayuso durante la pandemia."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "El Periódico",
-   "url": "https://www.elperiodico.com/es/politica/20261226/vivienda-topes-alquileres-comuns-cobarde-illa-presupuestos-generalitat-137842166",
-   "text": "🧾 Comuns pone la vivienda por delante: Jéssica Albiach pide al Govern que haga cumplir los topes al alquiler antes de sentarse a negociar los presupuestos."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "Noticias de Gipuzkoa",
-   "url": "https://www.noticiasdegipuzkoa.eus/sociedad/2026/12/26/tsjpv-desestima-recurso-vox-proteger-11893366.html",
-   "text": "🏗️ El Tribunal Superior del País Vasco rechaza el recurso de Vox para proteger los cuarteles de Loiola, en Donostia, donde se prevén 1.700 viviendas públicas. La sentencia aún se puede recurrir."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "La Razón",
-   "url": "https://www.larazon.es/espana/espera-que-partidos-que-estaban-frente-amplio-unan-municipales-veremos-denominacion_202612266b2f8a20e379b114e4e4a074.html",
-   "text": "🤝 Toni Valero, de Izquierda Unida Andalucía, apuesta por alianzas amplias para las municipales de mayo de 2027, con los partidos que ya fueron juntos en Frente Amplio."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-26",
-   "source": "Infobae",
-   "url": "https://www.infobae.com/espana/2026/12/26/abascal-no-aclara-todavia-si-vox-entrara-en-el-futuro-gobierno-con-el-pp-tras-mas-de-tres-semanas-de-negociaciones-con-roces-publicos-por-la-remigracion-y-la-politica-exterior/",
-   "text": "🪑 ¿Entrará Vox en el Gobierno de Feijóo? Abascal sigue sin aclararlo tras más de tres semanas de conversaciones con el PP y varios roces en público."
+   "date": "2026-12-21",
+   "source": "infoLibre",
+   "url": "https://www.infolibre.es/politica/pp-vox-convierten-ley-prioridad-nacional-castilla-leon-pese-aviso-bruselas_1_2243059.html",
+   "text": "🏚️ PP y Vox registran en Castilla y León una proposición de ley para aplicar la «prioridad nacional» en la vivienda protegida, pese a que Bruselas advirtió de que una medida similar en Valencia puede ser discriminatoria."
   }
  ]
 }

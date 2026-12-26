@@ -24,12 +24,12 @@ export function newsInput(item, now = new Date()) {
 export const newsPost = news => `${news.again ? `📌 Por si te la perdiste (${dayLabel(news.date)}): ` : ''}${news.text}\n\n${news.source} · ${dayLabel(news.date)}\n${news.url}${NEWS_TAGS[news.kind] ? '\n\n' + NEWS_TAGS[news.kind] : ''}`;
 
 // De 9 a 23 h de Madrid, una cada hora salvo que la tanda pida otro ritmo; las que no caben siguen al día siguiente. Si ya toca, la primera sale ahora.
-export function newsTimes(count, now = Date.now(), last = 0, every = 60) {
+export function newsTimes(count, now = Date.now(), last = 0, every = 60, night = false) {
   const HOUR = 60 * MINUTE, step = every * MINUTE, clock = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' });
   const closed = at => { const hour = Number(clock.format(at)); return hour < 9 || hour >= 23; };
   const times = [];
   for (let at = last + step; times.length < count; at += step) {
-    if (at <= now) at = now; else while (closed(at)) at = Math.floor(at / HOUR) * HOUR + HOUR;
+    if (at <= now) at = now; else while (!night && closed(at)) at = Math.floor(at / HOUR) * HOUR + HOUR;
     times.push(at);
   }
   return times;

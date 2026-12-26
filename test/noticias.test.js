@@ -16,6 +16,7 @@ test('sale una noticia cada hora y ninguna de madrugada', () => {
 test('una tanda puede pedir más ritmo, sin salir de madrugada', () => {
   const at = text => Date.parse(text), show = list => list.map(time => new Date(time).toISOString().slice(5, 16));
   assert.deepEqual(show(newsTimes(4, at('2026-12-26T21:30:00Z'), at('2026-12-26T21:25:00Z'), 12)), ['12-26T21:37', '12-26T21:49', '12-27T08:00', '12-27T08:12']);
+  assert.deepEqual(show(newsTimes(4, at('2026-12-26T21:30:00Z'), at('2026-12-26T21:25:00Z'), 12, true)), ['12-26T21:37', '12-26T21:49', '12-26T22:01', '12-26T22:13'], 'Con «noche» no se para');
 });
 test('la página abierta neutraliza el texto y enlaza la fuente', () => {
   const html = newsPage({ text: '<script>x</script> "hola"', source: 'Medio & Co', url: 'https://medio.example/?a=1&b="2"', date: '2026-12-20', post: 7 });
