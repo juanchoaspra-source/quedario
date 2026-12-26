@@ -293,7 +293,7 @@ export class Wall {
       } catch (error) { return fail(error.message); }
       if (!ready.length) return fail('No queda ninguna por aprobar.', 409);
       if (!this.profile(OFFICIAL)) this.sql.exec('INSERT INTO profiles (account, id, handle, name, plain, bio, notify, created) VALUES (?, ?, ?, ?, ?, ?, 0, ?)', OFFICIAL, crypto.randomUUID(), OFFICIAL_PROFILE.handle, OFFICIAL_PROFILE.name, plain(OFFICIAL_PROFILE.name), OFFICIAL_PROFILE.bio, Date.now());
-      const times = newsTimes(ready.length, Date.now(), this.row("SELECT MAX(at) AS at FROM news WHERE status = 'programada'").at || 0);
+      const times = newsTimes(ready.length, Date.now(), this.row("SELECT MAX(at) AS at FROM news WHERE status IN ('programada', 'publicada')").at || 0);
       ready.forEach((item, index) => this.sql.exec("UPDATE news SET text = ?, status = 'programada', at = ? WHERE id = ?", item.text, times[index], item.id));
       return this.alarm().then(() => json({ ok: true, done: `${ready.length === 1 ? 'Noticia aprobada' : `${ready.length} noticias aprobadas`}.` }));
     }

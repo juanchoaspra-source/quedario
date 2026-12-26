@@ -1,88 +1,103 @@
 {
- "tanda": "2026-12-26",
+ "tanda": "2026-12-27",
  "items": [
   {
    "kind": "izquierdas",
-   "date": "2026-12-15",
+   "date": "2026-12-22",
+   "source": "elDiario.es",
+   "url": "https://www.eldiario.es/economia/20-semanas-nacimiento-10-dias-duelo-nuevos-permisos-convalidado-diputacion-permanente_1_13752977.html",
+   "text": "👶 Permiso por nacimiento de 20 semanas (34 en familias monoparentales) y hasta 10 días por duelo: el decreto del Gobierno de PSOE y Sumar salió adelante en el Congreso. El PP no participó en la votación."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-02",
+   "source": "elDiario.es",
+   "url": "https://www.eldiario.es/castilla-y-leon/tribunales/justicia-condena-seis-acusados-trama-eolica-31-anos-prision-multas-428-millones-euros_1_13710980.html",
+   "text": "💨 Trama eólica de Castilla y León: 15 años de cárcel para Rafael Delgado, exviceconsejero de Economía con el PP, por delitos como cohecho y extorsión. Hay seis condenados y cinco absueltos. La sentencia se puede recurrir."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-22",
+   "source": "Ayuntamiento de Vitoria-Gasteiz",
+   "url": "https://blogs.vitoria-gasteiz.org/medios/2026/12/22/con-la-apertura-del-comedor-de-landazuri-el-ayuntamiento-suma-184-nuevas-plazas-para-personas-mayores-en-este-mandato/",
+   "text": "🍲 Vitoria-Gasteiz, con alcaldesa socialista, abre su comedor número 17 para personas mayores: 40 plazas más para comer bien y en compañía. Nace del acuerdo presupuestario de PSE y PNV con EH Bildu."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "Infobae / EFE",
+   "url": "https://www.infobae.com/espana/agencias/2026/12/23/la-fiscalia-pide-2-anos-de-carcel-para-un-edil-del-pp-por-agredir-al-delegado-en-cantabria/",
+   "text": "⚖️ La Fiscalía pide dos años de cárcel para un concejal del PP en Ruesga (Cantabria) por la presunta agresión al delegado del Gobierno, Pedro Casares, en una feria de ganado. Aún no ha sido juzgado."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-11-19",
    "source": "La Moncloa",
-   "url": "https://www.lamoncloa.gob.es/consejodeministros/resumenes/paginas/2026/151226-rueda-prensa-ministros.aspx",
-   "text": "👵 El Gobierno de PSOE y Sumar sube las pensiones en 2027: un 3,5 % las contributivas y en torno a un 8,8 % las mínimas. La media de jubilación gana unos 774 euros al año."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-15",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/politica/entrar-carcel-exministro-fernandez-diaz-preguntas-respuestas-operacion-kitchen_1_13738369.html",
-   "text": "⚖️ Caso Kitchen: la Audiencia Nacional condena a 12 años de cárcel a Jorge Fernández Díaz, exministro del Interior del PP, por el operativo ilegal para quitarle documentos a Bárcenas. La sentencia no es firme y se puede recurrir.",
-   "note": "Sentencia recurrible: no quites esa frase. Ni Rajoy ni Cospedal ni el partido han sido condenados."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-26",
-   "source": "COPE",
-   "url": "https://cope.es/emisoras/catalunya/noticias/gobierno-confirma-subida-ingreso-minimo-vital-2027-asi-quedan-nuevas-cuantias-20261226_3500191.html",
-   "text": "🤝 El Ingreso Mínimo Vital subirá un 14,1 % desde el 1 de enero. Protege a 2,8 millones de personas, y 1,1 millones son niños, niñas y adolescentes."
+   "url": "https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/trabajo14/paginas/2023/140223-salario-minimo-interprofesional.aspx",
+   "text": "💶 El salario mínimo sube un 5,3 % en 2027: 1.286 euros al mes en 14 pagas. Acumula un 75 % de subida desde 2018."
   },
   {
    "kind": "derechas",
    "date": "2026-12-16",
-   "source": "El Español",
-   "url": "https://www.elespanol.com/espana/politica/20261216/fiscalia-antifraude-europea-pide-eurocamara-levantar-inmunidad-buxade-investigado/1003744496599_0.html",
-   "text": "🇪🇺 La Fiscalía Europea pide retirar la inmunidad a Jorge Buxadé, jefe de Vox en Bruselas, para investigar un presunto fraude y malversación en contratos de asistentes. Vox dice que todo es legal.",
-   "note": "Solo es una investigación: mantén «presunto» y la versión de Vox."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-16",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/castilla-la-mancha/politica/castilla-mancha-aprueba-ultimos-presupuestos-xi-legislatura-unico-apoyo-psoe_1_13741860.html",
-   "text": "🏥 Castilla-La Mancha ya tiene presupuestos para 2027: 13.587 millones, aprobados solo con los votos del PSOE. PP y Vox votaron en contra."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-18",
-   "source": "La Voz de Lanzarote",
-   "url": "https://www.lavozdelanzarote.com/actualidad/tribunales/un-juzgado-de-arrecife-abre-diligencias-contra-de-leon-pp-y-eugenio-cc-por-la-contratacion-de-eventos_248089_102.html",
-   "text": "🎡 Un juzgado cita como investigado al alcalde de Arrecife, del PP, por la contratación de eventos como el Carnaval. La causa parte de una querella de la Fiscalía e incluye también a un concejal de Coalición Canaria.",
-   "note": "Está investigado, no condenado."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-11-16",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/asturias/principado-aprueba-presupuesto-record-7-254-millones-facilitar-acceso-vivienda-fortalecer-bienestar_1_13667655.html",
-   "text": "🏡 El Gobierno socialista de Asturias presentó un presupuesto récord para 2027: 7.254 millones, y casi 7 de cada 10 euros van a sanidad, educación y derechos sociales.",
-   "note": "Es de noviembre y era el proyecto. No he comprobado si la Junta General ya lo ha aprobado."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-17",
    "source": "Última Hora",
-   "url": "https://www.ultimahora.es/noticias/comunidades/2026/12/17/2772245/rtva-justifica-edicion-entrevista-feijoo-para-corregir-lapsus-aprecia-manipulacion.html",
-   "text": "🗺️ Feijóo confundió Barbate (Cádiz) con Barbastro (Huesca) en plena campaña, y Canal Sur volvió a grabarlo para corregirlo. La cadena niega que fuera manipulación; PSOE-A e IU piden la dimisión de su director."
+   "url": "https://www.ultimahora.es/noticias/comunidades/2026/12/16/2771123/condenado-exalcalde-navalcarnero-cuatro-anos-inhabilitacion-por-prevaricacion.html",
+   "text": "🪨 Condenado por prevaricación Baltasar Santos, exalcalde de Navalcarnero con el PP: compró piezas antiguas de granito sin seguir los trámites. Cuatro años y tres meses de inhabilitación; absuelto de los demás delitos."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-11-18",
+   "source": "elDiario.es",
+   "url": "https://www.eldiario.es/sociedad/congreso-aprueba-nuevo-titulo-familias-monoparentales-7-240-millones-dependencia_1_13674419.html",
+   "text": "👩‍👧 Las familias monoparentales tendrán por fin un título oficial válido en toda España. El decreto que defendió Pablo Bustinduy (Sumar) salió adelante en el Congreso, con el voto en contra de Vox."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-02",
+   "source": "elDiario.es",
+   "url": "https://www.eldiario.es/comunitat-valenciana/juzgado-investiga-alcalde-vila-joiosa-pp-tres-ediles-fraccionamiento-contratos_1_13712126.html",
+   "text": "🏖️ Un juzgado investiga por presunta prevaricación al alcalde de La Vila Joiosa (Alicante), del PP, y a tres concejalas, por cuatro contratos sin el visto bueno de la Intervención municipal."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-21",
+   "source": "La Moncloa",
+   "url": "https://www.lamoncloa.gob.es/consejodeministros/resumenes/paginas/2026/211226-rueda-prensa-ministros.aspx",
+   "text": "💡 El Gobierno prorroga hasta el 31 de enero la prohibición de cortar agua, luz y gas a hogares vulnerables, y los descuentos del bono social eléctrico. El nuevo Congreso aún tiene que ratificarlo."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-11-17",
+   "source": "elDiario.es",
+   "url": "https://www.eldiario.es/catalunya/concejal-vox-santa-coloma-imputado-odio-migrantes-alega-difundio-campana-partido_1_13669652.html",
+   "text": "🚨 El concejal de Vox en Santa Coloma de Gramenet declaró como imputado por presunto delito de odio y por difundir nombres de migrantes que reciben ayudas. Alega que era una campaña diseñada por el partido."
   },
   {
    "kind": "izquierdas",
    "date": "2026-11-18",
    "source": "NoticiasTrabajo",
-   "url": "https://www.noticiastrabajo.es/economia/el-congreso-aprueba-7240-millones-para-la-dependencia-en-2027-y-reduce-a-tres-meses-el-plazo-para-reconocer-las-prestaciones/",
-   "text": "💜 El decreto de dependencia que defendió Pablo Bustinduy (Sumar) salió adelante: 7.240 millones en 2027 y un máximo de tres meses para resolver las solicitudes. Solo Vox votó en contra.",
-   "note": "Es de noviembre."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-24",
-   "source": "El Folio",
-   "url": "https://elfolio.es/ayuso-isabel-la-catolica",
-   "text": "👑 Ayuso se compara con Isabel la Católica: «Me he parecido yo a ella, evidentemente, salvando todas las distancias». La frase, de un pódcast, ha llenado las redes de ironías."
+   "url": "https://www.noticiastrabajo.es/economia/pensiones/el-congreso-convalida-nuevas-bajas-medicas-y-mejoras-en-las-pensiones-de-viudedad-y-orfandad-de-la-seguridad-social/",
+   "text": "💜 Nuevas bajas médicas para mujeres con síntomas incapacitantes de la menopausia y para víctimas de violencia de género con lesiones, sin cotización mínima. El decreto del Gobierno salió adelante con Vox en contra."
   },
   {
    "kind": "derechas",
    "date": "2026-12-23",
-   "source": "Catalunya Press",
-   "url": "https://www.catalunyapress.es/articulo/politica-nacional/2026-12-23/6143486-fiscalia-europea-pide-supremo-actuar-contra-diputado-vox-presunto-fraude-europeo",
-   "text": "🔎 La Policía acudió a la sede de Vox a por documentos sobre el uso de fondos europeos. La Fiscalía Europea pide ahora al Supremo un juez por el diputado electo Alfonso Benito Carreto, dentro de esa investigación.",
-   "note": "Investigación abierta: nadie ha sido condenado."
+   "source": "Noticias Obreras",
+   "url": "https://noticiasobreras.es/2026/12/la-huelga-educativa-en-madrid-supera-los-dos-meses-sin-negociacion-con-el-gobierno-de-ayuso/",
+   "text": "🏫 La huelga educativa en Madrid supera los dos meses y el Gobierno de Ayuso sigue sin sentarse con el comité de huelga. La consejera defiende que el sitio para negociar es la Mesa Sectorial."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-18",
+   "source": "El Independiente de Granada",
+   "url": "https://www.elindependientedegranada.es/economia/armilla-aprueba-presupuesto-mas-28-millones-euros-2027",
+   "text": "🏘️ Armilla (Granada), gobernada por PSOE e IU, aprueba su mayor presupuesto: incluye 103 viviendas públicas en alquiler asequible y mejoras para las trabajadoras de ayuda a domicilio. PP y Vox votaron en contra."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-11-21",
+   "source": "Asturias Mundial",
+   "url": "https://www.asturiasmundial.com/noticia/145169/dos-educadoras-por-aula-mas-apoyo-ninos-dificultades-clases-menos-masificadas-asi-quiere-cambiar-asturias-colegios-2027/",
+   "text": "🧸 El Gobierno socialista de Asturias prevé 262 educadoras más en las escuelas infantiles en 2027 para avanzar hacia dos por aula. Está en el proyecto de presupuestos, que aún debe votarse."
   }
  ]
 }

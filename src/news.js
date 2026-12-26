@@ -21,10 +21,14 @@ export function newsInput(item, now = new Date()) {
 // Las repetidas se presentan como lo que son, con su fecha.
 export const newsPost = news => `${news.again ? `📌 Por si te la perdiste (${dayLabel(news.date)}): ` : ''}${news.text}\n\n${news.source} · ${dayLabel(news.date)}\n${news.url}`;
 
-// Reparte la tanda desde ahora hasta las 21 h de Madrid, con 15 minutos como mínimo y 90 como máximo entre una y otra.
+// Una noticia cada hora, de 9 a 23 h de Madrid; las que no caben siguen al día siguiente. Si hace más de una hora de la última, la primera sale ya.
 export function newsTimes(count, now = Date.now(), last = 0) {
-  const [hour, minute] = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now).split(':').map(Number);
-  const gap = Math.min(90, Math.max(15, Math.floor((21 * 60 - hour * 60 - minute) / count))) * MINUTE;
-  const start = Math.max(now, last ? last + gap : 0);
-  return Array.from({ length: count }, (item, index) => start + index * gap);
+  const HOUR = 60 * MINUTE, clock = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' });
+  const closed = at => { const hour = Number(clock.format(at)); return hour < 9 || hour >= 23; };
+  const times = [];
+  for (let at = last + HOUR; times.length < count; at += HOUR) {
+    if (at <= now) at = now; else while (closed(at)) at = Math.floor(at / HOUR) * HOUR + HOUR;
+    times.push(at);
+  }
+  return times;
 }
