@@ -45,9 +45,11 @@ export async function enablePush() {
 export async function syncPush() { try { const subscription = await currentSubscription(); if (subscription && Notification.permission === 'granted') await post({ subscription: subscription.toJSON() }); } catch { /* Se reintentará al volver a entrar. */ } }
 export async function pushEndpoint() { try { return (await currentSubscription())?.endpoint || ''; } catch { return ''; } }
 
+// Enlaces de @usuarios y #etiquetas del muro. Recibe texto ya neutralizado, sin direcciones web.
+export const linkTags = html => html.replace(/(^|[^\w@&#])@([a-z0-9_]{3,20})/gi, (all, before, handle) => `${before}<a href="/#u=${handle.toLowerCase()}">@${handle}</a>`).replace(/(^|[\s(])#([\p{L}\d_]{2,40})/gu, (all, before, tag) => `${before}<a href="/#buscar=${encodeURIComponent('#' + tag)}">#${tag}</a>`);
 export function createChat({ api, esc, getGroup, getId, getAccount, notice, openEvent, createEvent, report, reloadGroup }) {
   const list = $('#chat-list'), form = $('#chat-form'), input = form.elements.text, status = $('#chat-status');
-  let stuck = true, messages = new Map(), open = false, socket = null, opening = 0, retry = 0, timer = 0, readTimer = 0, more = false, replyTo = null, photo = '', canPost = true, sending = false, chatId = '';
+  let stuck = true, messages = new Map(), open = false, socket = null, opening = 0, retry = 0, timer = 0, readTimer = 0, more = false, replyTo = null, editing = null, photo = '', canPost = true, sending = false, chatId = '';
   const say = text => { status.textContent = text || ''; };
   const ids = () => [...messages.keys()].sort((a, b) => a - b);
   const last = () => Math.max(0, ...messages.keys());
@@ -59,7 +61,7 @@ export function createChat({ api, esc, getGroup, getId, getAccount, notice, open
   function rich(text) {
     const names = (getGroup()?.members || []).map(member => member.name).filter(Boolean).sort((a, b) => b.length - a.length).map(name => esc('@' + name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     // Primero se neutraliza el texto; después se marcan enlaces y menciones.
-    return esc(text).split(/(https?:\/\/[^\s<]+)/g).map((part, index) => index % 2 ? link(part) : names.length ? part.replace(new RegExp(names.join('|'), 'g'), match => `<strong class="mention">${match}</strong>`) : part).join('');
+    return esc(text).split(/(https?:\/\/[^\s<]+)/g).map((part, index) => index % 2 ? link(part) : part.split(names.length ? new RegExp(`(${names.join('|')})`, 'g') : /($^)/).map((piece, at) => at % 2 ? `<strong class="mention">${piece}</strong>` : linkTags(piece || '')).join('')).join('');
   }
   function link(part) { const [, url, rest] = part.match(/^(.*?)((?:[.,;:!?)]|&quot;|&#39;)*)$/); return `<a href="${url}" target="_blank" rel="noopener noreferrer nofollow">${url}</a>${rest}`; }
   function markup(message) {
@@ -67,7 +69,7 @@ export function createChat({ api, esc, getGroup, getId, getAccount, notice, open
     if (message.deleted) return `<article class="${css} deleted" data-id="${message.id}"><p>🚫 Mensaje eliminado</p></article>`;
     if (message.kind === 'quedada') return `<article class="msg plan" data-id="${message.id}"><p>📅 <strong>${esc(message.name)}</strong> propone una quedada:<br><strong>${esc(message.text)}</strong></p><button type="button" class="secondary" data-event-link="${esc(message.eventId || '')}">Ver y apuntarme</button><time>${time(message.createdAt)}</time></article>`;
     const reactions = Object.entries(message.reactions || {}).map(([emoji, item]) => `<button type="button" class="reaction${item.mine ? ' on' : ''}" data-react="${emoji}" aria-label="${emoji} ${item.count}${item.mine ? ', también tú' : ''}">${emoji} ${item.count}</button>`).join('');
-    return `<article class="${css}" data-id="${message.id}">${message.mine ? '' : `<strong class="who">${esc(message.name)}</strong>`}${message.reply ? `<button type="button" class="quote" data-go="${message.reply.id}"><strong>${esc(message.reply.name)}</strong><span>${esc(message.reply.text)}</span></button>` : ''}${message.photo ? `<img class="chat-photo" src="/api/groups/${getId()}/chat/photos/${message.photo}" alt="Foto de ${esc(message.name)}" loading="lazy">` : ''}${message.text ? `<p>${rich(message.text)}</p>` : ''}<footer><time>${time(message.createdAt)}</time><button type="button" class="more" data-menu aria-label="Opciones del mensaje de ${esc(message.name)}">⋯</button></footer>${reactions ? `<div class="reactions">${reactions}</div>` : ''}</article>`;
+    return `<article class="${css}" data-id="${message.id}">${message.mine ? '' : `<strong class="who">${esc(message.name)}</strong>`}${message.reply ? `<button type="button" class="quote" data-go="${message.reply.id}"><strong>${esc(message.reply.name)}</strong><span>${esc(message.reply.text)}</span></button>` : ''}${message.photo ? `<img class="chat-photo" src="/api/groups/${getId()}/chat/photos/${message.photo}" alt="Foto de ${esc(message.name)}" loading="lazy">` : ''}${message.text ? `<p>${rich(message.text)}</p>` : ''}<footer><time>${message.edited ? 'Editado · ' : ''}${time(message.createdAt)}</time><button type="button" class="more" data-menu aria-label="Opciones del mensaje de ${esc(message.name)}">⋯</button></footer>${reactions ? `<div class="reactions">${reactions}</div>` : ''}</article>`;
   }
   const separator = value => `<p class="chat-day" data-day="${day(value)}"><span>${esc(dayName(value))}</span></p>`;
   function renderAll() {
@@ -124,11 +126,11 @@ export function createChat({ api, esc, getGroup, getId, getAccount, notice, open
     };
   }
   function disconnect() { clearTimeout(timer); opening++; const old = socket; socket = null; old?.close(); }
-  function clearDraft() { replyTo = null; photo = ''; input.value = ''; form.elements.photo.value = ''; renderDraft(); suggest(); grow(); }
+  function clearDraft() { replyTo = null; editing = null; photo = ''; input.value = ''; form.elements.photo.value = ''; renderDraft(); suggest(); grow(); }
   function renderDraft() {
     const reply = replyTo && messages.get(replyTo);
-    $('#chat-draft').hidden = !reply && !photo;
-    $('#chat-draft').innerHTML = `${reply ? `<p class="quote"><strong>Respondes a ${esc(reply.name)}</strong><span>${esc(reply.text || '📷 Foto')}</span></p>` : ''}${photo ? `<img src="${esc(photo)}" alt="Foto que vas a enviar">` : ''}<button type="button" class="secondary" id="chat-draft-clear">Quitar</button>`;
+    $('#chat-draft').hidden = !reply && !photo && !editing;
+    $('#chat-draft').innerHTML = `${editing ? '<p class="quote"><strong>Editas tu mensaje</strong><span>Los cambios los verá todo el grupo.</span></p>' : ''}${reply ? `<p class="quote"><strong>Respondes a ${esc(reply.name)}</strong><span>${esc(reply.text || '📷 Foto')}</span></p>` : ''}${photo ? `<img src="${esc(photo)}" alt="Foto que vas a enviar">` : ''}<button type="button" class="secondary" id="chat-draft-clear">Quitar</button>`;
   }
   const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight + 2, 140) + 'px'; };
   // Menciones: al escribir @ se proponen los miembros del grupo.
@@ -141,11 +143,11 @@ export function createChat({ api, esc, getGroup, getId, getAccount, notice, open
   }
   async function send() {
     const text = input.value.trim();
-    if (sending || (!text && !photo)) return;
+    if (sending || (!text && !photo && !messages.get(editing)?.photo)) return;
     sending = true; $('#chat-send').disabled = true;
     const mentions = (getGroup()?.members || []).filter(member => member.name && text.includes('@' + member.name)).map(member => member.id);
     try {
-      const { message } = await api('/chat/messages', 'POST', { text, mentions, ...(replyTo ? { reply: replyTo } : {}), ...(photo ? { photo } : {}) });
+      const { message } = editing ? await api('/chat/messages/' + editing, 'PUT', { text, mentions }) : await api('/chat/messages', 'POST', { text, mentions, ...(replyTo ? { reply: replyTo } : {}), ...(photo ? { photo } : {}) });
       clearDraft(); say(''); upsert(message, true);
     } catch (error) { say(error.message); } finally { sending = false; $('#chat-send').disabled = false; input.focus(); }
   }
@@ -153,8 +155,8 @@ export function createChat({ api, esc, getGroup, getId, getAccount, notice, open
   input.addEventListener('input', () => { grow(); suggest(); });
   // En ordenador, Intro envía y Mayús+Intro cambia de línea. En el móvil, Intro cambia de línea y se envía con el botón.
   input.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && matchMedia('(pointer: fine)').matches) { event.preventDefault(); send(); } });
-  form.elements.photo.onchange = async event => { const file = event.target.files[0]; if (!file) return; try { say('Preparando la foto…'); photo = await compressChatPhoto(file); say(''); } catch (error) { photo = ''; say(error.message); } renderDraft(); };
-  $('#chat-draft').onclick = event => { if (event.target.closest('#chat-draft-clear')) { replyTo = null; photo = ''; form.elements.photo.value = ''; renderDraft(); } };
+  form.elements.photo.onchange = async event => { const file = event.target.files[0]; if (!file) return; if (editing) { event.target.value = ''; say('Al editar solo se puede cambiar el texto.'); return; } try { say('Preparando la foto…'); photo = await compressChatPhoto(file); say(''); } catch (error) { photo = ''; say(error.message); } renderDraft(); };
+  $('#chat-draft').onclick = event => { if (event.target.closest('#chat-draft-clear')) { if (editing) return clearDraft(); replyTo = null; photo = ''; form.elements.photo.value = ''; renderDraft(); } };
   $('#chat-mentions').onclick = event => {
     const button = event.target.closest('[data-mention]'); if (!button) return;
     const at = input.selectionStart, before = input.value.slice(0, at).replace(/@[^\s@]*$/, `@${button.dataset.mention} `);
@@ -179,14 +181,15 @@ export function createChat({ api, esc, getGroup, getId, getAccount, notice, open
   };
   function showMenu(id) {
     const message = messages.get(id), menu = $('#chat-menu'); if (!message) return;
-    menu.innerHTML = `${canPost ? `<div class="menu-reactions">${REACTIONS.map(emoji => `<button type="button" class="secondary" data-do="react" data-emoji="${emoji}" aria-label="Reaccionar con ${emoji}">${emoji}</button>`).join('')}</div><button type="button" class="secondary" data-do="reply">↩️ Responder</button><button type="button" class="secondary" data-do="plan">📅 Crear una quedada con esto</button>` : ''}${message.text ? '<button type="button" class="secondary" data-do="copy">📋 Copiar texto</button>' : ''}${message.mine || getGroup()?.owner ? '<button type="button" class="secondary danger" data-do="delete">🗑️ Eliminar para todos</button>' : ''}${message.mine ? '' : '<button type="button" class="secondary danger" data-do="report">🚩 Denunciar</button>'}<button type="button" data-do="close">Cerrar</button>`;
+    menu.innerHTML = `${canPost ? `<div class="menu-reactions">${REACTIONS.map(emoji => `<button type="button" class="secondary" data-do="react" data-emoji="${emoji}" aria-label="Reaccionar con ${emoji}">${emoji}</button>`).join('')}</div><button type="button" class="secondary" data-do="reply">↩️ Responder</button><button type="button" class="secondary" data-do="plan">📅 Crear una quedada con esto</button>` : ''}${message.text ? '<button type="button" class="secondary" data-do="copy">📋 Copiar texto</button>' : ''}${message.mine && canPost ? '<button type="button" class="secondary" data-do="edit">✏️ Editar</button>' : ''}${message.mine || getGroup()?.owner ? '<button type="button" class="secondary danger" data-do="delete">🗑️ Eliminar para todos</button>' : ''}${message.mine ? '' : '<button type="button" class="secondary danger" data-do="report">🚩 Denunciar</button>'}<button type="button" data-do="close">Cerrar</button>`;
     menu.onclick = async event => {
       const button = event.target.closest('[data-do]');
       if (!button) { if (event.target === menu) menu.close(); return; }
       menu.close();
       const task = button.dataset.do;
       if (task === 'react') react(id, button.dataset.emoji);
-      if (task === 'reply') { replyTo = id; renderDraft(); input.focus(); }
+      if (task === 'edit') { clearDraft(); editing = id; input.value = message.text || ''; renderDraft(); grow(); input.focus(); }
+      if (task === 'reply') { if (editing) clearDraft(); replyTo = id; renderDraft(); input.focus(); }
       if (task === 'plan') createEvent(message.text || '');
       if (task === 'copy') navigator.clipboard.writeText(message.text).then(() => say('Texto copiado.'), () => say('No se ha podido copiar.'));
       if (task === 'report') report('message', String(id));

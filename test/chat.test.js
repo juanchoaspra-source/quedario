@@ -118,3 +118,15 @@ test('salir del grupo: se puede volver a pedir entrada y nunca queda sin adminis
   assert.equal((await req(guest, '/chat-access')).status, 401);
   assert.equal((await req(guest, '/requests', 'POST', { name: 'Bea' })).data.pending, true);
 });
+
+test('editar un mensaje: solo quien lo escribió, y no con el chat cerrado', async () => {
+  const { as, sockets, queued } = makeChat(['bea']), ana = as('ana'), carla = as('carla');
+  const { message } = (await carla('/messages', 'POST', { text: 'Hola' })).data, before = queued.length;
+  assert.equal((await ana('/messages/' + message.id, 'PUT', { text: 'no' })).status, 403, 'Ni siquiera un administrador');
+  assert.equal((await as('carla', { canPost: false })('/messages/' + message.id, 'PUT', { text: 'no' })).status, 403);
+  assert.equal((await carla('/messages/' + message.id, 'PUT', { text: ' ' })).status, 400);
+  const edited = (await carla('/messages/' + message.id, 'PUT', { text: 'Hola @Ana', mentions: ['id-ana'] })).data.message;
+  assert.equal(edited.text, 'Hola @Ana'); assert.equal(edited.edited, true); assert.equal(edited.id, message.id);
+  assert.equal(sockets[0].sent.at(-1).message.text, 'Hola @Ana');
+  assert.equal(queued.length, before + 1); assert.deepEqual(queued.at(-1).accounts, ['ana']);
+});

@@ -89,7 +89,7 @@ test('bloquear corta en los dos sentidos; silenciar, solo para quien silencia', 
   assert.equal((await bea('posts', 'POST', { text: 'eh', reply: post.id })).status, 404);
   assert.equal((await bea('perfil/ana/sigue', 'POST', { on: true })).status, 404);
   assert.equal((await bea('posts/' + post.id)).data.post.gone, true);
-  assert.deepEqual((await bea('buscar?q=ana')).data, { people: [], posts: [] });
+  assert.deepEqual((await bea('buscar?q=ana')).data, { people: [], posts: [], next: 0 });
   assert.equal((await ana('perfil/ana')).data.profile.followers, 0);
   await ana('perfil/bea/bloqueo', 'POST', { on: false }); await ana('perfil/carla/silencio', 'POST', { on: true });
   await carla('posts', 'POST', { text: 'de carla' });
@@ -151,7 +151,7 @@ test('noticias de la cuenta oficial: solo salen aprobadas, repartidas, con fuent
   await news({ action: 'descartar', id: waiting[2].id });
   assert.equal((await news({ action: 'aprobar', items: waiting.map(({ id, text }) => ({ id, text: text + ' corregida' })) })).status, 200);
   let { data } = await ana('feed');
-  assert.deepEqual(data.posts.map(post => post.text), ['Noticia 1 corregida\n\nMedio · 20/12/2026\nhttps://medio.example/1']);
+  assert.deepEqual(data.posts.map(post => post.text), ['Noticia 1 corregida\n\nMedio · 20/12/2026\nhttps://medio.example/1\n\n#AvancesSociales']);
   assert.deepEqual([data.posts[0].author.official, data.posts[0].author.handle], [true, 'quedario']);
   const explore = (await ana('buscar?q=')).data;
   assert.deepEqual([explore.people.length, explore.posts.length], [0, 1], 'Sin buscar nada salen noticias, no la tarjeta de seguir a la cuenta oficial');
@@ -174,4 +174,48 @@ test('noticias de la cuenta oficial: solo salen aprobadas, repartidas, con fuent
   const pace = (await news({ action: 'ver' })).data.planned.map(entry => entry.at);
   assert.ok(pace.length >= 3 && pace.slice(1).every((time, index) => time > pace[index]), 'También se reordena lo que esperaba');
   assert.throws(() => handleInput('quedario'), 'Nadie puede hacerse pasar por la cuenta oficial');
+});
+
+test('editar: solo el autor, se marca y avisa a quien se menciona de nuevas', async () => {
+  const { ana, bea, carla, pushed } = await makeWall('ana', 'bea', 'carla');
+  const { post } = (await ana('posts', 'POST', { text: 'Hola @bea' })).data, avisos = pushed.length;
+  assert.equal((await bea('posts/' + post.id, 'PUT', { text: 'otra cosa' })).status, 403);
+  assert.equal((await ana('posts/' + post.id, 'PUT', { text: ' ' })).status, 400);
+  assert.equal((await ana('posts/' + post.id, 'PUT', { text: 'x'.repeat(501) })).status, 400);
+  const edited = (await ana('posts/' + post.id, 'PUT', { text: 'Hola @bea y @carla #Cañas' })).data.post;
+  assert.equal(edited.text, 'Hola @bea y @carla #Cañas'); assert.equal(edited.edited, true); assert.equal(post.edited, undefined);
+  assert.equal(pushed.length, avisos + 1, 'Solo se avisa a Carla');
+  assert.equal((await carla('actividad')).data.items[0].kind, 'menciona');
+  assert.equal((await bea('buscar?q=%23canas')).data.posts.length, 1);
+});
+
+test('etiquetas: búsqueda exacta y sugerencias', async () => {
+  const { ana, bea } = await makeWall('ana', 'bea');
+  await ana('posts', 'POST', { text: 'Uno #mar' }); await ana('posts', 'POST', { text: 'Dos #Martes #mar' });
+  assert.deepEqual(texts(await bea('buscar?q=%23Mar')), ['Dos #Martes #mar', 'Uno #mar']);
+  assert.deepEqual(texts(await bea('buscar?q=%23martes')), ['Dos #Martes #mar']);
+  assert.deepEqual((await bea('sugerir?q=%23ma')).data.tags, [{ tag: 'mar', count: 2 }, { tag: 'Martes', count: 1 }]);
+  assert.deepEqual((await bea('sugerir?q=@an')).data.people.map(who => who.handle), ['ana']);
+  await ana('perfil/bea/bloqueo', 'POST', { on: true });
+  assert.deepEqual((await bea('sugerir?q=@an')).data.people, []); assert.deepEqual((await bea('sugerir')).data.tags, []);
+});
+
+test('noticias: llevan sus etiquetas, también las antiguas, y se pueden corregir', async () => {
+  const { ana, order, db } = await makeWall('ana');
+  const item = (n, kind) => ({ text: 'Noticia ' + n, source: 'Medio', url: 'https://medio.example/' + n, date: '2026-12-20', kind });
+  const real = Date.now, noon = Date.parse('2026-12-21T11:00:00Z');
+  try {
+    Date.now = () => noon; await order('tanda', { tanda: 'x', items: [item(1, 'derechas'), item(2, 'izquierdas')] });
+    const wall = new Wall({ storage: { sql: { exec: (q, ...p) => { const s = db.prepare(q), r = /^\s*SELECT|RETURNING/i.test(q) ? s.all(...p) : (s.run(...p), []); return { toArray: () => r }; } }, setAlarm: async () => {} } }, {});
+    Date.now = () => noon + 2 * 3600000; await wall.alarm();
+    const [left, right] = texts(await ana('perfil/quedario'));
+    assert.match(right, /1\n\n#liosPPVOX #NosRobanElFuturo$/); assert.match(left, /2\n\n#AvancesSociales$/);
+    // Como estaban antes de las etiquetas.
+    db.exec("UPDATE posts SET text = 'sin nada', plain = 'sin nada'; DELETE FROM news_batches WHERE id = 'etiquetas-1'"); wall.tagOldNews();
+    assert.deepEqual(texts(await ana('perfil/quedario')), [left, right]);
+    const { id } = (await order('noticias', { action: 'ver' })).data.published.find(news => news.kind === 'derechas');
+    assert.equal((await order('noticias', { action: 'editar', id, text: 'Corregida' })).status, 200);
+    assert.match(texts(await ana('perfil/quedario'))[1], /^Corregida\n\nMedio[^#]+#liosPPVOX #NosRobanElFuturo$/);
+    assert.equal((await order('noticias', { action: 'editar', id, text: '' })).status, 400);
+  } finally { Date.now = real; }
 });

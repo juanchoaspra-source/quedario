@@ -1,5 +1,5 @@
 // Muro: «Para ti», «Siguiendo», publicaciones, perfiles, buscar y actividad.
-import { compressChatPhoto } from './chat.js?v=app-22';
+import { compressChatPhoto, linkTags } from './chat.js?v=app-23';
 const $ = selector => document.querySelector(selector);
 const LIMIT = 500, WALL_HASH = /^#(?:muro|siguiendo|actividad|buscar(?:=.*)?|p=\d{1,15}|u=[a-z0-9_]{3,20}(?:&respuestas)?)$/i;
 export const isWallRoute = hash => !hash || hash === '#' || WALL_HASH.test(hash);
@@ -26,11 +26,11 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   // Primero se neutraliza el texto; después se marcan enlaces, @usuarios y #temas.
   const rich = text => esc(text).split(/(https?:\/\/[^\s<]+)/g).map((part, index) => {
     if (index % 2) { const [, url, rest] = part.match(/^(.*?)((?:[.,;:!?)]|&quot;|&#39;)*)$/); return `<a href="${url}" target="_blank" rel="noopener noreferrer nofollow ugc">${url.replace(/^https?:\/\/(?:www\.)?/, '').slice(0, 45)}${url.length > 55 ? '…' : ''}</a>${rest}`; }
-    return part.replace(/(^|[^\w@&#])@([a-z0-9_]{3,20})/gi, (all, before, handle) => `${before}<a href="#u=${handle.toLowerCase()}">@${handle}</a>`).replace(/(^|[\s(])#([\p{L}\d_]{2,40})/gu, (all, before, tag) => `${before}<a href="#buscar=${encodeURIComponent('#' + tag)}">#${tag}</a>`);
+    return linkTags(part);
   }).join('');
   const pictures = post => post.photos?.length ? `<div class="post-photos n${post.photos.length}">${post.photos.map((id, index) => `<button type="button" class="post-photo" data-big="${id}" aria-label="Ampliar foto ${index + 1}"><img src="/api/muro/fotos/${id}" alt="Foto ${index + 1} de ${esc(post.author.name)}" loading="lazy"></button>`).join('')}</div>` : '';
   const eventMark = event => event ? `<a class="post-event" href="#g=${esc(event.groupId)}&e=${esc(event.eventId)}"><span>📅 Quedada en ${esc(event.group)}</span><strong>${esc(event.title)}</strong><span>${esc(new Date(event.date).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))} · ${esc(event.place)}</span><b>${new Date(event.date) > new Date() ? 'Ver y apuntarme →' : 'Ya ha pasado'}</b></a>` : '';
-  const head = post => `<div class="post-head"><a href="#u=${esc(post.author.handle)}"><strong>${esc(post.author.name)}</strong>${post.author.official ? ' <b class="official">Oficial</b>' : ''} <span>@${esc(post.author.handle)}</span></a><a class="post-time" href="#p=${post.id}" title="${esc(new Date(post.createdAt).toLocaleString('es-ES'))}">${ago(post.createdAt)}</a></div>`;
+  const head = post => `<div class="post-head"><a href="#u=${esc(post.author.handle)}"><strong>${esc(post.author.name)}</strong>${post.author.official ? ' <b class="official">Oficial</b>' : ''} <span>@${esc(post.author.handle)}</span></a><a class="post-time" href="#p=${post.id}" title="${esc(new Date(post.createdAt).toLocaleString('es-ES'))}">${post.edited ? 'Editado · ' : ''}${ago(post.createdAt)}</a></div>`;
   function card(post, css = '') {
     if (post.gone) return '<article class="post gone"><p>Esta publicación ya no está disponible.</p></article>';
     store.set(post.id, post);
@@ -94,10 +94,11 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
       } else if (area === 'buscar') {
         const words = name.includes('=') ? decodeURIComponent(value) : '', input = $('#wall-search').elements.q;
         if (document.activeElement !== input) input.value = words;
-        const data = await call('buscar?q=' + encodeURIComponent(words));
+        const data = await pages('buscar?q=' + encodeURIComponent(words)), popular = words ? [] : (await call('sugerir?q=%23')).tags;
         if (mine !== turn) return;
         const people = data.people.length ? `<h2 class="wall-title">${words ? 'Personas' : 'Gente en Quedario'}</h2>${data.people.map(personRow).join('')}` : '';
         // Sin buscar nada, primero lo publicado y después la gente.
+        top.innerHTML = popular.length ? `<nav class="wall-tags" aria-label="Etiquetas más usadas">${popular.map(({ tag, count }) => `<a href="#buscar=${encodeURIComponent('#' + tag)}">#${esc(tag)} <span>${count}</span></a>`).join('')}</nav>` : '';
         feed.innerHTML = words ? `${people}${data.posts.length ? '<h2 class="wall-title">Publicaciones</h2>' : ''}` : '';
         append(data.posts);
         if (!words) feed.insertAdjacentHTML('beforeend', people);
@@ -119,21 +120,40 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   const count = () => { const left = LIMIT - form.elements.text.value.trim().length; $('#post-count').textContent = left; $('#post-count').classList.toggle('over', left < 0); $('#post-send').disabled = left < 0; };
   function drawDraft() {
     const about = draft.reply || draft.quote;
-    $('#post-title').textContent = draft.reply ? 'Responder' : draft.quote ? 'Citar' : 'Nueva publicación';
+    $('#post-title').textContent = draft.edit ? 'Editar publicación' : draft.reply ? 'Responder' : draft.quote ? 'Citar' : 'Nueva publicación';
     $('#post-about').innerHTML = about ? `<div class="post-quote">${head(about)}<p>${rich(about.text)}</p></div>` : draft.event ? eventMark(draft.event) : '';
     $('#post-photos').innerHTML = photos.map((photo, index) => `<span><img src="${esc(photo)}" alt="Foto ${index + 1}"><button type="button" data-drop="${index}" aria-label="Quitar foto ${index + 1}">✕</button></span>`).join('');
     form.elements.text.placeholder = draft.reply ? `Responde a @${draft.reply.author.handle}` : draft.event ? 'Anima a la gente a venir (opcional)' : '¿Qué te apetece hacer?';
+    $('#post-send').textContent = draft.edit ? 'Guardar' : 'Publicar'; form.elements.photos.closest('label').hidden = !!draft.edit;
     count();
   }
   async function compose(options = {}) {
     if (!loaded) { try { await loadMe(); } catch (error) { notice(error.message); return; } } // Se puede llegar desde un grupo sin haber abierto el muro.
     if (!me) { openProfile(() => compose(options)); return; }
-    draft = options; photos = []; form.reset(); $('#post-status').textContent = '';
+    draft = options; photos = []; form.reset(); $('#post-status').textContent = ''; form.elements.text.value = draft.edit?.text || ''; $('#post-suggest').hidden = true;
     drawDraft(); if (!composer.open) composer.showModal(); form.elements.text.focus();
   }
-  $('#post-close').onclick = () => { if ((form.elements.text.value.trim() || photos.length) && !confirm('¿Descartar lo que has escrito?')) return; composer.close(); };
-  composer.addEventListener('cancel', event => { if ((form.elements.text.value.trim() || photos.length) && !confirm('¿Descartar lo que has escrito?')) event.preventDefault(); });
-  form.elements.text.addEventListener('input', count);
+  const unsaved = () => photos.length || form.elements.text.value.trim() !== (draft.edit?.text || '');
+  $('#post-close').onclick = () => { if (unsaved() && !confirm('¿Descartar lo que has escrito?')) return; composer.close(); };
+  composer.addEventListener('cancel', event => { if (unsaved() && !confirm('¿Descartar lo que has escrito?')) event.preventDefault(); });
+  form.elements.text.addEventListener('input', () => { count(); clearTimeout(hinting); hinting = setTimeout(hint, 200); });
+  // Al escribir @ o # se proponen perfiles y etiquetas.
+  let hinting, hints = 0;
+  async function hint() {
+    const input = form.elements.text, box = $('#post-suggest'), mine = ++hints, word = input.value.slice(0, input.selectionStart).match(/(?:^|[\s(])([@#][\p{L}\d_]{0,40})$/u)?.[1];
+    if (!word) { box.hidden = true; return; }
+    try {
+      const { people = [], tags = [] } = await call('sugerir?q=' + encodeURIComponent(word));
+      if (mine !== hints) return;
+      box.innerHTML = [...people.map(who => ['@' + who.handle, who.name]), ...tags.map(item => ['#' + item.tag, ''])].map(([value, name]) => `<button type="button" class="secondary" data-put="${esc(value)}">${esc(value)}${name ? ` <span>${esc(name)}</span>` : ''}</button>`).join('');
+      box.hidden = !box.innerHTML;
+    } catch { box.hidden = true; }
+  }
+  $('#post-suggest').onclick = event => {
+    const value = event.target.closest('[data-put]')?.dataset.put, input = form.elements.text; if (!value) return;
+    const at = input.selectionStart, before = input.value.slice(0, at).replace(/[@#][\p{L}\d_]*$/u, value + ' ');
+    input.value = before + input.value.slice(at); input.focus(); input.setSelectionRange(before.length, before.length); hints++; $('#post-suggest').hidden = true; count();
+  };
   form.elements.photos.onchange = async event => {
     const files = [...event.target.files]; event.target.value = '';
     try {
@@ -147,8 +167,12 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   $('#post-photos').onclick = event => { const button = event.target.closest('[data-drop]'); if (button) { photos.splice(Number(button.dataset.drop), 1); drawDraft(); } };
   form.onsubmit = async event => {
     event.preventDefault();
-    $('#post-send').disabled = true; $('#post-status').textContent = 'Publicando…';
+    $('#post-send').disabled = true; $('#post-status').textContent = draft.edit ? 'Guardando…' : 'Publicando…';
     try {
+      if (draft.edit) {
+        const { post } = await call('posts/' + draft.edit.id, 'PUT', { text: form.elements.text.value });
+        composer.close(); form.reset(); refresh(post); notice('Publicación editada.'); return;
+      }
       const { post } = await call('posts', 'POST', { text: form.elements.text.value, photos, ...(draft.reply ? { reply: draft.reply.id } : {}), ...(draft.quote ? { quote: draft.quote.id } : {}), ...(draft.event ? { event: { groupId: draft.event.groupId, eventId: draft.event.eventId } } : {}) });
       composer.close(); form.reset(); photos = [];
       if (draft.reply && location.hash === '#p=' + draft.reply.id) show(location.hash);
@@ -192,10 +216,10 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   }
   // Las noticias tienen página abierta: se leen sin cuenta y sirven para otras redes.
   function shareNews(post) {
-    const url = `${location.origin}/n/${post.id}`, text = post.text.split('\n')[0], to = address => () => { open(address, '_blank', 'noopener'); };
+    const url = `${location.origin}/n/${post.id}`, tags = (post.text.match(/(?:#[\p{L}\d_]+ ?)+$/u)?.[0] || '').trim(), line = post.text.split('\n')[0], room = 249 - tags.length, short = [...line].length > room ? [...line].slice(0, room - 1).join('').replace(/\s+\S*$/, '') + '…' : line, text = tags ? line + '\n' + tags : line, to = address => () => { open(address, '_blank', 'noopener'); };
     menu('Compartir la noticia', [['🔗 Copiar enlace', async () => { await navigator.clipboard.writeText(url); notice('Enlace copiado.'); }],
       ['🧵 Publicar en Threads', to(`https://www.threads.com/intent/post?text=${encodeURIComponent(text.replace(/^[^\p{L}\p{N}«¿¡]+/u, ''))}&url=${encodeURIComponent(url)}`)], // Threads estropea el emoji inicial.
-      ['🐦 Publicar en X (Twitter)', to(`https://x.com/intent/post?text=${encodeURIComponent([...text].length > 250 ? [...text].slice(0, 249).join('').replace(/\s+\S*$/, '') + '…' : text)}&url=${encodeURIComponent(url)}`)],
+      ['🐦 Publicar en X (Twitter)', to(`https://x.com/intent/post?text=${encodeURIComponent(tags ? short + '\n' + tags : short)}&url=${encodeURIComponent(url)}`)],
       ['💬 Enviar por WhatsApp', to(`https://wa.me/?text=${encodeURIComponent(text + '\n' + url)}`)]]);
   }
   async function share(post) {
@@ -224,7 +248,7 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
       if (act === 'republica') menu('Compartir con tus seguidores', [[post.reposted ? '🔁 Quitar republicación' : '🔁 Republicar', () => toggle(post, 'republica')], ['✍️ Citar', () => compose({ quote: post })]]);
       if (act === 'plan') createEvent(post.text);
       if (act === 'comparte') shareNews(post);
-      if (act === 'menu') menu(`Publicación de @${post.author.handle}`, [['🔗 Compartir enlace', () => share(post)], ...(post.mine ? [['🗑️ Eliminar', async () => { if (!confirm('¿Eliminar esta publicación?')) return; await call('posts/' + post.id, 'DELETE'); if (location.hash === '#p=' + post.id) location.hash = 'muro'; else for (const element of document.querySelectorAll(`#wall [data-post="${post.id}"]`)) element.remove(); notice('Publicación eliminada.'); }, 'danger']] : [['🔇 Silenciar a @' + esc(post.author.handle), () => hide(post.author.handle, 'silencio', true)], ['🚫 Bloquear a @' + esc(post.author.handle), () => hide(post.author.handle, 'bloqueo', true), 'danger'], ['🚩 Denunciar', () => report('post', String(post.id)), 'danger']])]);
+      if (act === 'menu') menu(`Publicación de @${post.author.handle}`, [['🔗 Compartir enlace', () => share(post)], ...(post.mine ? [['✏️ Editar', () => compose({ edit: post })], ['🗑️ Eliminar', async () => { if (!confirm('¿Eliminar esta publicación?')) return; await call('posts/' + post.id, 'DELETE'); if (location.hash === '#p=' + post.id) location.hash = 'muro'; else for (const element of document.querySelectorAll(`#wall [data-post="${post.id}"]`)) element.remove(); notice('Publicación eliminada.'); }, 'danger']] : [['🔇 Silenciar a @' + esc(post.author.handle), () => hide(post.author.handle, 'silencio', true)], ['🚫 Bloquear a @' + esc(post.author.handle), () => hide(post.author.handle, 'bloqueo', true), 'danger'], ['🚩 Denunciar', () => report('post', String(post.id)), 'danger']])]);
       return;
     }
     if (target.closest('a, button')) { if (target.closest('#wall-me') && !me) { event.preventDefault(); openProfile(); } return; }

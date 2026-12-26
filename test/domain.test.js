@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addComment,eventInput,enroll,publicGroup} from '../src/domain.js';
+import {addComment,editComment,eventInput,enroll,publicGroup} from '../src/domain.js';
 import {ensureMember} from '../src/access.js';
 test('aforo, espera por orden, duplicados y promoción al darse de baja',()=>{
  const event=eventInput({title:'Cena',place:'Centro',date:'2099-01-01',capacity:1,category:'cena'});
@@ -70,4 +70,11 @@ test('aplica el límite del grupo en una única admisión y no filtra al creador
  assert.equal(JSON.stringify(publicGroup(group,guest)).includes(guest),false);
  group.members=Array.from({length:2000},(_,index)=>({id:String(index),token:`member-${index}`,name:'Miembro'}));
  assert.throws(()=>ensureMember(group,guest,'Bea'),/límite de miembros/);
+});
+test('cada persona edita solo sus comentarios',()=>{
+ const event={};addComment(event,'ana','Ana','Llevo tortilla');const [comment]=event.comments;
+ assert.throws(()=>editComment(event,'bea',comment.id,'x'),/tus comentarios/);
+ assert.throws(()=>editComment(event,'ana',comment.id,' '));
+ editComment(event,'ana',comment.id,'Llevo tortilla #picoteo');
+ assert.equal(comment.text,'Llevo tortilla #picoteo');assert.equal(comment.edited,true);
 });

@@ -1,6 +1,6 @@
 import { denied } from './consent.js';
 import dailyNews from './noticias.json' with { type: 'json' };
-import { text, eventInput, enroll, addComment, publicGroup, ageFits } from './domain.js';
+import { text, eventInput, enroll, addComment, editComment, publicGroup, ageFits } from './domain.js';
 import { CAPITALS, cityCoords } from './cities.js';
 import { migrate, isAdmin, isMember, canRead, ensureMember, linkLegacyIdentity, setAccess, groupPreview, createInvite, requestEntry, resolveRequest, leaveGroup } from './access.js';
 import { slugify, namesRequest } from './names.js';
@@ -318,7 +318,7 @@ async function wallRoute(request, env, url, account) {
     await reportsRequest(env, '/add', { report: { kind: body.kind, targetId, reason: body.reason, reasonLabel: REPORT_REASONS[body.reason], note: typeof body.note === 'string' ? body.note.trim().slice(0, 500) : '', groupName: 'Muro', slug: '', content, groupId: '', reporterId: account.id, reporterName: account.name || '', reporterEmail: account.email || '' } });
     return json({ ok: true, message: 'Gracias. Hemos recibido la denuncia y la revisaremos lo antes posible.' });
   }
-  if (!/^\/(?:yo|feed|buscar|actividad|fotos\/\d{1,15}|posts(?:\/\d{1,15}(?:\/(?:gusta|republica))?)?|perfil\/[a-z0-9_]{3,20}(?:\/(?:sigue|bloqueo|silencio))?)$/i.test(path)) return json({ error: 'Ruta no encontrada.' }, 404);
+  if (!/^\/(?:yo|feed|buscar|sugerir|actividad|fotos\/\d{1,15}|posts(?:\/\d{1,15}(?:\/(?:gusta|republica))?)?|perfil\/[a-z0-9_]{3,20}(?:\/(?:sigue|bloqueo|silencio))?)$/i.test(path)) return json({ error: 'Ruta no encontrada.' }, 404);
   let body;
   if (request.method !== 'GET') {
     let data; try { data = JSON.parse(await request.text() || '{}'); } catch { return json({ error: 'Datos no válidos.' }, 400); }
@@ -356,7 +356,7 @@ async function chatRoute(request, env, url, groupId, account) {
     await reportsRequest(env, '/add', { report: { kind: 'message', targetId: String(Number(body.targetId)), reason: body.reason, reasonLabel: REPORT_REASONS[body.reason], note: typeof body.note === 'string' ? body.note.trim().slice(0, 500) : '', groupName: access.group.name, slug: access.group.slug, content, groupId, reporterId: account.id, reporterName: account.name || '', reporterEmail: account.email || '' } });
     return json({ ok: true, message: 'Gracias. Hemos recibido la denuncia y la revisaremos lo antes posible.' });
   }
-  const { members, ...rest } = access, posting = path === 'messages' && request.method === 'POST';
+  const { members, ...rest } = access, posting = (path === 'messages' && request.method === 'POST') || (path.startsWith('messages/') && request.method === 'PUT');
   const headers = { ...(path === 'ws' ? { Upgrade: request.headers.get('Upgrade') || '' } : {}) };
   // La lista de miembros solo hace falta al escribir (menciones y avisos). Va en el cuerpo porque puede ser larga.
   let body;
@@ -598,6 +598,10 @@ export class Group {
               if (!wasEnrolled) await analyticsRequest(this.env, { type: 'signup', groupId: new URL(request.url).pathname.split('/')[3], memberId: token, city: event.city, place: event.place, date: event.date });
             }
             else if (path.length === 3 && path[2] === 'participants' && request.method === 'DELETE') event.participants = event.participants.filter(p => p.token !== token);
+            else if (path.length === 4 && path[2] === 'comments' && request.method === 'PATCH') {
+              if (group.closed) throw new Error('El grupo está cerrado y no admite cambios.');
+              editComment(event, token, path[3], body.text);
+            }
             else if (path.length === 2 && request.method === 'PATCH') {
               if (!isAdmin(group, token) && event.creatorToken !== token) return json({ error: 'Solo quien creó la quedada o un administrador puede editarla.' }, 403);
               const updated = eventInput(body);

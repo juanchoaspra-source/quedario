@@ -109,3 +109,4 @@ header .tagline{margin-left:22px}.hero-actions{gap:10px}
 .values{display:flex;align-items:center;gap:8px;margin-left:auto;margin-right:14px}.values img{display:block;width:28px;height:28px}
 footer .values{margin:0 0 12px;gap:10px;font-size:14px;color:#2b1719}
 @media(max-width:600px){header .values{gap:6px;margin-right:10px}header .values img{width:24px;height:24px}}
+.post-suggest,.wall-tags{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.post-suggest[hidden]{display:none}.post-suggest button{white-space:nowrap;min-height:38px;padding:7px 12px}.post-suggest span{margin-left:6px}.post-suggest span,.wall-tags span{color:#745a5b;font-weight:400}.wall-tags{flex-wrap:wrap}.wall-tags a{background:#fff;border:1px solid #eed3d5;border-radius:18px;padding:9px 13px;color:#6a1b9a;font-weight:600;text-decoration:none}.comment-edit textarea{width:100%}

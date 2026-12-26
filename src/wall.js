@@ -9,6 +9,10 @@ const json = (data, status = 200) => Response.json(data, { status });
 const fail = (error, status = 400, extra = {}) => json({ error, ...extra }, status);
 const clean = (value, size) => typeof value === 'string' ? value.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b\u200c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, size) : '';
 const plain = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Etiquetas: # al principio o tras un espacio. Se comparan sin mayúsculas ni acentos.
+const TAG = /(?:^|[\s(])#([\p{L}\d_]{2,40})/gu;
+const tagsIn = text => [...text.matchAll(TAG)].map(match => match[1]);
+const mentionsIn = text => [...new Set([...text.matchAll(/(?:^|[^\w@])@([a-z0-9_]{3,20})/gi)].map(match => match[1].toLowerCase()))].slice(0, 10);
 const RESERVED = new Set(['quedario', 'admin', 'administrador', 'soporte', 'ayuda', 'moderador', 'moderacion', 'oficial', 'seguridad', 'todos']);
 
 // Orden de «Para ti». Regla única para todo el mundo: reciente, con conversación, de tu ciudad o de gente a la que sigues.
@@ -47,9 +51,18 @@ export class Wall {
       "CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, source TEXT NOT NULL, url TEXT NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', again INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pendiente', at INTEGER, post INTEGER, created INTEGER NOT NULL)",
       'CREATE TABLE IF NOT EXISTS news_batches (id TEXT PRIMARY KEY)',
     ]) this.sql.exec(query);
+    try { this.sql.exec('ALTER TABLE posts ADD COLUMN edited INTEGER'); } catch { /* La columna ya existe. */ }
+    this.tagOldNews();
     // La cuenta oficial ya creada toma siempre la presentación vigente.
     this.sql.exec('UPDATE profiles SET bio = ? WHERE account = ? AND bio <> ?', OFFICIAL_PROFILE.bio, OFFICIAL, OFFICIAL_PROFILE.bio);
   }
+  // Una sola vez: pone las etiquetas a las noticias que se publicaron antes de que existieran.
+  tagOldNews() {
+    if (this.row("SELECT 1 AS x FROM news_batches WHERE id = 'etiquetas-1'")) return;
+    for (const item of this.rows("SELECT n.* FROM news n JOIN posts p ON p.id = n.post WHERE n.status = 'publicada' AND p.deleted = 0")) this.rewrite(item.post, newsPost(item));
+    this.sql.exec("INSERT INTO news_batches (id) VALUES ('etiquetas-1')");
+  }
+  rewrite(id, text) { this.sql.exec('UPDATE posts SET text = ?, plain = ?, edited = ? WHERE id = ? AND text <> ?', text, plain(text), Date.now(), id, text); }
   rows(query, ...params) { return this.sql.exec(query, ...params).toArray(); }
   row(query, ...params) { return this.rows(query, ...params)[0]; }
   profile(account) { return this.row('SELECT * FROM profiles WHERE account = ?', account); }
@@ -63,7 +76,7 @@ export class Wall {
   view(post, me, blocked, { nested = false, by } = {}) {
     const author = post && this.profile(post.account);
     if (!post || post.deleted || !author || author.suspended || blocked.has(post.account)) return { id: post?.id ?? 0, gone: true };
-    const base = { id: post.id, author: this.person(author), text: post.text, photos: JSON.parse(post.photos), createdAt: post.created, ...(post.event ? { event: JSON.parse(post.event) } : {}) };
+    const base = { id: post.id, author: this.person(author), text: post.text, photos: JSON.parse(post.photos), createdAt: post.created, ...(post.edited ? { edited: true } : {}), ...(post.event ? { event: JSON.parse(post.event) } : {}) };
     if (nested) return base;
     const parent = post.reply && this.row('SELECT p.handle, o.account FROM posts o JOIN profiles p ON p.account = o.account WHERE o.id = ? AND o.deleted = 0 AND p.suspended = 0', post.reply);
     return { ...base, likes: post.likes, reposts: post.reposts, replies: post.replies, mine: post.account === me,
@@ -189,12 +202,30 @@ export class Wall {
       const posts = this.rows(`SELECT * FROM posts WHERE account = ? AND deleted = 0 AND reply IS ${answers ? 'NOT NULL' : 'NULL'} AND id < ? ORDER BY id DESC LIMIT ?`, who.account, before, PAGE);
       return json({ profile, posts: this.listing(posts, account, blocked), next: posts.length === PAGE ? posts.at(-1).id : 0 });
     }
+    // Sugerencias mientras se escribe: @personas o #etiquetas; sin nada escrito, las etiquetas más usadas.
+    if (area === 'sugerir' && method === 'GET') {
+      const raw = clean(url.searchParams.get('q') || '#', 41), start = plain(raw.slice(1));
+      if (raw[0] === '@') {
+        const like = start.replace(/[\\%_]/g, '\\$&');
+        const people = this.rows("SELECT * FROM profiles WHERE suspended = 0 AND account <> ? AND (plain LIKE ? ESCAPE '\\' OR plain LIKE ? ESCAPE '\\') ORDER BY followers DESC, created DESC LIMIT 20", account, like + '%', '% ' + like + '%');
+        return json({ people: people.filter(item => !hide.all.has(item.account)).slice(0, 6).map(item => this.person(item)) });
+      }
+      const tags = new Map();
+      for (const post of this.rows("SELECT o.account, o.text FROM posts o JOIN profiles p ON p.account = o.account WHERE o.deleted = 0 AND p.suspended = 0 AND o.text LIKE '%#%' ORDER BY o.id DESC LIMIT 1000")) {
+        if (hide.all.has(post.account)) continue;
+        for (const [key, tag] of new Map(tagsIn(post.text).map(tag => [plain(tag), tag]))) if (key.startsWith(start)) { const known = tags.get(key); if (known) known.count++; else tags.set(key, { tag, count: 1 }); }
+      }
+      return json({ tags: [...tags.values()].sort((a, b) => b.count - a.count).slice(0, 8) });
+    }
     if (area === 'buscar' && method === 'GET') {
       const words = plain(clean(url.searchParams.get('q') || '', 60)), like = `%${words.replace(/[\\%_]/g, '\\$&')}%`;
       const people = this.rows(`SELECT * FROM profiles WHERE suspended = 0 AND account <> ? ${words ? "AND plain LIKE ? ESCAPE '\\'" : 'AND account <> ?'} ORDER BY followers DESC, created DESC LIMIT 12`, account, words ? like.replace('%@', '%') : OFFICIAL).filter(item => !hide.all.has(item.account));
       // Solo se busca en lo más reciente, para que siga siendo rápido cuando haya mucho publicado.
-      const posts = words ? this.rows("SELECT * FROM posts WHERE id > (SELECT COALESCE(MAX(id), 0) FROM posts) - 5000 AND deleted = 0 AND plain LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 30", like).filter(post => !hide.all.has(post.account)) : this.rows('SELECT * FROM posts WHERE deleted = 0 AND reply IS NULL ORDER BY id DESC LIMIT 30').filter(post => !hide.all.has(post.account));
-      return json({ people: people.map(item => ({ ...this.person(item), bio: item.bio, followers: item.followers, followed: !!this.row('SELECT 1 AS x FROM follows WHERE account = ? AND target = ?', account, item.account) })), posts: this.listing(posts, account, blocked) });
+      const before = Number(url.searchParams.get('desde')) || Number.MAX_SAFE_INTEGER, tag = words.match(/^#([\p{L}\d_]{2,40})$/u)?.[1];
+      const found = words ? this.rows("SELECT * FROM posts WHERE id > (SELECT COALESCE(MAX(id), 0) FROM posts) - 5000 AND id < ? AND deleted = 0 AND plain LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 30", before, like) : [];
+      // Una etiqueta se busca entera: #mar no saca #martes.
+      const posts = words ? found.filter(post => !hide.all.has(post.account) && (!tag || tagsIn(post.plain).includes(tag))) : this.rows('SELECT * FROM posts WHERE deleted = 0 AND reply IS NULL ORDER BY id DESC LIMIT 30').filter(post => !hide.all.has(post.account));
+      return json({ people: people.map(item => ({ ...this.person(item), bio: item.bio, followers: item.followers, followed: !!this.row('SELECT 1 AS x FROM follows WHERE account = ? AND target = ?', account, item.account) })), posts: this.listing(posts, account, blocked), next: found.length === 30 ? found.at(-1).id : 0 });
     }
     if (area === 'actividad' && method === 'GET') {
       const items = this.rows('SELECT * FROM activity WHERE account = ? ORDER BY id DESC LIMIT 60', account), seen = me?.seen || 0;
@@ -225,8 +256,21 @@ export class Wall {
       const tell = (who, kind) => { if (!told.has(who)) { told.add(who); this.notify(who, me, kind, made); } };
       if (parent) { this.sql.exec('UPDATE posts SET replies = replies + 1 WHERE id = ?', parent.id); tell(parent.account, 'responde'); }
       if (quoted) tell(quoted.account, 'cita');
-      for (const [, handle] of [...text.matchAll(/(?:^|[^\w@])@([a-z0-9_]{3,20})/gi)].slice(0, 10)) { const who = this.byHandle(handle); if (who && !blocked.has(who.account)) tell(who.account, 'menciona'); }
+      for (const handle of mentionsIn(text)) { const who = this.byHandle(handle); if (who && !blocked.has(who.account)) tell(who.account, 'menciona'); }
       return json({ post: this.view(this.post(made), account, blocked) });
+    }
+    // Editar cambia solo el texto. Se marca como editada y se avisa a quien se mencione por primera vez.
+    if (area === 'posts' && id && !act && method === 'PUT') {
+      const post = this.post(id), text = clean(body.text, MAX_TEXT + 1).replace(/\n{3,}/g, '\n\n');
+      if (!post || post.deleted) return fail('Esa publicación ya no existe.', 404);
+      if (post.account !== account) return fail('Solo puedes editar tus publicaciones.', 403);
+      if (text.length > MAX_TEXT) return fail(`El máximo son ${MAX_TEXT} caracteres.`);
+      if (!text && post.photos === '[]' && !post.event && !post.quote) return fail('Escribe algo antes de guardar.');
+      if (this.tooFast(account, 'edita', 10, 60000)) return fail('Vas muy rápido. Espera un poco.', 429);
+      this.rewrite(post.id, text);
+      const old = mentionsIn(post.text);
+      for (const handle of mentionsIn(text)) { const who = !old.includes(handle) && this.byHandle(handle); if (who && !blocked.has(who.account)) this.notify(who.account, me, 'menciona', post.id); }
+      return json({ post: this.view(this.post(id), account, blocked) });
     }
     if (area === 'posts' && id && method === 'DELETE') {
       const post = this.post(id);
@@ -318,6 +362,14 @@ export class Wall {
       this.sql.exec("UPDATE news SET status = 'descartada' WHERE id = ?", item.id);
       return json({ ok: true, done: 'Noticia retirada del muro.' });
     }
+    if (body.action === 'editar') {
+      const item = pick('publicada') || pick('programada');
+      if (!item) return fail('Esa noticia ya no se puede editar.', 409);
+      let news; try { news = newsInput({ ...item, text: body.text }); } catch (error) { return fail(error.message); }
+      this.sql.exec('UPDATE news SET text = ? WHERE id = ?', news.text, item.id);
+      if (item.status === 'publicada') this.rewrite(item.post, newsPost(news));
+      return json({ ok: true, done: 'Noticia corregida.' });
+    }
     if (body.action !== 'ver') return fail('Acción no válida.');
     return json({ waiting: this.rows("SELECT * FROM news WHERE status = 'pendiente' ORDER BY id"), planned: this.rows("SELECT * FROM news WHERE status = 'programada' ORDER BY at"), published: this.rows("SELECT * FROM news WHERE status = 'publicada' ORDER BY at DESC LIMIT 30") });
   }
@@ -336,7 +388,7 @@ export class Wall {
     if (order === 'noticias') return this.news(body);
     if (order === 'tanda') return this.batch(body);
     // Página abierta: solo noticias publicadas de la cuenta oficial, nunca lo que escribe la gente.
-    if (order === 'noticia') return json({ news: this.row("SELECT n.text, n.source, n.url, n.date, n.post FROM news n JOIN posts p ON p.id = n.post WHERE n.post = ? AND n.status = 'publicada' AND p.deleted = 0 AND p.account = ?", Number(body.id) || 0, OFFICIAL) || null });
+    if (order === 'noticia') return json({ news: this.row("SELECT n.text, n.source, n.url, n.date, n.kind, n.post FROM news n JOIN posts p ON p.id = n.post WHERE n.post = ? AND n.status = 'publicada' AND p.deleted = 0 AND p.account = ?", Number(body.id) || 0, OFFICIAL) || null });
     // 2 = oculto por bloqueo de la cuenta; así, al desbloquear no se levanta una suspensión del perfil (1).
     if (order === 'cuenta') {
       this.sql.exec('UPDATE profiles SET suspended = ? WHERE account = ? AND suspended = ?', body.on ? 2 : 0, body.account, body.on ? 0 : 2);

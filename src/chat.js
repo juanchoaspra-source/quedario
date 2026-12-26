@@ -26,6 +26,7 @@ export class Chat {
   }
   init() {
     this.sql.exec("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'texto', text TEXT NOT NULL DEFAULT '', reply INTEGER, photo INTEGER, event TEXT, mentions TEXT NOT NULL DEFAULT '[]', created INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, reported INTEGER NOT NULL DEFAULT 0)");
+    try { this.sql.exec('ALTER TABLE messages ADD COLUMN edited INTEGER'); } catch { /* La columna ya existe. */ }
     this.sql.exec('CREATE TABLE IF NOT EXISTS photos (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, data BLOB NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS reactions (message INTEGER NOT NULL, token TEXT NOT NULL, emoji TEXT NOT NULL, PRIMARY KEY (message, token))');
     this.sql.exec("CREATE TABLE IF NOT EXISTS people (token TEXT PRIMARY KEY, last INTEGER NOT NULL DEFAULT 0, notify TEXT NOT NULL DEFAULT '')");
@@ -51,7 +52,7 @@ export class Chat {
       entry.count++; if (item.token === token) entry.mine = true;
     }
     const original = message.reply && this.row('SELECT id, name, text, photo, deleted FROM messages WHERE id = ?', message.reply);
-    return { ...base, text: message.text, ...(message.photo ? { photo: message.photo } : {}), ...(message.event ? { eventId: message.event } : {}), reactions, mentionsMe: JSON.parse(message.mentions).includes(token),
+    return { ...base, text: message.text, ...(message.edited ? { edited: true } : {}), ...(message.photo ? { photo: message.photo } : {}), ...(message.event ? { eventId: message.event } : {}), reactions, mentionsMe: JSON.parse(message.mentions).includes(token),
       ...(original ? { reply: { id: original.id, name: original.name, text: original.deleted ? 'Mensaje eliminado' : original.text.slice(0, 140) || (original.photo ? '📷 Foto' : '') } } : {}) };
   }
   broadcast(id) {
@@ -151,6 +152,21 @@ export class Chat {
       if (body.emoji) this.sql.exec('INSERT INTO reactions (message, token, emoji) VALUES (?, ?, ?) ON CONFLICT (message, token) DO UPDATE SET emoji = excluded.emoji', message.id, token, body.emoji);
       else this.sql.exec('DELETE FROM reactions WHERE message = ? AND token = ?', message.id, token);
       return json({ message: this.view(this.broadcast(message.id), token) });
+    }
+    // Editar cambia solo el texto. Se marca como editado y se avisa a quien se mencione por primera vez.
+    if (area === 'messages' && method === 'PUT') {
+      const message = this.row('SELECT * FROM messages WHERE id = ? AND deleted = 0', Number(id)), text = typeof body.text === 'string' ? body.text.trim() : '';
+      if (!message) return fail('Ese mensaje ya no existe.', 404);
+      if (message.token !== token || message.kind !== 'texto') return fail('Solo puedes editar tus mensajes.', 403);
+      if (text.length > MAX_TEXT) return fail(`El mensaje es demasiado largo: el máximo son ${MAX_TEXT} caracteres.`);
+      if (!text && !message.photo) return fail('Escribe un mensaje.');
+      if (this.tooFast(token)) return fail('Vas muy rápido. Espera unos segundos.', 429);
+      const members = Array.isArray(body.members) ? body.members : [], wanted = Array.isArray(body.mentions) ? body.mentions.slice(0, 20) : [];
+      const mentions = members.filter(member => wanted.includes(member.id)).map(member => member.token), old = JSON.parse(message.mentions), fresh = mentions.filter(item => !old.includes(item));
+      if (text !== message.text) this.sql.exec('UPDATE messages SET text = ?, mentions = ?, edited = ? WHERE id = ?', text, JSON.stringify(mentions), Date.now(), message.id);
+      const changed = this.broadcast(message.id);
+      if (fresh.length) this.ctx.waitUntil(this.notify(changed, access.group, fresh, fresh));
+      return json({ message: this.view(changed, token) });
     }
     if (area === 'messages' && method === 'POST') {
       const text = typeof body.text === 'string' ? body.text.trim() : '';

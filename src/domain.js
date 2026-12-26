@@ -68,9 +68,16 @@ export function addComment(event, token, name, value) {
   if (event.comments.length >= 500) throw new Error('Esta actividad ya tiene el máximo de 500 comentarios.');
   event.comments.push({ id: crypto.randomUUID(), token, name: text(name, 60), text: comment, createdAt: new Date().toISOString() });
 }
+export function editComment(event, token, id, value) {
+  const comment = (event.comments || []).find(item => item.id === id);
+  if (!comment) throw new Error('Ese comentario ya no existe.');
+  if (comment.token !== token) throw new Error('Solo puedes editar tus comentarios.');
+  const next = text(value, 500);
+  if (next !== comment.text) { comment.text = next; comment.edited = true; }
+}
 export function publicGroup(group, token) {
   return { name: group.name, city: group.city || '', slug: group.slug, platform: group.platform || 'whatsapp', owner: isAdmin(group, token), creator: group.owner === token, access: group.access || 'privado', public: group.access === 'abierto', general: !!group.general, closed: !!group.closed, member: (group.members || []).some(member => member.token === token),
     ...(isAdmin(group, token) ? { requests: (group.requests || []).map(({ id, name, message, invitedBy, createdAt }) => ({ id, name, message, invitedBy, createdAt })) } : {}),
     members: (group.members || []).map(member => ({ id: member.id, name: member.name, admin: isAdmin(group, member.token), mine: member.token === token })),
-    events: group.events.map(({ creatorToken, ...event }) => ({ ...event, canEdit: isAdmin(group, token) || creatorToken === token, canCancel: isAdmin(group, token) || creatorToken === token, participants: event.participants.map((participant, index) => ({ name: participant.name, mine: participant.token === token, waiting: index >= event.capacity })), comments: (event.comments || []).map(comment => ({ id: comment.id, name: comment.name, text: comment.text, createdAt: comment.createdAt, mine: comment.token === token })) })) };
+    events: group.events.map(({ creatorToken, ...event }) => ({ ...event, canEdit: isAdmin(group, token) || creatorToken === token, canCancel: isAdmin(group, token) || creatorToken === token, participants: event.participants.map((participant, index) => ({ name: participant.name, mine: participant.token === token, waiting: index >= event.capacity })), comments: (event.comments || []).map(comment => ({ id: comment.id, name: comment.name, text: comment.text, createdAt: comment.createdAt, ...(comment.edited ? { edited: true } : {}), mine: comment.token === token })) })) };
 }
