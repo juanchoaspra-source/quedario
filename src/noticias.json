@@ -1,329 +1,567 @@
 {
- "tanda": "2026-12-26-e",
- "cada": 12,
+ "tanda": "2026-12-26-f",
+ "cada": 14,
  "noche": true,
  "items": [
   {
    "kind": "derechas",
-   "date": "2026-12-25",
-   "source": "El País",
-   "url": "https://elpais.com/expres/2026-12-25/el-gobierno-de-ayuso-vuelve-a-aprobar-400-millones-para-quiron-y-ribera-salud-y-evita-mencionarlo-ante-los-medios.html",
-   "text": "🏥 El Gobierno de Ayuso aprueba 426 millones para hospitales privados gestionados por Quirón y Ribera Salud, y evita contarlo en la rueda de prensa. El invierno pasado ya ocurrió con otros 500 millones."
+   "date": "2026-12-26",
+   "source": "La 7 TV",
+   "url": "https://www.la7tv.es/politica/francisco-lucas-exige-pp-que-explique-que-implica-remigracion/20261226164817077545.html",
+   "text": "🎄 El PSOE de Murcia pide al PP que se preocupe menos por los villancicos de los bares y explique qué implica la «remigración» de la que habla con Vox."
   },
   {
    "kind": "izquierdas",
    "date": "2026-12-26",
-   "source": "El Diario de Asturias",
-   "url": "https://eldiariodeasturias.com/asturias/asturias-alcanzara-un-maximo-historico-de-286-plazas-de-formacion-sanitaria-especializada-en-2027-2/",
-   "text": "🩺 Más médicos y enfermeras en formación: Asturias ofrecerá 286 plazas sanitarias especializadas en 2027, un máximo desde 2019 y 16 más que este año."
+   "source": "Cover Talavera",
+   "url": "https://www.covertalavera.com/plan-salud-castilla-la-mancha-2030/",
+   "text": "🩺 Castilla-La Mancha aprueba su Plan de Salud hasta 2030, con más prevención, hábitos saludables y calidad en la atención."
   },
   {
    "kind": "derechas",
-   "date": "2026-12-25",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/andalucia/juanma-moreno-vira-espana-vox-contestacion-izquierdas-dios-guarde-sanchismo-anos_1_13727451.html",
-   "text": "↪️ Juanma Moreno (PP) acelera su giro hacia Vox desde las elecciones: «prioridad nacional», retirada de fondos a sindicatos y ONG y cierre de la Oficina andaluza Contra el Cambio Climático."
+   "date": "2026-12-26",
+   "source": "Murcia Actualidad",
+   "url": "https://www.murciaactualidad.com/region/francisco-lucas-reclama-pp-explicaciones-asumir-concepto-remigracion-vox/20261226174009041209.html",
+   "text": "🗣️ ¿Qué es la «remigración»? El líder del PSOE murciano, Francisco Lucas, reclama al PP que aclare hasta dónde llega su acercamiento a Vox en inmigración."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-26",
+   "source": "Cartagena Actualidad",
+   "url": "https://www.cartagenaactualidad.com/region/francisco-lucas-acusa-pp-asumir-discurso-odio-vox-alerta-riesgo-convivencia/20261226173914235412.html",
+   "text": "🤝 «Que no señalen a quienes vienen de fuera»: el socialista Francisco Lucas acusa al PP murciano de asumir el discurso de Vox y avisa del riesgo para la convivencia."
   },
   {
    "kind": "izquierdas",
    "date": "2026-12-26",
-   "source": "Faro de Vigo",
-   "url": "https://www.farodevigo.es/gran-vigo/2026/12/26/concello-vigo-gestiono-ano-18-137842179.html",
-   "text": "🔑 Vigo ha facilitado este año un hogar a 58 personas en situación vulnerable, 24 de ellas menores, gracias a 18 viviendas cedidas por propietarios y entidades."
+   "source": "El Cronista",
+   "url": "https://www.cronista.com/espana/economia-finanzas/barcelona-ya-ha-recibido-211-solicitudes-para-vetar-pisos-turisticos-y-amplia-el-plazo-de-las-ayudas-hasta-2027/",
+   "text": "🏙️ 211 comunidades de vecinos ya han pedido la ayuda de Barcelona para vetar pisos turísticos, y el Ayuntamiento amplía el plazo a todo 2027."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-26",
+   "source": "Valladolid Plural",
+   "url": "https://www.valladolidplural.com/valladolid/psoe-valladolid-pide-intervencion-integral-colegio-garcia-quintana-deterioro-instalaciones/20261226124134075244.html",
+   "text": "🏫 Suelos rotos, humedades y grietas: el PSOE pide al gobierno de PP y Vox en Valladolid una reforma integral del colegio público García Quintana."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-26",
+   "source": "elDiario.es",
+   "url": "https://www.eldiario.es/comunitat-valenciana/valencia/valencia-da-baja-caducidad-4-400-extranjeros-padron-mes-acabe-plazo-pedir-voto_1_13753484.html",
+   "text": "🗳️ València da de baja del padrón a 4.400 vecinos extranjeros por no renovar el trámite, como marca la ley estatal, a un mes de que acabe el plazo para pedir el voto en las municipales. Gobierna el PP."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-26",
+   "source": "El Cotidiano",
+   "url": "https://elcotidiano.es/barcelona-ayudas-estatutos-pisos-turisticos-2027/",
+   "text": "🚪 ¿Tu escalera no quiere pisos turísticos? Barcelona seguirá pagando en 2027 la mitad de los trámites: hasta 2.500 euros por comunidad."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-25",
+   "source": "El Diario Montañés",
+   "url": "https://www.eldiariomontanes.es/cantabria/oposicion-reprocha-buruaga-mensaje-alejado-realidad-cantabra-20261226073947-nt.html",
+   "text": "🏔️ La oposición no reconoce la Cantabria que pinta Buruaga (PP) en su mensaje de Navidad: le reprochan el problema de la vivienda y las listas de espera sanitarias."
   },
   {
    "kind": "derechas",
    "date": "2026-12-25",
    "source": "elDiario.es",
-   "url": "https://www.eldiario.es/comunitat-valenciana/sindicatura-cuestiona-78-millones-sean-suficientes-pagar-pufo-pp-obliga-demoler-rascacielos-benidorm_1_13758243.html",
-   "text": "🏗️ Derribar dos rascacielos ilegales en Benidorm puede salir aún más caro a la Generalitat Valenciana, avisa la Sindicatura de Comptes. Los autorizó un conseller del PP dentro de la zona protegida de la costa."
+   "url": "https://www.eldiario.es/politica/caso-montoro-espera-montoro-competencia-resuelta-juez-citara-principales-imputados_1_13756856.html",
+   "text": "🔎 El caso Montoro ya tiene juzgado definitivo y espera al exministro de Hacienda del PP, investigado por presuntas leyes a medida para empresas clientes del despacho que fundó."
   },
   {
    "kind": "izquierdas",
    "date": "2026-12-25",
-   "source": "Cuenca News",
-   "url": "https://www.cuencanews.es/noticia/117279/provincia/las-66-viviendas-de-mayores-de-la-provincia-podran-beneficiarse-de-nuevas-subvenciones-autonomicas.html",
-   "text": "👵 Castilla-La Mancha sube de 28.000 a 42.000 euros la ayuda máxima a las viviendas de mayores. CCOO pide que la mejora llegue también a sus trabajadoras y trabajadores."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-25",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/aragon/economia/gobierno-aragon-deja-ejecutar-40-inspecciones-programadas-granjas-cerdos-falta-personal_1_13753846.html",
-   "text": "🐖 El Gobierno de Aragón, del PP, dejó sin hacer casi el 40 % de las inspecciones previstas en granjas de cerdos: 38 de 97. Lo achaca a la carga de trabajo y a la falta de personal."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-24",
-   "source": "Albacete Abierto",
-   "url": "https://www.albaceteabierto.es/noticia/80917/albacete/castilla-la-mancha-convoca-ayudas-de-2027-para-la-atencion-a-mayores.html",
-   "text": "🤲 Castilla-La Mancha convoca las ayudas de 2027 para atender a personas mayores: hasta 23,6 millones para ayuntamientos y otras entidades locales y 3,3 para entidades sociales y universidades."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-25",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/castilla-la-mancha/social/tamador-akel-cooperante-preocupa-cambie-apoyo-espana-palestina-gobierno-pp-vox_1_13749922.html",
-   "text": "🕊️ «Nos preocupa que cambie el apoyo de España a Palestina»: es el temor de la cooperante Tamador Akel ante un futuro Gobierno de PP y Vox."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-24",
-   "source": "Andalucía Información",
-   "url": "https://www.andaluciainformacion.es/jaen/andalucia-jaen-masjaen-total-45-ayuntamientos-adecuara-espacios-proyectos-empresariales-apoyo-diputacion/202612241440123574298.html",
-   "text": "🧰 45 ayuntamientos de la provincia de Jaén prepararán locales públicos para autónomos y pequeñas empresas con casi 1,2 millones de la Diputación, pensados para dar vida a los pueblos."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-24",
-   "source": "El País",
-   "url": "https://elpais.com/expres/2026-12-24/la-fiscalia-europea-pide-al-supremo-investigar-al-diputado-de-vox-salpicado-por-el-presunto-fraude-de-fondos-comunitarios.html",
-   "text": "🇪🇺 Claves del caso de los asistentes de Vox en Europa: la Fiscalía Europea investiga si se usaron mal fondos de la Eurocámara y pide al Supremo poder investigar a un diputado. Vox lo niega y dice que todo es legal."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-23",
-   "source": "La Nueva España",
-   "url": "https://www.lne.es/asturias/2026/12/23/oficial-barbon-podra-sacar-adelante-137787891.html",
-   "text": "🌿 Asturias tendrá presupuesto en 2027: PSOE, IU y Somos Asturies suman para sacar adelante 7.254 millones, con nuevas medidas de vivienda. PP, Vox y Foro los rechazan."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-24",
-   "source": "The Objective",
-   "url": "https://theobjective.com/espana/politica/2026-12-24/oscar-lopez-ayuso-desviar-dinero-quiron-aprobar-pagos-425-millones/",
-   "text": "💸 Óscar López (PSOE) acusa a Ayuso de desviar dinero a la sanidad privada tras aprobar más de 425 millones en pagos a Quirón y Ribera Salud, y pide explicaciones sobre la partida de la que salen."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-23",
-   "source": "Cadena SER",
-   "url": "https://cadenaser.com/cmadrid/2026/12/23/menus-gratuitos-y-acompanamiento-en-navidad-para-los-mayores-de-fuenlabrada-ser-madrid-sur/",
-   "text": "🍲 Nadie solo en Navidad: Fuenlabrada lleva menús gratuitos y compañía a 186 personas mayores, dependientes o sin red familiar."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-24",
-   "source": "El Periódico",
-   "url": "https://www.elperiodico.com/es/politica/20261224/vox-presiona-pp-recortes-igualdad-137806994",
-   "text": "✂️ Vox pide mover 7,7 millones para apoyar el presupuesto de Sevilla del alcalde del PP, José Luis Sanz, con recortes en igualdad, cultura, ONG y cambio climático. La respuesta se espera el 28 de diciembre."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-23",
-   "source": "Tot L’Hospitalet",
-   "url": "https://www.tot-hospitalet.cat/en-portada/lhospitalet-aprueba-el-presupuesto/",
-   "text": "🌳 L’Hospitalet aprueba 375,6 millones para 2027 con el voto del PSC y la abstención de Comuns: habrá 1,5 millones para mejorar la temperatura en los colegios y dos nuevos refugios climáticos."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-24",
-   "source": "El Periódico",
-   "url": "https://www.elperiodico.com/es/politica/20261224/constitucional-vox-zarandean-final-ano-llorca-corts-137806914",
-   "text": "🌪️ Fin de año movido para Pérez Llorca (PP) en les Corts: la izquierda le reprocha el freno del Constitucional a su ley de acompañamiento y Vox le enseña los dientes."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-23",
-   "source": "Albacete Abierto",
-   "url": "https://www.albaceteabierto.es/noticia/80908/albacete/castilla-la-mancha-aprueba-24-millones-para-autonomos-y-312-millones-para-empleo-de-personas-con-discapacidad.html",
-   "text": "♿ Castilla-La Mancha aprueba 31,2 millones para el empleo de personas con discapacidad y otros 24 para la tarifa plana de autónomos."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-24",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/sociedad/escuela-marechal-le-pen-madrid-formar-elites-extrema-derecha-recoge-frutos-vox_1_13753416.html",
-   "text": "🎓 La escuela que fundó en Madrid Marion Maréchal, nieta de Jean-Marie Le Pen, felicita a una veintena de diputados y senadores de Vox que han sido alumnos, profesores o ponentes suyos."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-23",
-   "source": "Lanza",
-   "url": "https://www.lanzadigital.com/provincia/tomelloso/nazareth-rodrigo-destaca-los-36-millones-que-la-junta-destina-a-la-atencion-de-mayores-en-tomelloso/",
-   "text": "🏡 La Junta de Castilla-La Mancha destina más de 3,6 millones a la atención de personas mayores en Tomelloso y mantiene su programa «Ningún Mayor Solo» durante las fiestas."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-23",
-   "source": "Cadena SER",
-   "url": "https://cadenaser.com/nacional/2026/12/23/la-fiscalia-de-la-ue-pide-al-supremo-investigar-a-alfonso-carreto-vox-por-presunto-delito-de-fraude-cadena-ser/",
-   "text": "⚖️ La Fiscalía Europea pide por primera vez al Supremo un juez de garantías para investigar a un diputado de Vox, por si cobró de la Eurocámara sin hacer ese trabajo. Es una investigación abierta, sin condena."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-23",
-   "source": "El Comercio",
-   "url": "https://www.elcomercio.es/asturias/covadonga-tome-apoya-presupuestos-2027-compromisos-20261223123241-nt.html",
-   "text": "🤝 Vivienda, universidad, transporte y servicios sociales: son los compromisos con los que Covadonga Tomé (Somos Asturies) da su apoyo al presupuesto asturiano de 2027."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-23",
-   "source": "La Vanguardia",
-   "url": "https://www.lavanguardia.com/politica/20261223/11715938/fiscalia-denuncia-expresidente-vox-murcia-presunto-delito-odio.html",
-   "text": "🚨 La Fiscalía denuncia al expresidente de Vox en Murcia, José Ángel Antelo, por un presunto delito de odio: relacionó inmigración y delincuencia durante los disturbios de Torre Pacheco. Decidirá el juzgado."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-23",
-   "source": "La Vanguardia",
-   "url": "https://www.lavanguardia.com/politica/20261223/11715432/psoe-pide-ingreso-prision-exministrp-fernandez-diaz-condenado-kitchen.html",
-   "text": "🔒 El PSOE pide a la Audiencia Nacional que ingrese en prisión el exministro del PP Jorge Fernández Díaz, condenado a doce años y tres meses por la operación Kitchen. La sentencia está recurrida."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-23",
-   "source": "Confidencial Digital",
-   "url": "https://www.elconfidencialdigital.com/vivir/l-hospitalet-compra-91-viviendas-165-millones-evitar-fondo/202612231652091513063.html",
-   "text": "🏢 Tres edificios que ya no irán a un fondo: L’Hospitalet los compra y suma 91 viviendas a su parque público. El plan completo llega a 148 pisos."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-23",
-   "source": "EFE",
-   "url": "https://efe.com/espana/2026-12-23/fiscalia-europea-tribunal-supremo-diputado-vox/",
-   "text": "🏛️ La investigación europea sobre los asistentes de Vox llega al Supremo: como uno de ellos es ahora diputado y está aforado, habría que pedir permiso al Congreso para poder investigarlo."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-22",
    "source": "Metrópoli Abierta",
-   "url": "https://metropoliabierta.elespanol.com/gran-barcelona/20261222/lhospitalet-compra-viviendas-millones-euros-evitar-acaben-manos-fondo-inversion/1003742822747_0.html",
-   "text": "🏘️ L’Hospitalet compra 91 pisos por 16,5 millones para evitar que acaben en manos de un fondo de inversión. Los inquilinos se quedan con las mismas condiciones, también los de renta antigua."
+   "url": "https://metropoliabierta.elespanol.com/vivir-en-barcelona/20261225/nuevo-eco-barrio-barcelona-m2-viviendas-isla-sin-coches-hectareas-zonas-verdes/1003742823225_0.html",
+   "text": "🌳 Barcelona prepara un ecobarrio en la antigua fábrica de La Mercedes: unas 1.300 viviendas, zonas verdes y una gran isla sin coches."
   },
   {
    "kind": "derechas",
-   "date": "2026-12-23",
+   "date": "2026-12-25",
    "source": "elDiario.es",
-   "url": "https://www.eldiario.es/politica/alvarez-toledo-cesa-letrado-mayor-congreso-releva-candidata-pp-ayuso-constitucional_1_13756922.html",
-   "text": "🪑 Primera decisión de Cayetana Álvarez de Toledo (PP) al frente del Congreso: a las pocas horas cesa al letrado mayor y pone a la candidata que propuso la Asamblea de Madrid para el Constitucional."
+   "url": "https://www.eldiario.es/comunitat-valenciana/varapalo-judicial-consell-perez-llorca-anular-acuerdos-plantillas-profesorado-botanico-forma-irregular_1_13759446.html",
+   "text": "👩‍🏫 La justicia da la razón a UGT: el Gobierno valenciano, del PP, anuló de forma irregular los acuerdos de plantillas de profesorado que se firmaron en 2023."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-25",
+   "source": "Público",
+   "url": "https://www.publico.es/sociedad/educacion/ayuso-exige-docentes-huelga-madrid-poner-notas-12-enero.html",
+   "text": "📝 El Gobierno de Ayuso ordena al profesorado en huelga que ponga las notas antes del 12 de enero. Los docentes responden que eso vulnera su derecho a la huelga."
   },
   {
    "kind": "izquierdas",
-   "date": "2026-12-22",
+   "date": "2026-12-25",
    "source": "El Periódico",
-   "url": "https://www.elperiodico.com/es/barcelona/20261222/santa-coloma-da-luz-verde-presupuesto-2027-blinda-servicios-sociales-pacto-inedito-psc-erc-137754589",
-   "text": "💜 Santa Coloma de Gramenet aprueba el presupuesto de 2027 con un acuerdo inédito entre PSC y ERC, que refuerza los servicios públicos, la vivienda y la educación."
+   "url": "https://www.elperiodico.com/es/barcelona/20261225/barcelona-prohibe-apertura-juegos-azar-24-barrios-reves-judicial-normativa-137813121",
+   "text": "🎰 Barcelona prohíbe abrir nuevas salas de juego en 24 barrios, con una norma rehecha después de que los tribunales tumbaran parte de la anterior."
   },
   {
    "kind": "derechas",
-   "date": "2026-12-23",
+   "date": "2026-12-25",
+   "source": "Galiciapress",
+   "url": "https://www.galiciapress.es/articulo/politica-galicia/2026-12-25/6144312-huelga-indefinida-sobrevuela-colegios-contra-censura-xunta-conflicto-artifical-neutralidad-ideologica",
+   "text": "🤐 De luto y con mordaza: así terminó el trimestre parte del profesorado gallego, en protesta por la «neutralidad ideológica» que la Xunta del PP quiere imponer en las aulas."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-24",
    "source": "elDiario.es",
-   "url": "https://www.eldiario.es/politica/pp-vox-prometen-reforma-profundidad-congreso-ponen-diana-lenguas-cooficiales_1_13757362.html",
-   "text": "🗨️ Catalán, euskera y gallego, en la diana: PP y Vox prometieron en campaña acabar con su uso en el Congreso y ahora preparan una reforma a fondo de la Cámara. Aún no hay fecha."
+   "url": "https://www.eldiario.es/catalunya/jueza-badalona-investiga-albiol-declaraciones-migrantes-b9_1_13757634.html",
+   "text": "⚖️ Una jueza admite una querella contra el alcalde de Badalona, Xavier García Albiol (PP), por sus palabras sobre los migrantes del B9. La Fiscalía archivó antes otra causa por las mismas declaraciones."
   },
   {
    "kind": "izquierdas",
-   "date": "2026-12-22",
-   "source": "Metrópoli Abierta",
-   "url": "https://metropoliabierta.elespanol.com/gran-barcelona/20261222/santa-coloma-corbera-sant-feliu-nuevas-viviendas-asequibles-area-barcelona-municipios-construiran/1003742822769_0.html",
-   "text": "🧱 Santa Coloma, Corbera y Sant Feliu de Llobregat ceden suelo municipal para levantar hasta 78 viviendas asequibles en el área de Barcelona."
+   "date": "2026-12-24",
+   "source": "Diario de Avisos",
+   "url": "https://diariodeavisos.elespanol.com/2026/12/permiso-fallecimiento-10-dias/",
+   "text": "🕯️ Diez días laborables de permiso para despedir a un hijo, una madre, un padre o la pareja: el BOE publica la convalidación de la norma, ya en vigor."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-24",
+   "source": "Infobae",
+   "url": "https://www.infobae.com/espana/2026/12/24/una-jueza-abre-una-investigacion-contra-albiol-por-asociar-a-los-inmigrantes-con-la-delincuencia-y-la-inseguridad-en-badalona/",
+   "text": "🏛️ Badalona: el juzgado pide a los Mossos un informe sobre el discurso de Albiol (PP) acerca de la inmigración. Como ya es diputado, si aparecen indicios el caso podría pasar al Supremo."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-24",
+   "source": "Heraldo de Aragón",
+   "url": "https://www.heraldo.es/noticias/nacional/2026/12/24/juzgado-badalona-admite-querella-albiol-discriminacion-migrantes-2079851.html",
+   "text": "📣 Guanyem Badalona y la CUP llevan al juzgado el discurso del alcalde Albiol (PP), al que acusan de asociar a las personas migrantes con la delincuencia. La querella está admitida; no hay condena."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-24",
+   "source": "Onda Cero",
+   "url": "https://www.ondacero.es/noticias/economia/boe-publica-decreto-que-hace-oficial-subida-pensiones-todos-cambios-que-hay-2027-cuantias-actualizadas_202612246b2cf5b5e379b114e4e3b3d2.html",
+   "text": "👵 Oficial en el BOE: las pensiones suben un 3,5 % en 2027 y las mínimas, entre un 8,8 y un 14,2 %. Alcanza a 11,7 millones de personas."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-24",
+   "source": "elDiario.es",
+   "url": "https://www.eldiario.es/cantabria/psoe-ve-alejado-realidad-mensaje-buruaga-cantabria-recortes_1_13758732.html",
+   "text": "🩺 «Una realidad paralela»: el PSOE de Cantabria responde al mensaje navideño de la presidenta Buruaga (PP) y le echa en cara los recortes y las listas de espera."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-24",
+   "source": "La Voz del Sur",
+   "url": "https://www.lavozdelsur.es/actualidad/politica/adelante-andalucia-critica-la-subida-de-salarios-de-los-diputados-andaluces-en-un-45.html",
+   "text": "💶 Sueldos un 4,5 % más altos para los 109 diputados andaluces desde enero. Adelante Andalucía lo critica: «sencillamente no nos hace falta»."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-24",
+   "source": "Crónica Vasca",
+   "url": "https://cronicavasca.elespanol.com/politica/20261224/itxaso-acelera-mapa-zonas-tensionadas-estrenara-municipios/1003742823115_0.html",
+   "text": "🏘️ El alquiler tendrá precio limitado en más municipios vascos: la consejería socialista de Vivienda sumará nueve en enero y serán 30 zonas tensionadas."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-24",
+   "source": "Almería 24h",
+   "url": "https://www.almeria24h.com/noticia.php?noticia=67161",
+   "text": "😷 La UCO sospecha que una administración de lotería de Adra se compró con comisiones del caso mascarillas. Tres dirigentes del PP de la Diputación de Almería siguen investigados."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-24",
+   "source": "Cinco Días",
+   "url": "https://cincodias.elpais.com/companias/2026-12-24/el-pp-afronta-la-liquidacion-de-la-sareb-su-propia-creacion-asumiendo-27800-millones-de-deuda-publica.html",
+   "text": "🏦 El «banco malo» que creó el PP en 2012 vuelve a sus manos: tendrá que liquidar la Sareb en 2027 con unos 27.800 millones de deuda avalada por el Estado."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-24",
+   "source": "La Ciutat",
+   "url": "https://laciutat.cat/es/laciutatdebarcelona/diputacion-barcelona-amplia-proyecto-barrios-comunidades-con-dos-nuevas-herramientas-municipios_908599_102.html",
+   "text": "🧩 20 millones desde 2021 para mejorar barrios en 20 municipios: la Diputación de Barcelona amplía su proyecto de cohesión social, que ya tiene 160 actuaciones en marcha."
   },
   {
    "kind": "derechas",
    "date": "2026-12-23",
-   "source": "La Vanguardia",
-   "url": "https://www.lavanguardia.com/local/valencia/20261223/11715536/sindicatura-comptes-propone-gobierno-valenciano-priorizar-servicios-publicos.html",
-   "text": "📊 La Sindicatura de Comptes recomienda al Gobierno valenciano, del PP, dar prioridad a los servicios públicos y apostar por una fiscalidad progresiva que proteja el estado de bienestar."
+   "source": "El Periódico de la Energía",
+   "url": "https://elperiodicodelaenergia.com/las-cortes-de-castilla-y-leon-rechazan-exigir-responsabilidades-politicas-por-la-trama-eolica/",
+   "text": "🌬️ PP y Vox rechazan en las Cortes de Castilla y León una auditoría y disculpas por la trama eólica. Un ex alto cargo de la Junta está condenado a 15 años; la sentencia aún no es firme."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "El Periódico",
+   "url": "https://www.elperiodico.com/es/politica/20261223/audiencia-tarragona-rechaza-anular-caso-montoro-137784857",
+   "text": "📂 La Audiencia de Tarragona no anula el caso Montoro: el juez seguirá investigando si empresas gasistas pagaron al despacho del exministro del PP para influir en las leyes que les afectaban."
   },
   {
    "kind": "izquierdas",
-   "date": "2026-12-22",
-   "source": "La Voz de Galicia",
-   "url": "https://www.lavozdegalicia.es/noticia/vigo/2026/12/22/vio-aprueba-definitivamente-presupuesto-365-millones-2027/00031797944445621250842.htm",
-   "text": "💶 Vigo aprueba un presupuesto de 365 millones para 2027, 14 más que este año, con los impuestos y tasas municipales congelados."
+   "date": "2026-12-23",
+   "source": "BilbaoHiria",
+   "url": "https://bilbaohiria.com/euskal-herria/viviendas-protegidas-euskadi-mercado-libre-zonas-tensionadas-bizkaia/",
+   "text": "🔐 Euskadi evita que 901 viviendas protegidas pasen al mercado libre: PNV y PSE amplían su protección en las zonas con alquileres más tensionados."
   },
   {
    "kind": "derechas",
    "date": "2026-12-23",
    "source": "Público",
-   "url": "https://www.publico.es/politica/tribunales/fiscalia-europea-pide-supremo-designe-juez-garantias-investigar-fraude-contratacion-asistentes-vox.html",
-   "text": "🔎 La contratación de asistentes de Vox en la Eurocámara, bajo la lupa: la Fiscalía Europea quiere que un magistrado del Supremo acompañe la investigación por presunto uso irregular de fondos."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-21",
-   "source": "La Nueva España",
-   "url": "https://www.lne.es/fotos/asturias/2026/12/21/ley-vivienda-asturias-entrara-vigor-137715001.html",
-   "text": "🏠 La primera Ley de Vivienda de Asturias entra en vigor el 24 de enero. El Principado avisa de que la defenderá ante el Constitucional si hace falta."
+   "url": "https://www.publico.es/politica/partidos/audiencia-tarragona-rechaza-pretension-caso-montoro-traslade-juzgados-madrid.html",
+   "text": "🚫 Ni a Madrid ni anulado: la Audiencia mantiene en Tarragona el caso que investiga al exministro del PP Cristóbal Montoro y al despacho Equipo Económico."
   },
   {
    "kind": "derechas",
    "date": "2026-12-23",
-   "source": "La Voz de Galicia",
-   "url": "https://www.lavozdegalicia.es/noticia/coruna/abegondo/2026/12/23/psdeg-denuncia-pp-rechaza-15-millones-construir-centro-dia-publico-abegondo/00031798037775033370841.htm",
-   "text": "👵 El PSdeG denuncia que el PP ha rechazado su enmienda de 1,5 millones para construir un centro de día público en Abegondo (A Coruña), dentro de los presupuestos de la Xunta para 2027."
+   "source": "RTVE",
+   "url": "https://www.rtve.es/noticias/20261223/investigacion-caso-montoro-seguira-manos-juzgado-tarragona/17372226.shtml",
+   "text": "📺 El caso Montoro se queda en el juzgado de Tarragona. La Audiencia rechaza el último intento de las defensas de llevarlo a Madrid."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-23",
+   "source": "Onda Cero",
+   "url": "https://www.ondacero.es/emisoras/asturias/mas-700000-asturianos-viviran-zonas-tensionadas-antes-mayo_202612236b2bc560ca3ee244ee0a70eb.html",
+   "text": "🏡 Más de 700.000 asturianos vivirán en zonas con límites al alquiler antes de mayo. Es uno de los acuerdos del Gobierno de Barbón con Covadonga Tomé."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "laSexta",
+   "url": "https://www.lasexta.com/noticias/nacional/audiencia-tarragona-rechaza-enviar-caso-montoro-juzgado-madrid_202612236b2bfea2187d0d4959be5899.html",
+   "text": "⚖️ Otro revés judicial para el entorno de Cristóbal Montoro (PP): no prospera la petición de nulidad del despacho que fundó y la investigación sigue adelante en Tarragona."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "El Español",
+   "url": "https://www.elespanol.com/castilla-y-leon/region/20261223/ley-vivienda-pp-vox-castilla-leon-riesgo-constitucional-frena-prioridad-nacional-valencia/1003744504748_0.html",
+   "text": "🧱 La ley de vivienda que PP y Vox acaban de presentar en Castilla y León nace en riesgo: el Constitucional ha suspendido en Valencia una fórmula casi idéntica."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-23",
+   "source": "Sur CLM",
+   "url": "https://surcoclm.com/noticias-por-provincias-clm/cuenca/el-gobierno-de-castilla-la-mancha-inaugura-en-horcajo-de-santiago-el-centro-de-salud-numero-44-desde-2015/",
+   "text": "🏥 Horcajo de Santiago (Cuenca) estrena el centro de salud número 44 que inaugura Castilla-La Mancha desde 2015, con gobiernos del PSOE."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "El País",
+   "url": "https://elpais.com/clima-y-medio-ambiente/2026-12-23/vox-sacude-la-conservacion-de-animales-protegidos-en-castilla-y-leon-quien-va-a-alimentar-a-los-urogallos-o-a-los-lobos-en-enero.html",
+   "text": "🐺 Alarma entre quienes cuidan osos, linces y urogallos en Castilla y León: la consejería de Vox deja sin el encargo desde enero a la fundación pública que los atiende."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "Tercera Información",
+   "url": "https://www.tercerainformacion.es/articulo/vivienda/23/12/2026/como-es-posible-que-el-gobierno-de-ayuso-reduzca-en-200-millones-de-euros-el-presupuesto-de-vivienda-en-plena-emergencia-habitacional/",
+   "text": "🏠 Ayuso recorta 202 millones en vivienda para 2027, un 26,8 % menos, en plena crisis para encontrar casa. Lo denuncian las asociaciones vecinales de Madrid."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-23",
+   "source": "CLM24",
+   "url": "https://www.clm24.es/provincias/cuenca/horcajo-santiago-estrena-centro-salud-acerca-matrona/20261223161004487300.html",
+   "text": "🤰 Ya no hará falta ir a Tarancón para ver a la matrona: Horcajo de Santiago abre un centro de salud nuevo con 2,8 millones de inversión."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "Crónica de Andalucía",
+   "url": "https://cronicadeandalucia.com/andalucia/presupuestos-andalucia-2027/",
+   "text": "📑 PP y Vox aprueban sus primeros presupuestos juntos en Andalucía. PSOE, Por Andalucía y Adelante Andalucía votan en contra por el trato a los servicios públicos."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "Cadena SER",
+   "url": "https://cadenaser.com/comunitat-valenciana/2026/12/23/el-pp-de-la-diputacion-de-alicante-aprueba-en-solitario-un-presupuesto-historico-de-casi-400-millones-dejando-fuera-todas-las-enmiendas-de-la-oposicion-radio-alicante/",
+   "text": "🙅 El PP de la Diputación de Alicante aprueba en solitario casi 394 millones para 2027 y rechaza las 77 enmiendas del PSOE."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "Región Digital",
+   "url": "https://www.regiondigital.com/noticias/portada/440523-el-psoe-alerta-de-que-los-presupuestos-de-2027-generan-mas-inestabilidad-en-extremadura.html",
+   "text": "📉 El PSOE avisa: las cuentas de PP y Vox en Extremadura traen «más inestabilidad», y recuerda que la AIReF advierte del efecto de bajar impuestos sobre los servicios públicos."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-23",
+   "source": "El Periódico",
+   "url": "https://www.elperiodico.com/es/barcelona/20261223/barcelona-sube-ibi-propietarios-apartamentos-turisticos-pese-alegaciones-apartur-pp-137776468",
+   "text": "🧾 Barcelona aprueba subir el IBI a los pisos turísticos y la tasa a los cruceristas de escala. Mantiene su idea de que en 2028 no quede ninguno."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "La Voz del Sur",
+   "url": "https://www.lavozdelsur.es/ediciones/jerez/el-psoe-teme-una-alcaldesa-de-fin-de-semana-en-jerez-con-garcia-pelayo-ya-en-el-congreso.html",
+   "text": "🧳 Alcaldesa de Jerez, diputada en Madrid y presidenta de la FEMP: el PSOE teme que María José García-Pelayo (PP) sea «alcaldesa de fin de semana»."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "Faro de Vigo",
+   "url": "https://www.farodevigo.es/arousa/2026/12/23/psoe-bng-estallan-ausencia-ambulancia-137802106.html",
+   "text": "🚑 O Salnés seguirá sin la ambulancia que pide para no perder en verano la medicalizada del hospital. PSOE y BNG culpan a la Xunta, del PP."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-23",
+   "source": "El País",
+   "url": "https://elpais.com/espana/catalunya/2026-12-23/el-sindicato-de-inquilinas-pide-a-illa-en-una-reunion-que-blinde-las-leyes-de-vivienda-ante-la-llegada-de-pp-y-vox.html",
+   "text": "🤝 Salvador Illa recibe al Sindicat de Llogateres, que le entrega siete medidas para garantizar el derecho a la vivienda en Catalunya."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "Segovia Audaz",
+   "url": "https://segoviaudaz.es/el-psoe-pide-a-la-junta-que-rectifique-y-mantenga-la-actividad-del-palacio-de-quintanar/",
+   "text": "🎨 El PSOE pide a la Junta de Castilla y León que no acabe con el proyecto cultural del Palacio de Quintanar, en Segovia, tras 15 años de trabajo."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "Europa Press",
+   "url": "https://www.europapress.es/andalucia/noticia-psoe-critica-falta-medidas-gobierno-local-pp-cordoba-garantizar-igualdad-deporte-20261223175936.html",
+   "text": "⚽ ¿Cuánto llega al deporte femenino en Córdoba? El PSOE critica que el gobierno del PP reparta 1,26 millones en ayudas sin criterios de igualdad."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-23",
+   "source": "Levante-EMV",
+   "url": "https://www.levante-emv.com/horta/2026/12/23/nuevas-viviendas-protegidas-lhorta-sud-137787841.html",
+   "text": "🧱 Primera piedra en Alaquàs (Valencia) para 137 viviendas protegidas en cooperativa. Habrá 153 más en una segunda fase."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "elDiario.es",
+   "url": "https://www.eldiario.es/extremadura/politica/psoe-mofa-nueva-direccion-general-extremadura-parece-disenada-regular-desregular_1_13753688.html",
+   "text": "🌀 Una dirección general nueva… para quitar burocracia. El PSOE de Extremadura ironiza con la idea del Gobierno de PP y Vox: parece hecha para «regular cómo desregular»."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "Murcia.com",
+   "url": "https://www.murcia.com/region/noticias/2026/12/22-carmina-fernandez-el-pp-desprotege-el-mar-menor-a-toda-prisa-y-en-plena-navidad-para-contentar-a-vox-y-que-feijoo-pue.asp",
+   "text": "🌊 El PSOE denuncia que el PP de López Miras quiere rebajar a toda prisa la protección del Mar Menor en plena Navidad para contentar a Vox."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-22",
+   "source": "EFE",
+   "url": "https://efe.com/economia/2026-12-22/decreto-permisos-laborales-diputacion-permanente/",
+   "text": "👶 Aprobado: una semana más de permiso por nacimiento y hasta diez días por fallecimiento. PSOE, Sumar, ERC y Bildu votan a favor, Vox en contra y el PP no vota."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "eldiariocantabria",
+   "url": "https://eldiariocantabria.publico.es/cantabria/politica/cantabria-comenzara-2027-presupuestos-segundo-ano-consecutivo-gobierno-pp-incapaz-lograr-apoyos/20261222174551203593.html",
+   "text": "📭 Cantabria empezará 2027 sin presupuestos nuevos por segundo año seguido: el Gobierno del PP no logra apoyos para sus cuentas."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "AraInfo",
+   "url": "https://arainfo.org/pp-vox-presupuestos-aragon-2027/",
+   "text": "🌍 PP y Vox aprueban las cuentas de Aragón para 2027: desaparece la cooperación al desarrollo y entra la «prioridad nacional». Toda la oposición vota en contra."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-22",
+   "source": "20minutos",
+   "url": "https://www.20minutos.es/lainformacion/economia-y-finanzas/congreso-da-luz-verde-subida-las-pensiones-impuesto-banca-amplia-los-permisos-por-nacimiento-fallecimiento_7076779_0.html",
+   "text": "✅ El Congreso confirma la subida de las pensiones, el impuesto a la banca y los descuentos en el transporte para 2027."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "El Español",
+   "url": "https://www.elespanol.com/valencia/comunitat/20261222/tc-suspende-cautelarmente-prioridad-nacional-pp-vox-ayudas-valencianas-sociales-acceso-vivienda/1003744503882_0.html",
+   "text": "🛑 El Constitucional suspende de forma cautelar 20 artículos de la ley valenciana de PP y Vox, entre ellos los que ponían la «prioridad nacional» en ayudas y vivienda y los que eliminaban el menú halal."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "Levante-EMV",
+   "url": "https://www.levante-emv.com/comunitat-valenciana/2026/12/22/constitucional-paraliza-prioridad-nacional-pp-137753376.html",
+   "text": "📜 La «prioridad nacional» valenciana, en pausa: el Constitucional la paraliza y tiene cinco meses para decidir. Fue la exigencia de Vox para apoyar los presupuestos del PP."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-22",
+   "source": "Noticias de Navarra",
+   "url": "https://www.noticiasdenavarra.com/politica/2026/12/22/diez-dias-fallecimiento-semana-nacimiento-permisos-11884841.html",
+   "text": "🫂 Nacen los permisos laborales por cuidados paliativos y por eutanasia, junto a la ampliación de los de nacimiento y duelo. El Congreso los da por buenos."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "The Objective",
+   "url": "https://theobjective.com/espana/politica/2026-12-22/morant-politicas-vox-varapalo-tc/",
+   "text": "💬 «Los derechos no se negocian ni se reparten en función de dónde hayas nacido»: Diana Morant (PSPV) pide al PP que deje de alimentar las políticas de Vox tras la suspensión del Constitucional."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "Ideal",
+   "url": "https://www.ideal.es/almeria/almeria/iu-almeria-alerta-denuncias-violencia-machista-suben-20261222132328-nt.html",
+   "text": "💜 Las denuncias por violencia machista suben un 11,8 % en España. IU Almería acusa a la Junta de PP y Vox de negar el problema y recortar recursos."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-22",
+   "source": "Cadena SER",
+   "url": "https://cadenaser.com/euskadi/2026/12/22/maider-etxebarria-defiende-la-apertura-del-centro-de-refugiados-de-vitoria-es-un-tema-humanitario-ser-vitoria/",
+   "text": "🕊️ «Es una cuestión humanitaria»: la alcaldesa socialista de Vitoria, Maider Etxebarria, defiende la apertura del centro de acogida a refugiados de Arana."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "elDiario.es",
+   "url": "https://www.eldiario.es/galicia/xunta-insiste-control-ideologico-aulas-fija-prioridad-inspectores-vigilar-excursiones-charlas_1_13752939.html",
+   "text": "🚌 La Xunta del PP encarga a sus inspectores vigilar las excursiones, visitas y charlas que organizan los centros educativos gallegos."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "Ceuta al Día",
+   "url": "https://www.ceutaldia.com/al-dia/politica/que-ha-prometido-feijoo-vivas-pactar-vox-ha-vendido-ceuta-extrema-derecha/20261222135510325864.html",
+   "text": "🤔 El PP de Ceuta negocia los presupuestos con Vox y el PSOE pregunta qué ha prometido Feijóo a Juan Vivas para que renuncie a sus líneas rojas."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-22",
+   "source": "PSOE de Segovia",
+   "url": "https://www.psoesegovia.es/el-psoe-logra-el-compromiso-del-pleno-para-impulsar-un-plan-de-infraestructuras-para-las-entidades-sociales/",
+   "text": "🏛️ Segovia hará un plan de espacios para sus entidades sociales: sale adelante la propuesta del PSOE, con IU y Segovia en Marcha a favor y Vox en contra."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "Cadena SER",
+   "url": "https://cadenaser.com/andalucia/2026/12/22/el-psoe-preocupado-por-los-presupuestos-de-la-junta-para-jaen-radio-jaen/",
+   "text": "🫒 «Otro año en blanco» para Jaén: el PSOE critica que PP y Vox rechacen sus enmiendas para colegios, centros de salud, carreteras y olivar en las cuentas andaluzas."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "Huelva Información",
+   "url": "https://www.huelvainformacion.es/huelva/psoe-acusa-pp-vox-portazo-presupuestos-huelva_0_2008800117.html",
+   "text": "🚪 «Portazo» a Huelva: PP y Vox rechazan las 179 enmiendas del PSOE a los presupuestos andaluces, con mejoras en sanidad, educación y vivienda."
   },
   {
    "kind": "izquierdas",
    "date": "2026-12-21",
    "source": "Europa Press",
-   "url": "https://www.europapress.es/epsocial/igualdad/noticia-gobierno-aprueba-tarjeta-europea-discapacidad-estacionamiento-entaran-vigor-junio-2028-20261221123656.html",
-   "text": "💳 El Gobierno aprueba la Tarjeta Europea de Discapacidad y la de estacionamiento, válidas en toda la UE desde junio de 2028. España es el primer país en incorporar la norma."
+   "url": "https://www.europapress.es/asturias/noticia-espera-media-operarse-asturias-baja-9472-dias-noviembre-sespa-20261221185416.html",
+   "text": "⏱️ La espera media para operarse en Asturias baja un 5,6 % en noviembre, hasta 94,7 días, aunque hay 161 pacientes más en lista que en octubre."
   },
   {
    "kind": "derechas",
-   "date": "2026-12-23",
-   "source": "Andalucía Información",
-   "url": "https://www.andaluciainformacion.es/sevilla/iu-recorte-cooperacion-internacional-sevilla-2027/202612231656103574027.html",
-   "text": "🌐 IU denuncia que el Ayuntamiento de Sevilla, del PP, recortará un 76,7 % la cooperación internacional en 2027: de 1,49 millones a 347.405 euros. Lo atribuye a las exigencias de Vox."
+   "date": "2026-12-22",
+   "source": "Cadena SER",
+   "url": "https://cadenaser.com/andalucia/2026/12/22/el-psoe-denuncia-que-el-95-de-las-subvenciones-que-reparte-diputacion-en-sus-presupuestos-son-para-municipios-gobernados-por-el-pp-y-la-linea-100x100-radio-jerez/",
+   "text": "🎁 El PSOE denuncia que el 95 % de las subvenciones directas de la Diputación de Cádiz ha ido a municipios del PP y de su socio, La Línea 100x100."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "ABC",
+   "url": "https://www.abc.es/espana/andalucia/cordoba/psoe-alerta-demora-dias-pagos-proveedores-ayuntamiento-20261222125954-nts.html",
+   "text": "⏳ 67 días de media para cobrar del Ayuntamiento de Córdoba, del PP. El PSOE habla del peor dato desde 2018 y pide un plan urgente para autónomos y empresas."
   },
   {
    "kind": "izquierdas",
    "date": "2026-12-21",
    "source": "elDiario.es",
-   "url": "https://www.eldiario.es/canariasahora/lapalmaahora/politica/consejo-ministros-aprueba-16-3-millones-reconstruir-infraestructuras-danadas-volcan_1_13751529.html",
-   "text": "🌋 16,3 millones para La Palma: el Consejo de Ministros aprueba una ayuda directa al Cabildo para reconstruir carreteras, instalaciones y servicios dañados por el volcán."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-23",
-   "source": "El Periódico",
-   "url": "https://www.elperiodico.com/es/politica/20261223/sindicat-llogateres-reclama-illa-blindar-topes-alquileres-gobierno-pp-vox-137790041",
-   "text": "🏘️ El Sindicat de Llogateres pide a Salvador Illa que blinde por ley los topes al alquiler en Catalunya ante lo que pueda hacer un Gobierno de PP y Vox."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-21",
-   "source": "El Digital de Albacete",
-   "url": "https://www.eldigitaldealbacete.com/2026/12/21/este-pueblo-de-albacete-estrena-una-escuela-infantil-publica-con-18-plazas-para-ninos-de-0-a-3-anos/",
-   "text": "👶 Carcelén (Albacete) estrena escuela infantil pública de 0 a 3 años, con 18 plazas y financiada por completo por el Gobierno de Castilla-La Mancha con fondos europeos."
-  },
-  {
-   "kind": "derechas",
-   "date": "2026-12-22",
-   "source": "La Vanguardia",
-   "url": "https://www.lavanguardia.com/politica/20261222/11714589/pp-vox-quieren-exigir-ley-castilla-leon-minimo-10-anos-empadronamiento-inmigrantes-comprar-vivienda-publica.html",
-   "text": "📄 Diez años de padrón para comprar vivienda protegida y cinco para el alquiler social: es lo que PP y Vox proponen por ley en Castilla y León, pese a las advertencias de la Comisión Europea."
-  },
-  {
-   "kind": "izquierdas",
-   "date": "2026-12-21",
-   "source": "La Nueva España",
-   "url": "https://www.lne.es/villaviciosa/2026/12/21/villaviciosa-firma-contrato-construir-primer-137719290.html",
-   "text": "🧓 Villaviciosa (Asturias) firma el contrato de su primer centro de día para personas mayores y dependientes: 15 plazas y cinco meses de obra."
+   "url": "https://www.eldiario.es/castilla-la-mancha/social/vacuna-gripe-cita-previa-castilla-mancha-nueva-jornada-proximo-9-enero_1_13751923.html",
+   "text": "💉 Vacuna de la gripe sin cita en Castilla-La Mancha: el Gobierno regional repite jornada el 9 de enero."
   },
   {
    "kind": "derechas",
    "date": "2026-12-22",
    "source": "Europa Press",
-   "url": "https://www.europapress.es/esandalucia/sevilla/noticia-junta-autoriza-miercoles-recurrir-constitucional-decreto-estatal-vivienda-20261222214522.html",
-   "text": "🏠 La Junta de Andalucía, del PP, prepara un recurso ante el Constitucional contra el decreto estatal que protege la función social de la vivienda y amplía la oferta asequible."
+   "url": "https://www.europapress.es/andalucia/noticia-psoe-granada-critica-grave-problema-ciudad-limpieza-viaria-calles-peor-nunca-20261222163549.html",
+   "text": "🧹 «Las calles, peor que nunca»: el PSOE de Granada critica la limpieza un año después de que el gobierno de Marifrán Carazo (PP) firmara el nuevo contrato."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "ABC",
+   "url": "https://www.abc.es/espana/andalucia/malaga/pacto-pp-vox-mijas-pierde-mayoria-meses-20261222132708-nts.html",
+   "text": "🪑 El gobierno de PP y Vox en Mijas pierde la mayoría: una teniente de alcalde deja el grupo popular entre críticas a la alcaldesa, a meses de las elecciones."
   },
   {
    "kind": "izquierdas",
    "date": "2026-12-21",
-   "source": "El Correo de Andalucía",
-   "url": "https://www.elcorreoweb.es/sevilla/2026/12/21/supremo-da-razon-ayuntamiento-hermanas-137701999.html",
-   "text": "📚 Los libros se quedan en la biblioteca: el Supremo no admite el recurso de Abogados Cristianos contra Dos Hermanas por dos títulos infantiles sobre educación sexual y transexualidad."
+   "source": "La Ciutat",
+   "url": "https://laciutat.cat/es/laciutatdebarcelona/barcelona-estrena-nuevo-equipamiento-260-metros-cuadrados-en-distrito-nou-barris_908222_102.html",
+   "text": "🌡️ Verdum (Barcelona) ya tiene su espacio de salud comunitaria: 260 metros para actividades del barrio que serán también refugio climático."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "Información",
+   "url": "https://www.informacion.es/alicante/2026/12/22/vox-esquiva-enmienda-compromis-posicionarse-137762979.html",
+   "text": "🏘️ Vox evita posicionarse sobre la ausencia del alcalde de Alicante, del PP, en la comisión que investiga cómo se repartieron las viviendas protegidas de Les Naus."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "infoLibre",
+   "url": "https://www.infolibre.es/politica/aznar-rajoy-propiciaron-sentencias-supremo-avalan-indultos-funciones-contrs-feijoo-carga_1_2243023.html",
+   "text": "📚 Feijóo carga contra los indultos de un Gobierno en funciones, pero fueron decisiones de Aznar y Rajoy las que dieron pie a las sentencias que los avalan."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-21",
+   "source": "La Ciutat",
+   "url": "https://laciutat.cat/es/laciutatdebarcelona/sabadell-lleva-pleno-aprobacion-definitiva-plan-local-vivienda-con-26-actuaciones-73-alegaciones-aceptadas_908267_102.html",
+   "text": "🏗️ Sabadell lleva al pleno su Plan Local de la Vivienda: 26 actuaciones para facilitar el acceso a una casa y 73 aportaciones vecinales y políticas aceptadas."
   },
   {
    "kind": "derechas",
    "date": "2026-12-21",
-   "source": "La Voz de Galicia",
-   "url": "https://www.lavozdegalicia.es/noticia/barbanza/ribeira/2026/12/21/concejal-pp-ribeira-investigado-narcotrafico-renuncia-acta-reincorpora-puesto-trabajo/00031797869797276847274.htm",
-   "text": "🚤 Un concejal del PP de Ribeira (A Coruña), investigado por narcotráfico en la operación Nemiña, renuncia a su acta. Está en libertad, con la obligación de presentarse cada mes en el juzgado."
+   "source": "La Vanguardia",
+   "url": "https://www.lavanguardia.com/local/madrid/20261221/11714113/docentes-suspenden-consejera-zarzalejo-simulacion-junta-evaluacion.html",
+   "text": "🍎 Suspenso en la Puerta del Sol: docentes de la pública madrileña simulan una junta de evaluación y catean a la Consejería de Educación de Ayuso."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-21",
+   "source": "Andalucía Información",
+   "url": "https://www.andaluciainformacion.es/sevilla/adelante-sevilla-recorte-cooperacion-desarrollo-ongd/202612211702093571844.html",
+   "text": "✂️ Adelante Andalucía denuncia que el Ayuntamiento de Sevilla, del PP, ha recortado un 83 % la cooperación: de 2 millones en 2025 a 347.405 euros en 2026."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-21",
+   "source": "Crónica Vasca",
+   "url": "https://cronicavasca.elespanol.com/politica/20261221/parlamento-aprueba-presupuestos-pnv-pse-abstencion-bildu/1003742822265_0.html",
+   "text": "📘 Euskadi tendrá presupuesto en 2027: 17.629 millones con los votos de PNV y PSE y la abstención de EH Bildu."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-21",
+   "source": "elDiario.es",
+   "url": "https://www.eldiario.es/galicia/xunta-mantiene-batalla-control-ideologico-aulas-pese-critica-unanime-sindicatos_1_13751405.html",
+   "text": "🎶 Todos los sindicatos educativos gallegos condenan el expediente a docentes por un vídeo de alumnos cantando «Bella ciao». Rueda (PP) mantiene su plan."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-21",
+   "source": "Ideal",
+   "url": "https://www.ideal.es/granada/psoe-exige-aumentar-fondos-destinados-vpo-granada-20261221161016-nt.html",
+   "text": "🔑 El PSOE de Granada pide al gobierno del PP más dinero para vivienda protegida: 2,1 millones en vez de 1,5, para cumplir la ley andaluza."
   }
  ]
 }
