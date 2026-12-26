@@ -6,7 +6,8 @@ test('la tanda del día está bien escrita', () => {
   assert.match(daily.tanda, /^\d{4}-\d{2}-\d{2}(-[a-z])?$/);
   for (const item of daily.items) newsInput(item, new Date(Date.parse(daily.tanda.slice(0, 10)) + 86400000));
   assert.equal(new Set(daily.items.map(item => item.url)).size, daily.items.length, 'Enlaces repetidos');
-  assert.ok(daily.items.length >= 10, 'Hacen falta al menos 10');
+  // El mínimo es para la tanda principal; las extra del mismo día (-b, -c…) pueden ser cortas.
+  assert.ok(daily.items.length >= (daily.tanda.length > 10 ? 1 : 10), 'Hacen falta al menos 10');
 });
 test('sale una noticia cada hora y ninguna de madrugada', () => {
   const at = text => Date.parse(text), show = list => list.map(time => new Date(time).toISOString().slice(5, 16));
