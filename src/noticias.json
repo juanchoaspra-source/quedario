@@ -1,103 +1,293 @@
 {
- "tanda": "2026-12-27",
+ "tanda": "2026-12-26-b",
+ "cada": 12,
  "items": [
   {
-   "kind": "izquierdas",
-   "date": "2026-12-22",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/economia/20-semanas-nacimiento-10-dias-duelo-nuevos-permisos-convalidado-diputacion-permanente_1_13752977.html",
-   "text": "👶 Permiso por nacimiento de 20 semanas (34 en familias monoparentales) y hasta 10 días por duelo: el decreto del Gobierno de PSOE y Sumar salió adelante en el Congreso. El PP no participó en la votación."
-  },
-  {
    "kind": "derechas",
-   "date": "2026-12-02",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/castilla-y-leon/tribunales/justicia-condena-seis-acusados-trama-eolica-31-anos-prision-multas-428-millones-euros_1_13710980.html",
-   "text": "💨 Trama eólica de Castilla y León: 15 años de cárcel para Rafael Delgado, exviceconsejero de Economía con el PP, por delitos como cohecho y extorsión. Hay seis condenados y cinco absueltos. La sentencia se puede recurrir."
+   "date": "2026-12-22",
+   "source": "RTVE",
+   "url": "https://www.rtve.es/noticias/20261222/constitucional-recurso-gobierno-comunidad-valenciana-prioridad-nacional/17370801.shtml",
+   "text": "🛑 El Constitucional deja en suspenso la «prioridad nacional» que PP y Vox metieron en la ley valenciana para la vivienda y las ayudas sociales. Es una suspensión automática por el recurso del Gobierno: falta decidir el fondo."
   },
   {
    "kind": "izquierdas",
-   "date": "2026-12-22",
-   "source": "Ayuntamiento de Vitoria-Gasteiz",
-   "url": "https://blogs.vitoria-gasteiz.org/medios/2026/12/22/con-la-apertura-del-comedor-de-landazuri-el-ayuntamiento-suma-184-nuevas-plazas-para-personas-mayores-en-este-mandato/",
-   "text": "🍲 Vitoria-Gasteiz, con alcaldesa socialista, abre su comedor número 17 para personas mayores: 40 plazas más para comer bien y en compañía. Nace del acuerdo presupuestario de PSE y PNV con EH Bildu."
+   "date": "2026-12-23",
+   "source": "Rivas Ciudad",
+   "url": "https://www.rivasciudad.es/noticias/urbanismo-y-vivienda/2026/12/23/rivas-duplicara-su-parque-publico-de-viviendas-en-alquiler-con-mas-de-700-pisos/862600291446/",
+   "text": "🏘️ Rivas, con alcaldesa de Izquierda Unida, casi duplicará su vivienda protegida en alquiler: más de 700 pisos nuevos, con alquileres medios de 561 a 883 euros, garaje y trastero incluidos."
   },
   {
    "kind": "derechas",
    "date": "2026-12-23",
-   "source": "Infobae / EFE",
-   "url": "https://www.infobae.com/espana/agencias/2026/12/23/la-fiscalia-pide-2-anos-de-carcel-para-un-edil-del-pp-por-agredir-al-delegado-en-cantabria/",
-   "text": "⚖️ La Fiscalía pide dos años de cárcel para un concejal del PP en Ruesga (Cantabria) por la presunta agresión al delegado del Gobierno, Pedro Casares, en una feria de ganado. Aún no ha sido juzgado."
+   "source": "Telemadrid",
+   "url": "https://www.telemadrid.es/noticias/nacional/fiscalia-europea-tribunal-supremo-investigacion-vox_1_2890937.html",
+   "text": "🇪🇺 La Fiscalía Europea acude por primera vez al Tribunal Supremo: pide un juez de garantías para su investigación sobre presuntas irregularidades de Vox al contratar asistentes en la Eurocámara. Afecta al diputado Alfonso Carreto."
   },
   {
    "kind": "izquierdas",
-   "date": "2026-11-19",
-   "source": "La Moncloa",
-   "url": "https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/trabajo14/paginas/2023/140223-salario-minimo-interprofesional.aspx",
-   "text": "💶 El salario mínimo sube un 5,3 % en 2027: 1.286 euros al mes en 14 pagas. Acumula un 75 % de subida desde 2018."
+   "date": "2026-12-26",
+   "source": "El Diario de Madrid",
+   "url": "https://www.eldiariodemadrid.es/sociedad/salario-minimo-2027-sube-65-euros-exento-irpf/20261226133026150272.html",
+   "text": "💶 Desde el 1 de enero, 65 euros más al mes de salario mínimo: 1.286 euros en 14 pagas y sin tributar por IRPF. Lo aprobó el Gobierno de PSOE y Sumar y llegará a unos 2,7 millones de personas."
   },
   {
    "kind": "derechas",
-   "date": "2026-12-16",
-   "source": "Última Hora",
-   "url": "https://www.ultimahora.es/noticias/comunidades/2026/12/16/2771123/condenado-exalcalde-navalcarnero-cuatro-anos-inhabilitacion-por-prevaricacion.html",
-   "text": "🪨 Condenado por prevaricación Baltasar Santos, exalcalde de Navalcarnero con el PP: compró piezas antiguas de granito sin seguir los trámites. Cuatro años y tres meses de inhabilitación; absuelto de los demás delitos."
+   "date": "2026-12-25",
+   "source": "Diario Red",
+   "url": "https://www.diario-red.com/espana/podemos-denuncia-que-396-millones-euros-quiron-son-regalo-navidad-ayuso-sanidad-privada/20261225192751082615.html",
+   "text": "🏥 El Gobierno de Ayuso aprueba 396 millones para los cuatro hospitales públicos que gestiona Quirón y no lo menciona en la rueda de prensa. Podemos lo llama «el regalo de Navidad de Ayuso a la sanidad privada»."
   },
   {
    "kind": "izquierdas",
-   "date": "2026-11-18",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/sociedad/congreso-aprueba-nuevo-titulo-familias-monoparentales-7-240-millones-dependencia_1_13674419.html",
-   "text": "👩‍👧 Las familias monoparentales tendrán por fin un título oficial válido en toda España. El decreto que defendió Pablo Bustinduy (Sumar) salió adelante en el Congreso, con el voto en contra de Vox."
+   "date": "2026-12-26",
+   "source": "ABC",
+   "url": "https://www.abc.es/espana/castilla-la-mancha/ayudas-dependencia-castillala-mancha-subiran-enero-98680-20261202080007-nt.html",
+   "text": "🤲 Castilla-La Mancha, con gobierno del PSOE, sube un 20 % las ayudas a la dependencia desde enero, sin papeleo. Quien cobra 400 euros por cuidar en casa a un familiar pasará a 480."
   },
   {
    "kind": "derechas",
-   "date": "2026-12-02",
-   "source": "elDiario.es",
-   "url": "https://www.eldiario.es/comunitat-valenciana/juzgado-investiga-alcalde-vila-joiosa-pp-tres-ediles-fraccionamiento-contratos_1_13712126.html",
-   "text": "🏖️ Un juzgado investiga por presunta prevaricación al alcalde de La Vila Joiosa (Alicante), del PP, y a tres concejalas, por cuatro contratos sin el visto bueno de la Intervención municipal."
+   "date": "2026-12-23",
+   "source": "Telecinco",
+   "url": "https://www.telecinco.es/noticias/espana/20261223/acusacion-psoe-pide-ingreso-prision-exministro-fernandez-diaz-riesgo-fuga-caso-kitchen_18_021038775.html",
+   "text": "⚖️ Caso Kitchen: el PSOE, como acusación popular, pide que el exministro del PP Jorge Fernández Díaz entre ya en prisión provisional por riesgo de fuga, tras su condena a más de 12 años. Decide la Audiencia Nacional."
   },
   {
    "kind": "izquierdas",
    "date": "2026-12-21",
-   "source": "La Moncloa",
-   "url": "https://www.lamoncloa.gob.es/consejodeministros/resumenes/paginas/2026/211226-rueda-prensa-ministros.aspx",
-   "text": "💡 El Gobierno prorroga hasta el 31 de enero la prohibición de cortar agua, luz y gas a hogares vulnerables, y los descuentos del bono social eléctrico. El nuevo Congreso aún tiene que ratificarlo."
+   "source": "El Comercio",
+   "url": "https://www.elcomercio.es/asturias/ley-vivienda-asturias-vigor-enero-20261221125458-nt.html",
+   "text": "🔑 Asturias estrena el 24 de enero su primera ley de vivienda, impulsada por el gobierno de PSOE e IU: la reconoce como derecho, blinda el parque público solo para alquiler y multa la especulación con hasta 240.000 euros."
   },
   {
    "kind": "derechas",
-   "date": "2026-11-17",
+   "date": "2026-12-22",
    "source": "elDiario.es",
-   "url": "https://www.eldiario.es/catalunya/concejal-vox-santa-coloma-imputado-odio-migrantes-alega-difundio-campana-partido_1_13669652.html",
-   "text": "🚨 El concejal de Vox en Santa Coloma de Gramenet declaró como imputado por presunto delito de odio y por difundir nombres de migrantes que reciben ayudas. Alega que era una campaña diseñada por el partido."
+   "url": "https://www.eldiario.es/castilla-la-mancha/provincias/toledo/portavoz-vox-burla-discapacidad-pueblo-toledo-risas-concejales-pp_1_13752788.html",
+   "text": "😡 El portavoz de Vox en Ocaña (Toledo) hizo un gesto de burla hacia las personas con discapacidad en pleno municipal, entre risas de sus concejales y de algunos del PP. Era el Día Internacional de la Discapacidad. Después pidió disculpas."
   },
   {
    "kind": "izquierdas",
-   "date": "2026-11-18",
-   "source": "NoticiasTrabajo",
-   "url": "https://www.noticiastrabajo.es/economia/pensiones/el-congreso-convalida-nuevas-bajas-medicas-y-mejoras-en-las-pensiones-de-viudedad-y-orfandad-de-la-seguridad-social/",
-   "text": "💜 Nuevas bajas médicas para mujeres con síntomas incapacitantes de la menopausia y para víctimas de violencia de género con lesiones, sin cotización mínima. El decreto del Gobierno salió adelante con Vox en contra."
+   "date": "2026-12-26",
+   "source": "20minutos",
+   "url": "https://www.20minutos.es/lainformacion/economia-y-finanzas/ingreso-minimo-vital-sube-nuevas-cuantias-mensuales_7077874_0.html",
+   "text": "🧡 El Ingreso Mínimo Vital sube un 14,1 % en enero: una persona sola tendrá garantizados 837,08 euros al mes, frente a los 733,60 de ahora. Aumenta según cuántas personas vivan en casa."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-21",
+   "source": "Agencia EFE",
+   "url": "https://efe.com/castilla-y-leon/2026-12-21/pp-vox-avanzan-castilla-leon-ley-exige-10-anos-comprar-vivienda-publica/",
+   "text": "🏠 PP y Vox proponen en Castilla y León exigir diez años de empadronamiento en España para comprar vivienda protegida y cinco para el alquiler social, pese a los avisos de la Comisión Europea. Es una proposición de ley."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-22",
+   "source": "Agencia EFE",
+   "url": "https://efe.com/espana/2026-12-22/diputacion-permanente-congreso-decretos-2/",
+   "text": "👵 Aprobada la subida del 3,5 % de las pensiones para 2027, con todos los grupos a favor menos Vox. Las mínimas crecen entre un 8,8 % y un 14,2 %. Protege a 11,7 millones de personas."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-20",
+   "source": "El Televisero",
+   "url": "https://eltelevisero.huffingtonpost.es/2026/12/miguel-angel-revilla-se-fija-en-un-detalle-muy-grave-del-escandalo-de-canal-sur-con-la-entrevista-a-feijoo",
+   "text": "📺 Barbate, no Barbastro: un vídeo muestra al entonces director de comunicación de la Junta de Andalucía entrando en el plató de Canal Sur para pedir que se repitiera el fragmento del lapsus de Feijóo. Revilla lo comenta en laSexta."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-21",
+   "source": "La Razón",
+   "url": "https://www.larazon.es/castilla-la-mancha/page-inaugura-nuevo-centro-salud-guadalajaralos-valles-que-dara-cobertura-sanitaria-mas-14600-ciudadanos_202612216b2930f3a7447d0a78c74a1c.html",
+   "text": "🩺 Guadalajara estrena el centro de salud de Los Valles, que atenderá a más de 14.600 personas. Lo ha abierto el gobierno socialista de Castilla-La Mancha."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-21",
+   "source": "ABC",
+   "url": "https://www.abc.es/espana/galicia/edil-pp-ribeira-investigado-narcotrafico-renuncia-acta-20261221204455-nt.html",
+   "text": "🚤 Renuncia al acta el concejal del PP de Ribeira (A Coruña) investigado por delitos relacionados con el narcotráfico en la operación Nemiña. El PP ya lo había suspendido de militancia. No ha sido juzgado."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-21",
+   "source": "La Ciutat",
+   "url": "https://laciutat.cat/es/laciutatdebarcelona/barcelona-se-suma-acuerdo-poner-fin-sinhogarismo-en-cataluna-antes-2035_908271_102.html",
+   "text": "🛏️ Que nadie duerma en la calle en 2035: el Ayuntamiento de Barcelona, del PSC, se suma a un acuerdo de unas 70 instituciones y entidades catalanas que prevé 1.500 plazas de alojamiento más."
   },
   {
    "kind": "derechas",
    "date": "2026-12-23",
-   "source": "Noticias Obreras",
-   "url": "https://noticiasobreras.es/2026/12/la-huelga-educativa-en-madrid-supera-los-dos-meses-sin-negociacion-con-el-gobierno-de-ayuso/",
-   "text": "🏫 La huelga educativa en Madrid supera los dos meses y el Gobierno de Ayuso sigue sin sentarse con el comité de huelga. La consejera defiende que el sitio para negociar es la Mesa Sectorial."
+   "source": "Europa Press",
+   "url": "https://www.europapress.es/andalucia/sevilla-00357/noticia-iu-critica-alcalde-sevilla-sacrificar-solidaridad-ciudad-satisfacer-exigencias-vox-20261223121549.html",
+   "text": "✂️ Sevilla, gobernada por el PP, prevé recortar un 76,7 % la cooperación internacional en 2027: de 1,49 millones a 347.405 euros. Lo denuncia Izquierda Unida, que lo atribuye a las exigencias de Vox."
   },
   {
    "kind": "izquierdas",
-   "date": "2026-12-18",
-   "source": "El Independiente de Granada",
-   "url": "https://www.elindependientedegranada.es/economia/armilla-aprueba-presupuesto-mas-28-millones-euros-2027",
-   "text": "🏘️ Armilla (Granada), gobernada por PSOE e IU, aprueba su mayor presupuesto: incluye 103 viviendas públicas en alquiler asequible y mejoras para las trabajadoras de ayuda a domicilio. PP y Vox votaron en contra."
+   "date": "2026-12-24",
+   "source": "Galiciapress",
+   "url": "https://www.galiciapress.es/articulo/ultima-hora/2026-12-24/6144849-boe-publica-ampliacion-permiso-fallecimiento",
+   "text": "🕊️ Ya está en el BOE: diez días laborables de permiso por la muerte de la pareja, un hijo o un familiar de primer grado, y opción de reducir jornada para acompañar a quien está en cuidados paliativos."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "elDiario.es",
+   "url": "https://www.eldiario.es/politica/apisonadora-vox-gestion-ambiental-castilla-leon-no-dar-comer-animales-1-enero_1_13757050.html",
+   "text": "🐺 Vox asume en enero parte de la gestión ambiental de Castilla y León por su pacto con el PP. La plantilla de la Fundación del Patrimonio Natural denuncia que no hay transición ni información sobre los proyectos de fauna."
   },
   {
    "kind": "izquierdas",
-   "date": "2026-11-21",
-   "source": "Asturias Mundial",
-   "url": "https://www.asturiasmundial.com/noticia/145169/dos-educadoras-por-aula-mas-apoyo-ninos-dificultades-clases-menos-masificadas-asi-quiere-cambiar-asturias-colegios-2027/",
-   "text": "🧸 El Gobierno socialista de Asturias prevé 262 educadoras más en las escuelas infantiles en 2027 para avanzar hacia dos por aula. Está en el proyecto de presupuestos, que aún debe votarse."
+   "date": "2026-12-22",
+   "source": "COPE",
+   "url": "https://www.cope.es/emisoras/pais-vasco/noticias/alcaldesa-vitoria-defiende-centro-refugiados-cuestion-respeto-dignidad-20261222_3498746.html",
+   "text": "🫂 Abre en Vitoria el centro de refugiados de Arana, con 120 plazas. La alcaldesa, la socialista Maider Etxebarria, lo defiende como «una cuestión humanitaria, de respeto y dignidad»."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "COPE",
+   "url": "https://www.cope.es/actualidad/noticias/constitucional-suspende-prioridad-nacional-ley-valenciana-pp-vox-20261222_3498668.html",
+   "text": "⏸️ «Prioridad nacional», en pausa: el Constitucional admite el recurso del Gobierno contra la ley valenciana de PP y Vox y suspende todos los artículos recurridos menos uno, mientras estudia si caben en la Constitución."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-26",
+   "source": "El Periódico",
+   "url": "https://www.elperiodico.com/es/barcelona/20261226/barcelona-pisos-turisticos-subvenciones-renovar-estatutos-prohibicion-137835058",
+   "text": "🧳 Barcelona mantiene en 2027 las ayudas a las comunidades de vecinos que prohíban los pisos turísticos en sus estatutos. Cubren hasta la mitad de los gastos. Gobierna el PSC."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-26",
+   "source": "El Diario de Madrid",
+   "url": "https://www.eldiariodemadrid.es/politica/psoe-feijoo-aclarar-remigracion-operacion-barco-cartagena/20261226161835150274.html",
+   "text": "❓ ¿Qué es la «remigración» que negocian PP y Vox? El PSOE de Murcia exige a Feijóo que explique de inmediato qué significa y qué consecuencias tendría para la gente."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-23",
+   "source": "ABC",
+   "url": "https://www.abc.es/espana/castilla-la-mancha/inaugurado-centro-salud-horcajo-santiago-cuenca-atender-20261223162041-nt.html",
+   "text": "🏥 Nuevo centro de salud en Horcajo de Santiago (Cuenca) para 4.172 vecinos, 563 de ellos niños. Es el número 44 que inaugura el gobierno socialista de Castilla-La Mancha."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-24",
+   "source": "Infobae / EFE",
+   "url": "https://www.infobae.com/espana/agencias/2026/12/24/oscar-lopez-acusa-a-ayuso-de-desviar-dinero-para-pagar-a-quiron-y-a-ribera-425-millones/",
+   "text": "💸 Más de 425 millones para Quirón y Ribera Salud en el último Consejo de Gobierno de Ayuso del año. No se contó en la rueda de prensa, sino en el boletín posterior. El PSOE madrileño la acusa de desviar dinero a la privada."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-24",
+   "source": "Redacción Médica",
+   "url": "https://www.redaccionmedica.com/politica/ministerio-sanidad/20261224/monica-garcia-defiende-la-sanidad-universal-en-su-mensaje-navideno-que-nadie-se-quede-atras/369239_0.html",
+   "text": "💚 Sanidad pública y universal: «No es un regalo, es un derecho y una conquista colectiva». El mensaje de Navidad de la ministra en funciones, Mónica García (Más Madrid), a quienes pasan las fiestas en un hospital."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "elDiario.es",
+   "url": "https://www.eldiario.es/extremadura/politica/guardiola-enfria-anuncio-vicepresidente-vox-prioridad-nacional-vivienda-no-hay-propuesta_1_13756122.html",
+   "text": "🌀 Lío en la Junta de Extremadura: su vicepresidente, de Vox, anuncia la «prioridad nacional» en vivienda y, un día después, la presidenta María Guardiola (PP) dice que no hay ninguna propuesta conjunta."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-12",
+   "source": "La Rula Digital",
+   "url": "https://laruladigital.es/asturias/asturias-reforma-ayudas-alquiler-pisos-1000-euros-cinco-veces-iprem/",
+   "text": "🔑 El Gobierno asturiano de PSOE e IU prepara ayudas al alquiler para muchas más familias: admitirá pisos de hasta 1.000 euros al mes y sube el tope de ingresos. La partida se duplica en el presupuesto de 2027, hasta 30 millones."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-17",
+   "source": "ElPlural",
+   "url": "https://www.elplural.com/politica/espana/agentes-udef-abandonan-sede-vox-diez-horas-registro_807580102",
+   "text": "🗂️ Diez horas de registro en la sede nacional de Vox: la Policía se llevó documentación por la investigación de la Fiscalía Europea sobre los contratos de asistentes en la Eurocámara. No hay condena ni juicio."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-22",
+   "source": "Radio Televisión Canaria",
+   "url": "https://rtvc.es/congreso-convalida-cinco-decretos-subida-pensiones-2027-22-diciembre-2026/",
+   "text": "✅ El Congreso convalida cinco decretos del Gobierno: más permisos laborales, impuesto a la banca, créditos al consumo, ayudas al transporte público y pensiones. El PP solo votó el de las pensiones."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-22",
+   "source": "Cadena SER",
+   "url": "https://cadenaser.com/aragon/2026/12/22/elena-tomas-zec-asegura-que-los-concejales-del-pp-y-vox-no-iran-al-cielo-por-permitir-que-haya-gente-durmiendo-en-las-calles-de-zaragoza-radio-zaragoza/",
+   "text": "❄️ «No irán al cielo»: Elena Tomás, de Zaragoza en Común, reprocha a los concejales de PP y Vox que haya gente durmiendo en la calle en Zaragoza en plena Navidad."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-21",
+   "source": "Antena 3",
+   "url": "https://www.antena3.com/noticias/espana/gobierno-aprueba-prorroga-moratoria-contable-escudo-social-streaming-directo_202612216b290c65182d56027db5df1f.html",
+   "text": "⛽ El Gobierno alarga el escudo social hasta finales de enero: siguen los descuentos en gasolina y gasóleo y las ayudas a transportistas y al campo. El Congreso aún debe ratificarlo."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "El Español",
+   "url": "https://www.elespanol.com/castilla-y-leon/region/zamora/20261223/guarido-iu-pide-cayetana-disculpe-zamora-invita-cafe-padre-pablo-iglesias-maleducada/1003744482694_0.html",
+   "text": "☕ El alcalde de Zamora, Francisco Guarido (IU), pide a Cayetana Álvarez de Toledo (PP), nueva presidenta del Congreso, que se disculpe por lo que dijo hace seis años del padre de Pablo Iglesias."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-22",
+   "source": "Público",
+   "url": "https://www.publico.es/politica/gobierno-sacara-adelante-decretos-ampliacion-permisos-laborales-subida-pensiones-abstencion-pnv-junts.html",
+   "text": "👶 20 semanas de permiso por nacimiento y diez días por fallecimiento: salen adelante con 34 votos a favor, entre ellos PSOE y Sumar. Vox votó en contra y el PP no votó, en protesta por la fecha."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-23",
+   "source": "Público",
+   "url": "https://www.publico.es/politica/tribunales/psoe-pide-prision-provisional-fernandez-diaz-francisco-martinez-tres-comisarios-condenados-kitchen.html",
+   "text": "🕵️ Kitchen: 12 años y 3 meses de cárcel para el exministro Fernández Díaz y su número dos por el espionaje a Bárcenas para hacerse con pruebas que podían perjudicar al PP. La acusación del PSOE pide prisión provisional para los cinco principales condenados."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-25",
+   "source": "Las Provincias",
+   "url": "https://www.lasprovincias.es/economia/pensiones/confirmada-boe-subida-ingreso-minimo-vital-quedara-20261225152246-nt.html",
+   "text": "📜 Confirmado en el BOE: el Ingreso Mínimo Vital crece un 14,1 % en 2027. Llega ya a cerca de 880.000 hogares y protege a más de un millón de niños, niñas y adolescentes."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-26",
+   "source": "Cadena SER",
+   "url": "https://cadenaser.com/comunitat-valenciana/2026/12/26/la-oposicion-acusa-a-perez-llorca-de-vivir-fuera-de-la-realidad-tras-su-entrevista-en-la-ser-radio-valencia/",
+   "text": "🎙️ Pérez Llorca (PP) defiende en la SER sus acuerdos con Vox en la Comunitat Valenciana. La oposición le acusa de vivir «fuera de la realidad» y de no tener proyecto."
+  },
+  {
+   "kind": "izquierdas",
+   "date": "2026-12-26",
+   "source": "La Razón",
+   "url": "https://www.larazon.es/castilla-la-mancha/44-centros-atencion-primaria-inaugurados-ampliacion-hospital-talavera-reina-nada-empezar-2027-anuncios-garciapage-castillala-mancha-b30m_202612266b2fe493182d56027db90461.html",
+   "text": "🏫 Page (PSOE) anuncia para comienzos de 2027 el proyecto de ampliación del hospital de Talavera y un plan de inversiones educativas que incluye el tercer colegio público de Tarancón."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-20",
+   "source": "El Periódico",
+   "url": "https://www.elperiodico.com/es/politica/20261220/fiscalia-anticorrupcion-tribunal-cuentas-sombras-contabilidad-vox-137653558",
+   "text": "🧾 Las cuentas de Vox, bajo la lupa: el Tribunal de Cuentas les pone pegas desde 2018 y ahora investiga la Fiscalía Europea. La denuncia del PSOE por su financiación, en cambio, fue archivada en junio de 2025."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-26",
+   "source": "El Español",
+   "url": "https://www.elespanol.com/espana/politica/20261226/feijoo-abascal-vez-cerca-coinciden-arraigo-menas-burka-chocan-inmigracion-legal-ue-clima/1003744507339_0.html",
+   "text": "🤝 PP y Vox ultiman su pacto: coinciden en exigir arraigo para las ayudas y en priorizar la devolución de menores migrantes no acompañados. Chocan en clima y Unión Europea. Lo prevén para la primera quincena de enero."
+  },
+  {
+   "kind": "derechas",
+   "date": "2026-12-21",
+   "source": "Levante-EMV",
+   "url": "https://www.levante-emv.com/valencia/2026/12/21/compromis-presenta-alegaciones-plan-malva-137718699.html",
+   "text": "🏚️ Compromís avisa: el plan del Ayuntamiento de València (PP) para la Malva-rosa pone en riesgo el futuro de 200 familias de las Casitas Rosas. Mónica Oltra ha presentado alegaciones para garantizar su realojo."
   }
  ]
 }

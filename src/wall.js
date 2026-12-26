@@ -261,20 +261,29 @@ export class Wall {
   }
 
   // La tanda diaria llega con la web y sale sola, una única vez. Una noticia mal escrita se salta sin frenar las demás.
-  async batch({ tanda, items }) {
+  // «cada» son los minutos entre noticias; si viene, también se ajustan a ese ritmo las que estaban esperando su hora.
+  async batch({ tanda, items, cada }) {
     if (typeof tanda !== 'string' || !tanda || this.row('SELECT 1 AS x FROM news_batches WHERE id = ?', tanda)) return json({ ok: true, repeated: true });
     this.sql.exec('INSERT INTO news_batches (id) VALUES (?)', tanda);
     const good = (Array.isArray(items) ? items : []).filter(item => { try { return newsInput(item); } catch (error) { console.error('Noticia saltada:', error.message); return false; } });
     const from = this.row('SELECT COALESCE(MAX(id), 0) AS id FROM news').id;
     if (good.length) this.news({ action: 'cargar', items: good });
     const fresh = this.rows("SELECT id, text FROM news WHERE id > ? AND status = 'pendiente' ORDER BY id", from);
-    return fresh.length ? this.news({ action: 'aprobar', items: fresh }) : json({ ok: true, done: 'Sin noticias nuevas.' });
+    if (!fresh.length) return json({ ok: true, done: 'Sin noticias nuevas.' });
+    const answer = await this.news({ action: 'aprobar', items: fresh });
+    if (Number.isInteger(cada) && cada >= 5 && cada <= 240) {
+      const planned = this.rows("SELECT id FROM news WHERE status = 'programada' ORDER BY at, id");
+      const times = newsTimes(planned.length, Date.now(), this.row("SELECT MAX(at) AS at FROM news WHERE status = 'publicada'").at || 0, cada);
+      planned.forEach((item, index) => this.sql.exec('UPDATE news SET at = ? WHERE id = ?', times[index], item.id));
+      await this.alarm();
+    }
+    return answer;
   }
   // --- Noticias de la cuenta oficial, desde el tablero ---
   news(body) {
     const pick = status => this.row(`SELECT * FROM news WHERE id = ? AND status = '${status}'`, Number(body.id) || 0);
     if (body.action === 'cargar') {
-      if (!Array.isArray(body.items) || !body.items.length || body.items.length > 40) return fail('El archivo no contiene noticias.');
+      if (!Array.isArray(body.items) || !body.items.length || body.items.length > 100) return fail('El archivo no contiene noticias.');
       let items; try { items = body.items.map(item => newsInput(item)); } catch (error) { return fail(error.message); }
       let added = 0;
       for (const item of items) {
@@ -287,7 +296,7 @@ export class Wall {
       return json({ ok: true, done: `${added} noticias cargadas${added < items.length ? `; ${items.length - added} ya estaban` : ''}.` });
     }
     if (body.action === 'aprobar') {
-      const sent = (Array.isArray(body.items) ? body.items : []).slice(0, 40), ready = [];
+      const sent = (Array.isArray(body.items) ? body.items : []).slice(0, 100), ready = [];
       try {
         for (const { id, text } of sent) { const item = this.row("SELECT * FROM news WHERE id = ? AND status = 'pendiente'", Number(id) || 0); if (item) ready.push({ id: item.id, ...newsInput({ ...item, text }) }); }
       } catch (error) { return fail(error.message); }
@@ -326,6 +335,8 @@ export class Wall {
   async internal(order, body) {
     if (order === 'noticias') return this.news(body);
     if (order === 'tanda') return this.batch(body);
+    // Página abierta: solo noticias publicadas de la cuenta oficial, nunca lo que escribe la gente.
+    if (order === 'noticia') return json({ news: this.row("SELECT n.text, n.source, n.url, n.date, n.post FROM news n JOIN posts p ON p.id = n.post WHERE n.post = ? AND n.status = 'publicada' AND p.deleted = 0 AND p.account = ?", Number(body.id) || 0, OFFICIAL) || null });
     // 2 = oculto por bloqueo de la cuenta; así, al desbloquear no se levanta una suspensión del perfil (1).
     if (order === 'cuenta') {
       this.sql.exec('UPDATE profiles SET suspended = ? WHERE account = ? AND suspended = ?', body.on ? 2 : 0, body.account, body.on ? 0 : 2);

@@ -160,10 +160,18 @@ test('noticias de la cuenta oficial: solo salen aprobadas, repartidas, con fuent
   assert.equal(planned.length, 1); assert.equal(db.alarm, planned[0].at);
   assert.ok(planned[0].at - published[0].at >= 14 * 60000);
   assert.match((await news({ action: 'cargar', items: [{ ...item(1), again: true }] })).data.done, /^1 /, 'Ya publicada y marcada como repetida: se admite');
+  assert.equal((await order('noticia', { id: published[0].post })).data.news.source, 'Medio');
+  await ana('posts', 'POST', { text: 'Esto lo escribe Ana' });
+  assert.equal((await order('noticia', { id: published[0].post + 1 })).data.news, null, 'Lo que escribe la gente no tiene página abierta');
+  await ana('posts/' + (published[0].post + 1), 'DELETE');
   await news({ action: 'retirar', id: published[0].id });
+  assert.equal((await order('noticia', { id: published[0].post })).data.news, null, 'Retirada: su página deja de verse');
   assert.equal((await ana('feed')).data.posts.length, 0);
   const daily = { tanda: '2026-12-21', items: [item(1), { text: 'Mal' }, item(7), item(8)] };
   assert.match((await order('tanda', daily)).data.done, /^2 noticias aprobadas/, 'Salta la mal escrita y la que ya se retiró');
   assert.equal((await order('tanda', daily)).data.repeated, true, 'Cada tanda sale una sola vez');
+  assert.match((await order('tanda', { tanda: '2026-12-21-b', cada: 12, items: [item(9)] })).data.done, /^Noticia aprobada/);
+  const pace = (await news({ action: 'ver' })).data.planned.map(entry => entry.at);
+  assert.ok(pace.length >= 3 && pace.slice(1).every((time, index) => time > pace[index]), 'También se reordena lo que esperaba');
   assert.throws(() => handleInput('quedario'), 'Nadie puede hacerse pasar por la cuenta oficial');
 });

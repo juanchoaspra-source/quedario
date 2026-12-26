@@ -14,6 +14,7 @@ import { Reports, reportSnapshot, moderate, reportsRequest, REPORT_KINDS, REPORT
 import { Chat, chatRequest, chatOrder } from './chat.js';
 import { Push, pushRequest } from './push.js';
 import { Wall, wallRequest, wallOrder } from './wall.js';
+import { newsPage, newsGone } from './news.js';
 export { Reports, Chat, Push, Wall };
 export { Names } from './names.js';
 export { Dashboard } from './analytics.js';
@@ -46,6 +47,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/.well-known/assetlinks.json') return new Response(JSON.stringify(assetLinks()), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
+    const shared = url.pathname.match(/^\/n\/(\d{1,12})\/?$/);
+    if (shared && ['GET', 'HEAD'].includes(request.method)) {
+      const { news } = await (await wallOrder(env, 'noticia', { id: Number(shared[1]) })).json();
+      return secure(new Response(news ? newsPage(news) : newsGone(), { status: news ? 200 : 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } }));
+    }
     if (!url.pathname.startsWith('/api/')) return secure(await env.ASSETS.fetch(request));
     if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) return json({ error: 'Origen no permitido.' }, 403);
     if (request.method !== 'GET' && !request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) return json({ error: 'El contenido debe ser JSON.' }, 415);

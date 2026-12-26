@@ -1,5 +1,5 @@
 // Muro: «Para ti», «Siguiendo», publicaciones, perfiles, buscar y actividad.
-import { compressChatPhoto } from './chat.js?v=app-20';
+import { compressChatPhoto } from './chat.js?v=app-21';
 const $ = selector => document.querySelector(selector);
 const LIMIT = 500, WALL_HASH = /^#(?:muro|siguiendo|actividad|buscar(?:=.*)?|p=\d{1,15}|u=[a-z0-9_]{3,20}(?:&respuestas)?)$/i;
 export const isWallRoute = hash => !hash || hash === '#' || WALL_HASH.test(hash);
@@ -36,7 +36,7 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
     store.set(post.id, post);
     const quote = post.quote && (post.quote.gone ? '<div class="post-quote"><p class="muted">La publicación citada ya no está disponible.</p></div>' : `<div class="post-quote" data-open="${post.quote.id}">${head(post.quote)}<p>${rich(post.quote.text)}</p>${pictures(post.quote)}${eventMark(post.quote.event)}</div>`);
     const button = (act, icon, count, label, on) => `<button type="button" class="post-act${on ? ' on' : ''}" data-act="${act}" aria-label="${label}${count ? `, ${count}` : ''}"${on === undefined ? '' : ` aria-pressed="${on}"`}><span aria-hidden="true">${icon}</span>${count || ''}</button>`;
-    return `<article class="post ${css}" data-post="${post.id}">${post.repostedBy ? `<p class="post-by">🔁 ${esc(post.repostedBy)} ha republicado</p>` : ''}<a class="post-avatar" href="#u=${esc(post.author.handle)}" tabindex="-1" aria-hidden="true">${avatar(post.author)}</a><div class="post-body">${head(post)}${post.replyTo ? `<p class="post-to">En respuesta a <a href="#u=${esc(post.replyTo)}">@${esc(post.replyTo)}</a></p>` : ''}${post.text ? `<p class="post-text">${rich(post.text)}</p>` : ''}${pictures(post)}${eventMark(post.event)}${quote || ''}<div class="post-acts">${button('gusta', post.liked ? '❤️' : '🤍', post.likes, 'Me gusta', post.liked)}${button('responde', '💬', post.replies, 'Responder')}${button('republica', '🔁', post.reposts, 'Republicar o citar', post.reposted)}${button('plan', '📅', 0, 'Crear una quedada con esto')}${button('menu', '⋯', 0, 'Más opciones')}</div></div></article>`;
+    return `<article class="post ${css}" data-post="${post.id}">${post.repostedBy ? `<p class="post-by">🔁 ${esc(post.repostedBy)} ha republicado</p>` : ''}<a class="post-avatar" href="#u=${esc(post.author.handle)}" tabindex="-1" aria-hidden="true">${avatar(post.author)}</a><div class="post-body">${head(post)}${post.replyTo ? `<p class="post-to">En respuesta a <a href="#u=${esc(post.replyTo)}">@${esc(post.replyTo)}</a></p>` : ''}${post.text ? `<p class="post-text">${rich(post.text)}</p>` : ''}${pictures(post)}${eventMark(post.event)}${quote || ''}<div class="post-acts">${button('gusta', post.liked ? '❤️' : '🤍', post.likes, 'Me gusta', post.liked)}${button('responde', '💬', post.replies, 'Responder')}${button('republica', '🔁', post.reposts, 'Republicar o citar', post.reposted)}${button('plan', '📅', 0, 'Crear una quedada con esto')}${post.author.official ? button('comparte', '🔗', 0, 'Compartir la noticia') : ''}${button('menu', '⋯', 0, 'Más opciones')}</div></div></article>`;
   }
   const refresh = post => { for (const element of document.querySelectorAll(`#wall [data-post="${post.id}"]`)) element.outerHTML = card({ ...post, repostedBy: store.get(post.id)?.repostedBy }, element.classList.contains('main') ? 'main' : ''); };
   const empty = text => `<p class="empty">${text}</p>`;
@@ -190,7 +190,16 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
     box.onclick = event => { const button = event.target.closest('[data-pick]'); if (!button) { if (event.target === box) box.close(); return; } box.close(); const option = options[button.dataset.pick]; if (option) attempt(option[1]); };
     box.showModal();
   }
+  // Las noticias tienen página abierta: se leen sin cuenta y sirven para otras redes.
+  function shareNews(post) {
+    const url = `${location.origin}/n/${post.id}`, text = post.text.split('\n')[0], to = address => () => { open(address, '_blank', 'noopener'); };
+    menu('Compartir la noticia', [['🔗 Copiar enlace', async () => { await navigator.clipboard.writeText(url); notice('Enlace copiado.'); }],
+      ['🧵 Publicar en Threads', to(`https://www.threads.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`)],
+      ['🐦 Publicar en X (Twitter)', to(`https://x.com/intent/post?text=${encodeURIComponent([...text].length > 250 ? [...text].slice(0, 249).join('').replace(/\s+\S*$/, '') + '…' : text)}&url=${encodeURIComponent(url)}`)],
+      ['💬 Enviar por WhatsApp', to(`https://wa.me/?text=${encodeURIComponent(text + '\n' + url)}`)]]);
+  }
   async function share(post) {
+    if (post.author.official) return shareNews(post);
     const url = `${location.origin}/#p=${post.id}`;
     if (navigator.share) { try { await navigator.share({ title: 'Quedario', text: `${post.author.name} en Quedario`, url }); } catch { /* Compartir cancelado. */ } return; }
     await navigator.clipboard.writeText(url); notice('Enlace copiado.');
@@ -214,6 +223,7 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
       if (act === 'responde') compose({ reply: post });
       if (act === 'republica') menu('Compartir con tus seguidores', [[post.reposted ? '🔁 Quitar republicación' : '🔁 Republicar', () => toggle(post, 'republica')], ['✍️ Citar', () => compose({ quote: post })]]);
       if (act === 'plan') createEvent(post.text);
+      if (act === 'comparte') shareNews(post);
       if (act === 'menu') menu(`Publicación de @${post.author.handle}`, [['🔗 Compartir enlace', () => share(post)], ...(post.mine ? [['🗑️ Eliminar', async () => { if (!confirm('¿Eliminar esta publicación?')) return; await call('posts/' + post.id, 'DELETE'); if (location.hash === '#p=' + post.id) location.hash = 'muro'; else for (const element of document.querySelectorAll(`#wall [data-post="${post.id}"]`)) element.remove(); notice('Publicación eliminada.'); }, 'danger']] : [['🔇 Silenciar a @' + esc(post.author.handle), () => hide(post.author.handle, 'silencio', true)], ['🚫 Bloquear a @' + esc(post.author.handle), () => hide(post.author.handle, 'bloqueo', true), 'danger'], ['🚩 Denunciar', () => report('post', String(post.id)), 'danger']])]);
       return;
     }
