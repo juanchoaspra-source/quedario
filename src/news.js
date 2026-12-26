@@ -1,6 +1,6 @@
 // Noticias de la cuenta oficial @quedario: la tanda del día (src/noticias.json) sale sola y repartida; desde el tablero se pueden retirar o cargar otras a mano.
 export const OFFICIAL = 'oficial:quedario';
-export const OFFICIAL_PROFILE = { handle: 'quedario', name: 'Quedario', bio: 'Resúmenes de noticias hechos con IA, siempre con enlace a la fuente. ¿Ves un error? Denúncialo.' };
+export const OFFICIAL_PROFILE = { handle: 'quedario', name: 'Quedario', bio: '' };
 export const NEWS_KINDS = { izquierdas: 'Izquierdas y avances sociales', derechas: 'PP y Vox', cultura: 'Cultura y convocatorias' };
 const MINUTE = 60000, MAX_TEXT = 500;
 
