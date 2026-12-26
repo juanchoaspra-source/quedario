@@ -4,6 +4,7 @@ export const REPORT_KINDS = ['group', 'event', 'comment', 'member'];
 export const REPORT_REASONS = {
   ofensivo: 'Contenido ofensivo o de odio',
   acoso: 'Acoso o amenazas',
+  edad: 'Parece menor de 18 años',
   menores: 'Abuso o explotación de menores',
   sexual: 'Contenido sexual',
   violencia: 'Violencia o actividad peligrosa',

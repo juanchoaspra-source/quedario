@@ -97,6 +97,8 @@ body{padding-top:94px}header{position:fixed;top:0;left:50%;transform:translateX(
 /* Con grupos propios, «Quedadas» empieza por ellos y no por la bienvenida. */
 #home.has-groups .hero{padding:6px 0 18px;max-width:none}#home.has-groups .hero>:not(.hero-actions),#home.has-groups .intro{display:none}
 
+/* Consentimiento al entrar. */
+#consent h1{font-size:clamp(28px,5vw,42px);letter-spacing:-1px}#consent p,.consent-list{line-height:1.6}.consent-list{padding-left:20px}.consent-list li{margin:7px 0}.consent-check{align-items:flex-start;color:#2b1719;line-height:1.5}.consent-check input{flex-shrink:0;margin-top:2px}
 /* Valores de Quedario: franja del orgullo, feminismo y antifascismo. */
 header::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:5px;background:linear-gradient(90deg,#e40303 0 16.66%,#ff8c00 0 33.33%,#ffed00 0 50%,#008026 0 66.66%,#24408e 0 83.33%,#732982 0)}
 header .tagline{margin-left:22px}.hero-actions{gap:10px}

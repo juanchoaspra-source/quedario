@@ -47,7 +47,6 @@ test('solo el creador hace público el grupo, aparece en la lista y sale al hace
 import { cityCoords, CAPITALS } from '../src/cities.js';
 import { ageFits } from '../src/domain.js';
 import { slugify } from '../src/names.js';
-import { Auth } from '../src/auth.js';
 
 test('las 52 capitales tienen coordenadas y enlaces distintos; se reconocen nombres alternativos', () => {
   assert.equal(CAPITALS.length, 52);
@@ -87,13 +86,3 @@ test('rango de edad: obligatorio en grupos generales y comprobado al apuntarse',
   const d = await r.json(); assert.equal(d.general, false); assert.equal(d.public, false);
 });
 
-test('el año de nacimiento se indica una sola vez y con edad mínima de 16', async () => {
-  const map = new Map();
-  const auth = new Auth({ storage: { get: async k => structuredClone(map.get(k)), put: async (k, v) => map.set(k, structuredClone(v)), delete: async k => map.delete(k), list: async () => new Map(map) } });
-  const call = async (path, body) => (await auth.fetch(new Request('https://auth' + path, { method: 'POST', body: JSON.stringify(body) })));
-  const { raw } = await (await call('/login', { provider: 'dev', subject: 'ana', email: 'ana@quedario.test', name: 'Ana' })).json();
-  const thisYear = new Date().getFullYear();
-  assert.equal((await call('/birth-year', { session: raw, year: thisYear - 10 })).status, 400);
-  assert.equal((await (await call('/birth-year', { session: raw, year: 1990 })).json()).account.birthYear, 1990);
-  assert.equal((await call('/birth-year', { session: raw, year: 1980 })).status, 409);
-});

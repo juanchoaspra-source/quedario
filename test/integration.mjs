@@ -3,10 +3,13 @@
 //   node test/integration.mjs            (o QUEDARIO_ORIGIN=http://127.0.0.1:8799 node test/integration.mjs)
 import assert from 'node:assert/strict';
 const origin = process.env.QUEDARIO_ORIGIN || 'http://127.0.0.1:8787', id = crypto.randomUUID(), legacy = crypto.randomUUID();
-async function login(name) {
+const consent = async (cookie, body, path = 'consentimiento') => { const r = await fetch(origin + '/api/auth/' + path, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify(body) }); return { status: r.status, data: await r.json() }; };
+async function login(name, accept = true) {
   const response = await fetch(origin + '/api/auth/dev', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email: `${name.toLowerCase()}-${id}@prueba.test` }) });
   assert.equal(response.status, 200, 'Arranca Wrangler con --var DEV_LOGIN:1');
-  return response.headers.get('set-cookie').split(';')[0];
+  const cookie = response.headers.get('set-cookie').split(';')[0];
+  if (accept) assert.equal((await consent(cookie, { birthDate: '1990-05-10', accept: true })).status, 200);
+  return cookie;
 }
 async function request(path, method = 'GET', body, cookie) {
   const response = await fetch(`${origin}/api/groups/${id}${path}`, { method, headers: { Origin: origin, 'X-Participant': legacy, 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -17,6 +20,17 @@ const myGroups = async cookie => (await (await fetch(origin + '/api/me/groups', 
 // Sin registro no se entra.
 assert.equal((await request('', 'POST', { name: 'Sin cuenta' })).status, 401);
 assert.equal((await fetch(origin + '/api/me/groups')).status, 401);
+
+// Sin permiso, la cuenta no puede usar nada; una persona menor queda bloqueada aunque cambie la fecha.
+const pending = await login('Sin permiso', false), minor = await login('Menor', false);
+for (const path of ['me/groups', 'muro/feed', 'avisos', 'groups/' + id]) assert.equal((await fetch(origin + '/api/' + path, { headers: { Cookie: pending } })).status, 403, path);
+assert.equal((await consent(pending, { birthDate: '1990-05-10' })).status, 400);
+assert.equal((await consent(minor, { birthDate: (new Date().getFullYear() - 15) + '-01-01', accept: true })).data.minor, true);
+assert.equal((await consent(minor, { birthDate: '1990-01-01', accept: true })).status, 403);
+assert.equal((await consent(pending, { birthDate: '1990-05-10', accept: true })).status, 200);
+assert.equal((await fetch(origin + '/api/muro/feed', { headers: { Cookie: pending } })).status, 200);
+assert.equal((await consent(pending, {}, 'retirar')).status, 200);
+assert.equal((await fetch(origin + '/api/muro/feed', { headers: { Cookie: pending } })).status, 403);
 
 const owner = await login('Ana'), guest = await login('Bea');
 const name = 'Prueba ' + id;

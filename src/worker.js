@@ -53,6 +53,7 @@ export default {
     if (url.pathname === '/api/auth/me' && request.method === 'GET') return json(await (await authRequest(env, '/resolve', { session })).json());
     if (url.pathname === '/api/me/groups' && request.method === 'GET') {
       const result = await (await authRequest(env, '/groups', { session })).json();
+      if (result.consent) return json(result, 403);
       return result.groups ? json(result) : json({ error: 'Inicia sesión para ver tus grupos.', login: true }, 401);
     }
     // Acceso de pruebas solo para el servidor local (wrangler dev --var DEV_LOGIN:1). Nunca se activa en quedario.com.
@@ -88,9 +89,25 @@ export default {
       if (!result.deleted) return json({ error: 'Inicia sesión para eliminar tu cuenta.', login: true }, 401);
       return json(result, 200, { 'Set-Cookie': 'quedario_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax' });
     }
+    // Consentimiento y mayoría de edad: sin ellos, la cuenta solo puede aceptar, salir o borrarse.
+    if (url.pathname === '/api/auth/consentimiento' && request.method === 'POST') {
+      const limit = await rateLimit(env, 'consent', clientKey, 60, 3600000);
+      if (!limit.allowed) return json({ error: 'Demasiados intentos. Inténtalo más tarde.' }, 429, { 'Retry-After': String(limit.retryAfter) });
+      const { birthDate, accept } = await request.json().catch(() => ({}));
+      const response = await authRequest(env, '/consent', { session, birthDate, accept }), data = await response.json();
+      if (response.ok && !data.account) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
+      return json(data, response.status);
+    }
+    // Retirar el permiso borra el perfil del muro con lo publicado y los avisos; la cuenta queda parada.
+    if (url.pathname === '/api/auth/retirar' && request.method === 'POST') {
+      const data = await (await authRequest(env, '/withdraw', { session })).json();
+      if (!data.withdrawn) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
+      await pushRequest(env, '/forget', { accountId: data.account.id }); await wallOrder(env, 'olvidar', { account: data.account.id });
+      return json(data);
+    }
     if (url.pathname === '/api/auth/profile' && request.method === 'POST') {
       const result = await (await authRequest(env, '/profile', { session, picture: (await request.json()).picture })).json();
-      return json(result, result.error ? 400 : 200);
+      return json(result, result.consent ? 403 : result.error ? 400 : 200);
     }
     if (url.pathname === '/api/auth/google' && request.method === 'POST') {
       if (!env.GOOGLE_CLIENT_ID) return json({ error: 'El acceso con Google aún no está configurado.' }, 503);
@@ -113,13 +130,6 @@ export default {
       const agent = request.headers.get('User-Agent') || '';
       await analyticsRequest(env, { type: 'campaign-visit', origin, variant: cleanVariant(body.v), app: detectApp(agent, typeof body.ref === 'string' ? body.ref.slice(0, 300) : ''), device: detectDevice(agent) });
       return json({ ok: true });
-    }
-    if (url.pathname === '/api/auth/nacimiento' && request.method === 'POST') {
-      const { year } = await request.json().catch(() => ({}));
-      const response = await authRequest(env, '/birth-year', { session, year });
-      const data = await response.json();
-      if (response.ok && !data.account) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
-      return json(data, response.status);
     }
     // Grupos generales de las capitales: los crea, a nombre de la cuenta que ha iniciado sesión, quien tiene la clave del tablero.
     // Va por tandas para no pasar el límite de peticiones de Cloudflare; el tablero repite hasta terminar.
@@ -214,6 +224,7 @@ export default {
     if (url.pathname === '/api/avisos' && (request.method === 'GET' || request.method === 'POST')) {
       const owner = session ? (await (await authRequest(env, '/resolve', { session })).json()).account : null;
       if (!owner) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
+      if (!owner.consent) return json({ error: 'Antes de seguir tienes que aceptar las condiciones de privacidad.', consent: true }, 403);
       if (request.method === 'GET') return json(await (await pushRequest(env, '/key')).json());
       const body = await request.json().catch(() => ({}));
       const answer = await pushRequest(env, body.subscription ? '/subscribe' : '/unsubscribe', { accountId: owner.id, subscription: body.subscription, endpoint: body.endpoint });
@@ -222,6 +233,7 @@ export default {
     if (url.pathname.startsWith('/api/muro/')) {
       const owner = session ? (await (await authRequest(env, '/resolve', { session })).json()).account : null;
       if (!owner) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
+      if (!owner.consent) return json({ error: 'Antes de seguir tienes que aceptar las condiciones de privacidad.', consent: true }, 403);
       return wallRoute(request, env, url, owner);
     }
     const match = url.pathname.match(/^\/api\/groups\/([a-f0-9-]{36})(?:\/.*)?$/);
@@ -229,6 +241,7 @@ export default {
     // Registro obligatorio: sin sesión no se puede ver, crear ni modificar ningún grupo.
     const auth = session ? await (await authRequest(env, '/resolve', { session })).json() : null;
     if (!auth?.account?.id) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
+    if (!auth.account.consent) return json({ error: 'Antes de seguir tienes que aceptar las condiciones de privacidad.', consent: true }, 403);
     if (['chat-access', 'event-card'].includes(url.pathname.split('/')[4])) return json({ error: 'Ruta no encontrada.' }, 404); // Solo la usa el servidor.
     if (url.pathname.split('/')[4] === 'chat') return chatRoute(request, env, url, match[1], auth.account);
     if (request.method === 'POST' && url.pathname === `/api/groups/${match[1]}`) {

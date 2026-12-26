@@ -1,5 +1,5 @@
-import { createChat, syncPush, pushEndpoint } from './chat.js?v=app-16';
-import { createWall, isWallRoute } from './wall.js?v=app-16';
+import { createChat, syncPush, pushEndpoint } from './chat.js?v=app-17';
+import { createWall, isWallRoute } from './wall.js?v=app-17';
 const $ = selector => document.querySelector(selector);
 const categories = { cena: ['Cena','M4 3v7m4-7v7M6 3v18M3 10h6M17 3v18m0-18c-5 5-5 10 0 10'], comida: ['Comida','M3 12a9 9 0 0 1 18 0M2 16h20M12 3v2M5 20h14'], cafe: ['Café','M4 8h12v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 9h2a3 3 0 0 1 0 6h-2M7 2v3m5-3v3'], concierto: ['Concierto','M9 18V5l11-2v13M9 8l11-2M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3'], ruta: ['Ruta','m2 20 7-14 5 9 3-5 5 10ZM14 4h5m-3-3v6'], motos: ['Club de motos','M8 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M5 17l5-7h5l4 7M8 17h6l3-5M14 6h3l2 5M8 10H5'], fiestas: ['Fiestas','m3 21 5-14 9 9ZM10 3v2m7-2-2 4m6 2-4 2M5 14l5 5'], teatro: ['Teatro','M3 4l8 2v6c0 4-4 6-4 6s-4-2-4-6ZM13 7l8-3v8c0 4-4 6-4 6M5 9h1m2 1h1M5 13q2 2 4 0m6-3h1m2-1h1m-4 5q2-2 4 0'], cine: ['Cine','M3 8h18v13H3ZM3 8V3h18v5M7 3l-3 5m9-5-3 5m9-5-3 5m-6 4 5 3-5 3Z'], viaje: ['Viaje','m3 10 7 2 6-8c2-2 4-1 3 1l-5 9 5 4-2 2-6-3-4 4-2-1 2-6-5-2Z'], otro: ['Otro plan','m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z'] };
 const categoryEmoji = {cena:'🍽️',comida:'🥗',cafe:'☕',concierto:'🎵',ruta:'🥾',motos:'🏍️',fiestas:'🎉',teatro:'🎭',cine:'🎬',viaje:'✈️',otro:'⭐'};
@@ -59,6 +59,7 @@ async function loadMyGroups() {
   const response = await fetch('/api/me/groups');
   if (response.status === 401) { account = null; return showLogin(); }
   const data = await response.json();
+  if (data.consent) return showConsent();
   saved = Object.fromEntries((data.groups || []).map(item => [item.id, item.name]));
   pendingRequests = Object.fromEntries((data.groups || []).map(item => [item.id, item.pending]));
 }
@@ -77,6 +78,7 @@ async function api(path = '', method = 'GET', body) {
   if (!response.ok) {
     if (data.alternatives) $('#slug-alternatives').innerHTML = data.alternatives.map(slug => `<button type="button" class="secondary" data-slug="${esc(slug)}">${esc(slug)}</button>`).join('');
     if (data.login) { account = null; showLogin(); }
+    if (data.consent) showConsent();
     if (data.deleted) { forgetGroup(id); $('#group').hidden = true; $('#members-section').hidden = true; $('#locked').hidden = true; }
     if (data.locked) { showEntry(data.preview); if (!data.preview) forgetGroup(id); }
     const error = new Error(data.error || 'No se pudo completar.'); error.data = data; throw error;
@@ -203,10 +205,10 @@ function planFromText(text) {
 // El muro y las quedadas son los dos apartados de la pantalla principal; el chat está solo dentro de cada grupo.
 let pendingPlan = null;
 const wall = createWall({
-  esc, notice, report: showReport, onLogin() { account = null; showLogin(); },
+  esc, notice, report: showReport, onLogin() { account = null; showLogin(); }, onConsent: () => showConsent(),
   // Crear una quedada desde una publicación: se elige el grupo y el texto pasa al formulario.
   createEvent: text => action(async () => {
-    await loadMyGroups(); if (!account) return;
+    await loadMyGroups(); if (!account?.consent) return;
     const groups = Object.entries(saved);
     $('#plan-groups').innerHTML = groups.length ? groups.map(([key, name]) => `<button type="button" class="secondary" data-plan-group="${esc(key)}">${esc(name)}</button>`).join('') : '<p>Todavía no estás en ningún grupo. <a href="#quedadas">Entra en uno o crea el tuyo</a>.</p>';
     $('#plan-groups').onclick = event => { const button = event.target.closest('[data-plan-group]'); if (button) { pendingPlan = { id: button.dataset.planGroup, text }; location.hash = 'g=' + button.dataset.planGroup; } if (button || event.target.closest('a')) $('#plan-dialog').close(); };
@@ -383,7 +385,8 @@ async function route() {
   }
   $('#dashboard').hidden = true;
   if (!account) return showLogin();
-  $('#login').hidden = true;
+  if (!account.consent) return showConsent();
+  $('#login').hidden = true; $('#consent').hidden = true;
   if (location.hash === '#agenda') {
     id = undefined; showMain('home'); $('#group').hidden = true; $('#locked').hidden = true; $('#members-section').hidden = true;
     await loadMyAgenda(); return;
@@ -409,7 +412,7 @@ async function route() {
     $('#saved').innerHTML = '<p class="muted">Cargando tus grupos…</p>';
     loadOpenGroups();
     await loadMyGroups();
-    if (!account) return;
+    if (!account?.consent) return;
     $('#home').classList.toggle('has-groups', Object.keys(saved).length > 0);
     $('#saved').innerHTML = Object.entries(saved).map(([key, name]) => `<a class="card saved-link" href="#g=${esc(key)}"><h3>${esc(name)}</h3><p class="request-badge" data-unread="${esc(key)}" hidden></p>${pendingRequests[key] ? `<p class="request-badge">${pendingRequests[key] === 1 ? '1 solicitud por aprobar' : pendingRequests[key] + ' solicitudes por aprobar'}</p>` : ''}<span class="muted">Entrar al grupo →</span></a>`).join('') || '<p class="muted">Aquí verás los grupos que crees o a los que entres con tu cuenta, en cualquier dispositivo.</p>';
     // Mensajes sin leer, solo de los grupos más recientes para no cargar de más.
@@ -572,7 +575,7 @@ $('#events').onclick = event => {
   if (!confirm(button.dataset.action === 'cancel' ? '¿Cancelar esta quedada para todo el grupo?' : '¿Salir de la quedada? La primera persona en espera ocupará tu plaza.')) return;
   action(async () => { group = await api(`/events/${eventId}${button.dataset.action === 'leave' ? '/participants' : ''}`, 'DELETE'); render(); });
 };
-$('#join-form').onsubmit = event => { event.preventDefault(); action(async () => { const body = Object.fromEntries(new FormData(event.target)); try { group = await api(`/events/${joining}/participants`, 'POST', body); } catch (error) { if (!error.data?.needBirthYear) throw error; await askBirthYear(); group = await api(`/events/${joining}/participants`, 'POST', body); } $('#join-dialog').close(); render(); notice('Te has apuntado a la actividad.'); }); };
+$('#join-form').onsubmit = event => { event.preventDefault(); action(async () => { const body = Object.fromEntries(new FormData(event.target)); group = await api(`/events/${joining}/participants`, 'POST', body); $('#join-dialog').close(); render(); notice('Te has apuntado a la actividad.'); }); };
 
 const categoryOptions = groups => Object.values(groups).map(group => `<optgroup label="${esc(group.label)}">${group.categories.map(key => `<option value="${key}">${categoryEmoji[key]} ${esc(categories[key][0])}</option>`).join('')}</optgroup>`).join('');
 $('#event-form').elements.category.innerHTML = categoryOptions(categoryGroups);
@@ -793,15 +796,6 @@ $('#settings').onclick = () => {
   $('#access-note').textContent = group.general ? 'Los grupos generales de ciudad son siempre abiertos.' : group.creator ? 'Los miembros actuales siguen dentro aunque lo cambies.' : 'Solo puede cambiarlo quien creó el grupo.';
   $('#settings-dialog').showModal();
 };
-// Año de nacimiento: se pide una sola vez, la primera vez que alguien se apunta a una quedada con rango de edad.
-async function askBirthYear() {
-  const answer = prompt('Esta quedada es para un rango de edad. ¿En qué año naciste?\n\nSolo se pide una vez y no podrás cambiarlo desde la app.');
-  if (!answer) throw new Error('Para apuntarte a esta quedada hace falta tu año de nacimiento.');
-  const response = await fetch('/api/auth/nacimiento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ year: Number(answer.trim()) }) });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || 'No se ha podido guardar el año de nacimiento.');
-  account = data.account;
-}
 // Cerca de mí: la ubicación se usa solo en este dispositivo para calcular distancias; no se envía a Quedario.
 let nearPosition = null;
 const distanceKm = (a, b) => { const rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad; const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
@@ -924,7 +918,8 @@ function renderAccount() {
   if (!account) { button.textContent = '◯'; $('#account-content').innerHTML = ''; return; }
   button.innerHTML = account.picture ? `<img src="${esc(account.picture)}" alt="">` : esc(accountInitials(account.name));
   button.setAttribute('aria-label', `Cuenta de ${account.name}`);
-  $('#account-content').innerHTML = `<p><strong>${esc(account.name)}</strong><br><span class="muted">${esc(account.email)}</span></p><label>Foto de perfil<input id="profile-photo" type="file" accept="image/*"></label><p class="muted">Se reduce automáticamente a WebP antes de guardarla.</p><button id="logout" class="secondary">Cerrar sesión</button><details class="delete-account"><summary>Eliminar mi cuenta</summary><p class="muted">Se borran tu cuenta, tu correo, tu foto, tu lista de grupos, tus sesiones y tu perfil del muro con todo lo que has publicado. Tu nombre puede seguir apareciendo en las quedadas a las que te apuntaste; los grupos los gestiona su administrador. No se puede deshacer.</p><button id="delete-account" class="secondary danger">Eliminar mi cuenta para siempre</button></details>`;
+  $('#account-content').innerHTML = `<p><strong>${esc(account.name)}</strong><br><span class="muted">${esc(account.email)}</span></p><label>Foto de perfil<input id="profile-photo" type="file" accept="image/*"></label><p class="muted">Se reduce automáticamente a WebP antes de guardarla.</p><button id="logout" class="secondary">Cerrar sesión</button>${account.consent ? '<details class="delete-account"><summary>Retirar mi permiso de privacidad</summary><p class="muted">Se borra tu perfil del muro con todo lo que has publicado, dejas de recibir avisos y no podrás usar Quedario hasta que vuelvas a aceptar. Lo que hayas escrito dentro de los grupos sigue allí.</p><button id="withdraw-consent" class="secondary danger">Retirar mi permiso</button></details>' : ''}<details class="delete-account"><summary>Eliminar mi cuenta</summary><p class="muted">Se borran tu cuenta, tu correo, tu foto, tu lista de grupos, tus sesiones y tu perfil del muro con todo lo que has publicado. Tu nombre puede seguir apareciendo en las quedadas a las que te apuntaste; los grupos los gestiona su administrador. No se puede deshacer.</p><button id="delete-account" class="secondary danger">Eliminar mi cuenta para siempre</button></details>`;
+  if (account.consent) $('#withdraw-consent').onclick = () => { if (!confirm('¿Retirar tu permiso? Se borrará tu perfil del muro con todo lo que has publicado. No se puede deshacer.')) return; action(async () => { const response = await fetch('/api/auth/retirar', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' }), data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || 'No se ha podido retirar el permiso.'); leaveView(); account = data.account; saved = {}; renderAccount(); $('#account-dialog').close(); history.replaceState(null, '', '/'); showConsent(); notice('Has retirado tu permiso.'); }); };
   $('#delete-account').onclick = () => { if (!confirm('¿Seguro que quieres eliminar tu cuenta de Quedario? No se puede deshacer.')) return; action(async () => { const response = await fetch('/api/auth/delete', { method: 'POST', headers: {'Content-Type':'application/json'} }); if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'No se ha podido eliminar la cuenta.'); account = null; saved = {}; renderAccount(); $('#account-dialog').close(); history.replaceState(null, '', '/'); showLogin(); $('#login-status').textContent = 'Tu cuenta se ha eliminado.'; }); };
   $('#logout').onclick = () => action(async () => { leaveView(); await fetch('/api/auth/logout', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ endpoint: await pushEndpoint() }) }); account = null; saved = {}; renderAccount(); $('#account-dialog').close(); history.replaceState(null, '', '/'); showLogin(); });
   $('#profile-photo').onchange = event => action(async () => { const file = event.target.files[0]; if (!file) return; const picture = await compressProfilePhoto(file); const response = await fetch('/api/auth/profile', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ picture }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'No se pudo guardar la foto.'); account = data.account; renderAccount(); });
@@ -942,14 +937,35 @@ async function googleCredential(response) {
 }
 // Registro obligatorio: sin sesión solo se ve la pantalla de entrada. La dirección pedida se guarda para volver a ella.
 function showLogin() {
+  $('#consent').hidden = true;
+  closedView();
+  $('#login').hidden = false;
+  renderLoginButton();
+}
+// Con sesión pero sin permiso: solo se puede aceptar, salir o borrar la cuenta.
+function showConsent() {
+  if (account) account.consent = false;
+  renderAccount();
+  closedView();
+  $('#login').hidden = true; $('#consent').hidden = false;
+  $('#consent-status').textContent = '';
+}
+function closedView() {
   showMain(''); wall.forget();
   for (const section of ['#home', '#group', '#locked', '#members-section', '#dashboard', '#my-agenda']) $(section).hidden = true;
   $('#new-event-mobile').hidden = true;
-  $('#login').hidden = false;
   const target = location.pathname + location.hash;
   if (target !== '/') sessionStorage.setItem('quedario.afterLogin', target);
-  renderLoginButton();
 }
+$('#consent-form').onsubmit = event => { event.preventDefault(); action(async () => {
+  const form = event.target, status = $('#consent-status');
+  const response = await fetch('/api/auth/consentimiento', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ birthDate: form.elements.birthDate.value, accept: form.elements.accept.checked }) }), data = await response.json().catch(() => ({}));
+  if (data.login) { account = null; renderAccount(); return showLogin(); }
+  if (!response.ok) { status.textContent = data.error || 'No se ha podido guardar. Inténtalo de nuevo.'; return; }
+  form.reset(); $('#consent').hidden = true; await signedIn(data.account);
+}); };
+$('#consent-leave').onclick = () => $('#logout').click();
+$('#consent-delete').onclick = () => $('#delete-account').click();
 let googleReady = false;
 function renderLoginButton() {
   if (!googleReady) return;
@@ -964,7 +980,9 @@ async function migrateLegacyGroups() {
   legacySaved = {}; localStorage.removeItem('quedario.groups');
 }
 async function signedIn(newAccount) {
-  account = newAccount; renderAccount(); syncPush();
+  account = newAccount; renderAccount();
+  if (!account.consent) return showConsent();
+  syncPush();
   $('#login-status').textContent = 'Preparando tus grupos…';
   await migrateLegacyGroups();
   $('#login-status').textContent = '';
@@ -975,7 +993,7 @@ async function signedIn(newAccount) {
 }
 async function setupAuth() {
   const [config, me] = await Promise.all([fetch('/api/auth/config').then(response => response.json()), fetch('/api/auth/me').then(response => response.json())]);
-  account = me.account; renderAccount(); if (account) syncPush();
+  account = me.account; renderAccount(); if (account?.consent) syncPush();
   $('#dev-login').hidden = !config.devLogin;
   $('#review-login').hidden = !config.reviewLogin;
   if (config.devLogin) { $('#google-home').hidden = true; return; } // Google solo admite quedario.com; en local se entra con el formulario de pruebas.

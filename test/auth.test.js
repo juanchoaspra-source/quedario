@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { Auth } from '../src/auth.js';
 
 const storage = map => ({ get: async k => structuredClone(map.get(k)), put: async (k, v) => map.set(k, structuredClone(v)), delete: async k => Array.isArray(k) ? k.filter(key => map.delete(key)).length : map.delete(k), list: async () => new Map([...map].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, structuredClone(v)])) });
-const call = async (auth, path, body) => (await auth.fetch(new Request('https://auth' + path, { method: 'POST', body: JSON.stringify(body) }))).json();
+const raw = async (auth, path, body) => (await auth.fetch(new Request('https://auth' + path, { method: 'POST', body: JSON.stringify(body) }))).json();
+// Al entrar se da el permiso, como hace la pantalla de consentimiento.
+const call = async (auth, path, body) => { const result = await raw(auth, path, body); if (path === '/login') await raw(auth, '/consent', { session: result.raw, birthDate: '1990-05-10', accept: true }); return result; };
 
 test('la misma persona ve siempre sus grupos, entre con el proveedor que entre', async () => {
   const auth = new Auth({ storage: storage(new Map()) });
@@ -62,4 +64,17 @@ test('eliminar la cuenta borra sus datos y todas sus sesiones, pero no las de ot
   const otraVez = await call(auth, '/login', { provider: 'google', subject: 'g-1', email: 'ana@example.com', name: 'Ana' });
   assert.notEqual(otraVez.account.id, movil.account.id);
   assert.deepEqual((await call(auth, '/groups', { session: otraVez.raw })).groups, []);
+});
+
+test('sin permiso la cuenta no ve sus grupos, y borrar la cuenta no salta el bloqueo de una persona menor', async () => {
+  const auth = new Auth({ storage: storage(new Map()) }), person = { provider: 'google', subject: 'g-7', email: 'eva@example.com', name: 'Eva' };
+  const first = await raw(auth, '/login', person);
+  assert.equal(first.account.consent, false);
+  assert.equal((await raw(auth, '/groups', { session: first.raw })).consent, true);
+  const birthDate = (new Date().getFullYear() - 15) + '-01-01';
+  assert.equal((await raw(auth, '/consent', { session: first.raw, birthDate, accept: true })).minor, true);
+  await raw(auth, '/delete', { session: first.raw });
+  const again = await raw(auth, '/login', person);
+  assert.notEqual(again.account.id, first.account.id);
+  assert.equal((await raw(auth, '/consent', { session: again.raw, birthDate: '1990-01-01', accept: true })).minor, true);
 });

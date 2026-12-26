@@ -1,10 +1,10 @@
 // Muro: «Para ti», «Siguiendo», publicaciones, perfiles, buscar y actividad.
-import { compressChatPhoto } from './chat.js?v=app-16';
+import { compressChatPhoto } from './chat.js?v=app-17';
 const $ = selector => document.querySelector(selector);
 const LIMIT = 500, WALL_HASH = /^#(?:muro|siguiendo|actividad|buscar(?:=.*)?|p=\d{1,15}|u=[a-z0-9_]{3,20}(?:&respuestas)?)$/i;
 export const isWallRoute = hash => !hash || hash === '#' || WALL_HASH.test(hash);
 
-export function createWall({ esc, notice, onLogin, report, createEvent }) {
+export function createWall({ esc, notice, onLogin, onConsent, report, createEvent }) {
   const feed = $('#wall-feed'), top = $('#wall-top'), composer = $('#post-dialog'), form = $('#post-form'), profileForm = $('#wall-profile-form');
   const store = new Map(); // Publicaciones en pantalla, para los botones.
   let me = null, unseen = 0, loaded = false, turn = 0, more = null, draft = {}, photos = [], afterProfile = null, newPhoto = '', removePhoto = false, person = null;
@@ -15,6 +15,7 @@ export function createWall({ esc, notice, onLogin, report, createEvent }) {
     catch { throw new Error('No se pudo conectar. Comprueba tu conexión y vuelve a intentarlo.'); }
     const data = await response.json().catch(() => ({}));
     if (data.login) onLogin();
+    if (data.consent) onConsent();
     if (data.profile === true) openProfile();
     if (!response.ok) throw new Error(data.error || 'No se pudo completar.');
     return data;

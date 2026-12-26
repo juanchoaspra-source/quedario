@@ -30,7 +30,7 @@ function ageInput(minValue, maxValue) {
   const empty = value => value === undefined || value === null || value === '';
   if (empty(minValue) && empty(maxValue)) return {};
   const ageMin = Number(minValue), ageMax = Number(maxValue);
-  if (!Number.isInteger(ageMin) || !Number.isInteger(ageMax) || ageMin < 16 || ageMax > 99 || ageMin > ageMax) throw new Error('Indica un rango de edad válido, entre 16 y 99 años.');
+  if (!Number.isInteger(ageMin) || !Number.isInteger(ageMax) || ageMin < 18 || ageMax > 99 || ageMin > ageMax) throw new Error('Indica un rango de edad válido, entre 18 y 99 años.');
   return { ageMin, ageMax };
 }
 // Con el año de nacimiento solo se sabe la edad con un año de margen: se admite si alguna de las dos posibles entra en el rango.

@@ -1,7 +1,8 @@
+import { giveConsent, hasConsent, withdrawConsent } from './consent.js';
 const hash = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))].map(byte => byte.toString(16).padStart(2, '0')).join('');
 const SESSION_DAYS = 30, MAX_GROUPS = 500;
 const json = (data, status = 200) => Response.json(data, { status });
-const publicAccount = account => account && { id: account.id, name: account.name, email: account.email || '', picture: account.picture || '', providers: account.providers || [], birthYear: account.birthYear || null };
+const publicAccount = account => account && { id: account.id, name: account.name, email: account.email || '', picture: account.picture || '', providers: account.providers || [], birthYear: account.birthYear || null, consent: hasConsent(account) };
 
 // Cuentas de Quedario. Una cuenta puede entrar con varios proveedores (Google hoy; Facebook o Threads más adelante).
 // Si dos proveedores dan el mismo correo verificado, se usa la misma cuenta y la persona ve siempre sus grupos.
@@ -39,6 +40,9 @@ export class Auth {
       if (!account && email) account = await this.account(await this.ctx.storage.get(`email:${email}`));
       const created = !account;
       if (!account) account = { id: crypto.randomUUID(), name: '', email, picture: '', providers: [] };
+      // Una persona menor que borró su cuenta sigue bloqueada hasta cumplir 18.
+      const blocked = created && await this.ctx.storage.get(`minor:${await hash(providerKey)}`);
+      if (blocked) account.minorUntil = blocked;
       account.name = String(body.name || account.name || email || 'Persona').slice(0, 80);
       if (email && !account.email) account.email = email;
       if (body.picture && !account.picture?.startsWith('data:')) account.picture = body.picture;
@@ -78,19 +82,20 @@ export class Auth {
         else if (!account.keys && /^[a-z]{2,20}:/.test(storedKey) && !/^(account|groups|email|session):/.test(storedKey) && (value === account.id || value?.id === account.id)) doomed.push(storedKey);
       }
       for (let i = 0; i < doomed.length; i += 128) await this.ctx.storage.delete(doomed.slice(i, i + 128));
+      if (account.minorUntil > new Date().toISOString().slice(0, 10)) for (const providerKey of account.keys || []) await this.ctx.storage.put(`minor:${await hash(providerKey)}`, account.minorUntil);
       return json({ account: null, deleted: true });
     }
+    if (path === '/consent') {
+      const result = giveConsent(account, body);
+      if (result.save) await this.save(account);
+      if (result.error) return json({ error: result.error, minor: result.minor }, result.status);
+      return json({ account: publicAccount(account) });
+    }
+    if (path === '/withdraw') { withdrawConsent(account); await this.save(account); return json({ account: publicAccount(account), withdrawn: true }); }
+    if (['/groups', '/profile'].includes(path) && !hasConsent(account)) return json({ error: 'Antes de seguir tienes que aceptar las condiciones de privacidad.', consent: true }, 403);
     if (path === '/groups') {
       const groups = (await this.ctx.storage.get(`groups:${account.id}`)) || {};
       return json({ groups: Object.entries(groups).sort(([, a], [, b]) => b.at - a.at).map(([id, item]) => ({ id, name: item.name, slug: item.slug, pending: item.pending || 0 })) });
-    }
-    // Año de nacimiento: lo declara la persona una sola vez, para las quedadas con rango de edad.
-    if (path === '/birth-year') {
-      if (account.birthYear) return json({ error: 'Ya indicaste tu año de nacimiento. Si es incorrecto, escríbenos para corregirlo.' }, 409);
-      const year = Number(body.year), now = new Date().getFullYear();
-      if (!Number.isInteger(year) || year < now - 100 || year > now - 16) return json({ error: 'Indica un año de nacimiento válido. Quedario es para mayores de 16 años.' }, 400);
-      account.birthYear = year;
-      await this.save(account);
     }
     if (path === '/profile') {
       if (typeof body.picture !== 'string' || !body.picture.startsWith('data:image/webp;base64,') || body.picture.length > 120000) return json({ error: 'La foto debe ser una imagen WebP reducida.' }, 400);
