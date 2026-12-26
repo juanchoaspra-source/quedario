@@ -194,6 +194,10 @@ export class Chat {
       this.sql.exec('DELETE FROM people WHERE token = ?', body.token);
       return json({ ok: true });
     }
+    if (order === 'cortar') { // Cuenta bloqueada: se corta la conexión abierta, sin tocar lo demás.
+      for (const socket of this.ctx.getWebSockets(body.token)) this.cut(socket, 4003, 'Tu cuenta está bloqueada.');
+      return json({ ok: true });
+    }
     if (order === 'borrar') {
       for (const socket of this.ctx.getWebSockets()) this.cut(socket, 4004, 'El grupo se ha borrado.');
       await this.ctx.storage.deleteAll(); this.init();

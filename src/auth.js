@@ -1,8 +1,8 @@
-import { giveConsent, hasConsent, withdrawConsent } from './consent.js';
+import { denied, giveConsent, hasConsent, withdrawConsent } from './consent.js';
 const hash = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)))].map(byte => byte.toString(16).padStart(2, '0')).join('');
 const SESSION_DAYS = 30, MAX_GROUPS = 500;
 const json = (data, status = 200) => Response.json(data, { status });
-const publicAccount = account => account && { id: account.id, name: account.name, email: account.email || '', picture: account.picture || '', providers: account.providers || [], birthYear: account.birthYear || null, consent: hasConsent(account) };
+const publicAccount = account => account && { id: account.id, name: account.name, email: account.email || '', picture: account.picture || '', providers: account.providers || [], birthYear: account.birthYear || null, consent: hasConsent(account) && !account.blockedAt, blocked: !!account.blockedAt };
 
 // Cuentas de Quedario. Una cuenta puede entrar con varios proveedores (Google hoy; Facebook o Threads más adelante).
 // Si dos proveedores dan el mismo correo verificado, se usa la misma cuenta y la persona ve siempre sus grupos.
@@ -43,6 +43,9 @@ export class Auth {
       // Una persona menor que borró su cuenta sigue bloqueada hasta cumplir 18.
       const blocked = created && await this.ctx.storage.get(`minor:${await hash(providerKey)}`);
       if (blocked) account.minorUntil = blocked;
+      // Una cuenta bloqueada que se borró vuelve con el mismo identificador y sigue bloqueada hasta que se levante.
+      const barred = created && await this.ctx.storage.get(`barred:${await hash(providerKey)}`);
+      if (barred) { account.id = barred; account.blockedAt = (await this.ctx.storage.get(`block:${barred}`))?.at || new Date().toISOString(); }
       account.name = String(body.name || account.name || email || 'Persona').slice(0, 80);
       if (email && !account.email) account.email = email;
       if (body.picture && !account.picture?.startsWith('data:')) account.picture = body.picture;
@@ -54,6 +57,26 @@ export class Auth {
       const raw = `${crypto.randomUUID()}${crypto.randomUUID()}`;
       await this.ctx.storage.put(`session:${await hash(raw)}`, { accountId: account.id, expiresAt: Date.now() + 1000 * 60 * 60 * 24 * SESSION_DAYS });
       return json({ raw, account: publicAccount(account), created });
+    }
+    // Bloqueo de la cuenta entera desde el tablero. Lo pide solo el servidor, con la clave privada.
+    if (path === '/block') {
+      const id = String(body.accountId || ''), account = await this.account(id), record = await this.ctx.storage.get(`block:${id}`);
+      if (body.on ? !account : !account && !record) return json({ error: 'Esa cuenta ya no existe.' }, 404);
+      if (body.on) {
+        const at = account.blockedAt || new Date().toISOString(), keys = [];
+        for (const providerKey of account.keys || []) { const key = `barred:${await hash(providerKey)}`; keys.push(key); await this.ctx.storage.put(key, id); }
+        await this.ctx.storage.put(`block:${id}`, { at, keys });
+        account.blockedAt = at; await this.save(account);
+      } else {
+        for (const key of [...(record?.keys || []), `block:${id}`]) await this.ctx.storage.delete(key);
+        if (account) { delete account.blockedAt; await this.save(account); }
+      }
+      return json({ ok: true, groups: Object.keys((await this.ctx.storage.get(`groups:${id}`)) || {}) });
+    }
+    if (path === '/blocked') {
+      const blocked = [];
+      for (const id of new Set(body.ids || [])) if (await this.ctx.storage.get(`block:${id}`)) blocked.push(id);
+      return json({ blocked });
     }
     // Lista de grupos de la cuenta: la mantiene el Worker cada vez que la cuenta abre, crea o pierde un grupo.
     if (path === '/remember' || path === '/forget' || path === '/pending') {
@@ -92,7 +115,7 @@ export class Auth {
       return json({ account: publicAccount(account) });
     }
     if (path === '/withdraw') { withdrawConsent(account); await this.save(account); return json({ account: publicAccount(account), withdrawn: true }); }
-    if (['/groups', '/profile'].includes(path) && !hasConsent(account)) return json({ error: 'Antes de seguir tienes que aceptar las condiciones de privacidad.', consent: true }, 403);
+    if (['/groups', '/profile'].includes(path) && !publicAccount(account).consent) return json(denied(account), 403);
     if (path === '/groups') {
       const groups = (await this.ctx.storage.get(`groups:${account.id}`)) || {};
       return json({ groups: Object.entries(groups).sort(([, a], [, b]) => b.at - a.at).map(([id, item]) => ({ id, name: item.name, slug: item.slug, pending: item.pending || 0 })) });

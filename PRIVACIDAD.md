@@ -32,7 +32,7 @@ El registro es obligatorio: hay que entrar con una cuenta (por ahora, Google) pa
 
 Quedario es un espacio de izquierdas, feminista, antifascista y diverso. Por eso, tener cuenta o lo que publiques puede dar a entender tus ideas políticas, tu orientación sexual u otros datos especialmente protegidos. Antes de entrar te pedimos permiso expreso para tratarlos, y guardamos la fecha en que lo das o lo retiras y la versión del texto que aceptaste. No te preguntamos tu ideología ni tu orientación, no hacemos perfiles con ello, no vendemos tus datos ni los usamos para publicidad.
 
-También te pedimos la fecha de nacimiento para comprobar que tienes 18 años. Solo guardamos el año. Si eres menor, no puedes entrar, y guardamos únicamente el día en que cumplirás 18 para mantener el bloqueo hasta entonces. Ese día se conserva, con una clave cifrada de tu acceso, aunque borres la cuenta.
+También te pedimos la fecha de nacimiento para comprobar que tienes 18 años. Solo guardamos el año. Si eres menor, no puedes entrar, y guardamos únicamente el día en que cumplirás 18 para mantener el bloqueo hasta entonces. Ese día se conserva, con una clave cifrada de tu acceso, aunque borres la cuenta. Si bloqueamos una cuenta tras una denuncia, el bloqueo se conserva de la misma forma hasta que lo levantemos.
 
 Puedes retirar el permiso desde el botón de tu cuenta: se borran tu perfil del muro con lo publicado y tus avisos, y no podrás usar Quedario hasta que vuelvas a aceptar. Tu cuenta y lo que escribiste en los grupos se conservan; si quieres borrar la cuenta, puedes hacerlo en el mismo sitio.
 

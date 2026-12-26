@@ -1,5 +1,5 @@
 // Muro: «Para ti», «Siguiendo», publicaciones, perfiles, buscar y actividad.
-import { compressChatPhoto } from './chat.js?v=app-17';
+import { compressChatPhoto } from './chat.js?v=app-18';
 const $ = selector => document.querySelector(selector);
 const LIMIT = 500, WALL_HASH = /^#(?:muro|siguiendo|actividad|buscar(?:=.*)?|p=\d{1,15}|u=[a-z0-9_]{3,20}(?:&respuestas)?)$/i;
 export const isWallRoute = hash => !hash || hash === '#' || WALL_HASH.test(hash);
@@ -15,7 +15,7 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
     catch { throw new Error('No se pudo conectar. Comprueba tu conexión y vuelve a intentarlo.'); }
     const data = await response.json().catch(() => ({}));
     if (data.login) onLogin();
-    if (data.consent) onConsent();
+    if (data.consent) onConsent(data);
     if (data.profile === true) openProfile();
     if (!response.ok) throw new Error(data.error || 'No se pudo completar.');
     return data;

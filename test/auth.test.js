@@ -78,3 +78,18 @@ test('sin permiso la cuenta no ve sus grupos, y borrar la cuenta no salta el blo
   assert.notEqual(again.account.id, first.account.id);
   assert.equal((await raw(auth, '/consent', { session: again.raw, birthDate: '1990-01-01', accept: true })).minor, true);
 });
+
+test('una cuenta bloqueada no entra ni borrándola, y se puede desbloquear', async () => {
+  const auth = new Auth({ storage: storage(new Map()) }), person = { provider: 'google', subject: 'g-8', email: 'leo@example.com', name: 'Leo' };
+  const first = await call(auth, '/login', person), id = first.account.id;
+  assert.equal((await raw(auth, '/block', { accountId: 'nadie', on: true })).error, 'Esa cuenta ya no existe.');
+  await raw(auth, '/block', { accountId: id, on: true });
+  assert.deepEqual((await raw(auth, '/blocked', { ids: [id, 'otra'] })).blocked, [id]);
+  assert.equal((await raw(auth, '/groups', { session: first.raw })).blocked, true);
+  assert.equal((await raw(auth, '/consent', { session: first.raw, birthDate: '1990-05-10', accept: true })).error.startsWith('Hemos bloqueado'), true);
+  await raw(auth, '/delete', { session: first.raw });
+  const again = await call(auth, '/login', person), me = (await raw(auth, '/resolve', { session: again.raw })).account;
+  assert.deepEqual([me.id, me.blocked, me.consent], [id, true, false]);
+  await raw(auth, '/block', { accountId: id, on: false });
+  assert.equal((await raw(auth, '/consent', { session: again.raw, birthDate: '1990-05-10', accept: true })).account.consent, true);
+});

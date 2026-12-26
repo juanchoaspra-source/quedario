@@ -118,6 +118,19 @@ if (adminKey) {
   assert.ok(listed, 'La denuncia aparece en el panel');
   assert.equal(listed.content.title, 'Cena');
   assert.equal(listed.reporterName, 'Bea');
+  // Bloquear la cuenta denunciada cierra todo y oculta su muro; desbloquearla lo devuelve.
+  const troll = await login('Bloqueable'), saysTroll = (path, method, body) => muro(path, method, body, troll);
+  assert.equal((await saysTroll('yo', 'PUT', { handle: 'bloqueable', name: 'Bloqueable' })).status < 300, true);
+  assert.equal((await muro('report', 'POST', { kind: 'profile', targetId: 'bloqueable', reason: 'edad' }, guest)).status, 200);
+  const minorReport = async () => (await admin('/api/admin/reports')).data.reports.find(report => report.kind === 'profile' && report.reason === 'edad');
+  const blockId = (await minorReport()).id;
+  assert.equal((await admin('/api/admin/reports/act', { id: blockId, action: 'block' })).status, 200);
+  assert.equal((await minorReport()).authorBlocked, true);
+  assert.equal((await saysTroll('feed')).data.blocked, true);
+  assert.equal((await muro('perfil/bloqueable', 'GET', undefined, guest)).status, 404);
+  assert.equal((await admin('/api/admin/reports/act', { id: blockId, action: 'unblock' })).status, 200);
+  assert.equal((await saysTroll('feed')).status, 200);
+  assert.equal((await muro('perfil/bloqueable', 'GET', undefined, guest)).status, 200);
   const acted = await admin('/api/admin/reports/act', { id: listed.id, action: 'moderate' });
   assert.equal(acted.status, 200, JSON.stringify(acted.data));
   assert.equal(acted.data.report.status, 'resuelta');

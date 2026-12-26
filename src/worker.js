@@ -1,3 +1,4 @@
+import { denied } from './consent.js';
 import { text, eventInput, enroll, addComment, publicGroup, ageFits } from './domain.js';
 import { CAPITALS, cityCoords } from './cities.js';
 import { migrate, isAdmin, isMember, canRead, ensureMember, linkLegacyIdentity, setAccess, groupPreview, createInvite, requestEntry, resolveRequest, leaveGroup } from './access.js';
@@ -196,11 +197,26 @@ export default {
     }
     if (url.pathname.startsWith('/api/admin/reports')) {
       if (!env.ADMIN_DASHBOARD_KEY || request.headers.get('X-Admin-Key') !== env.ADMIN_DASHBOARD_KEY) return json({ error: 'Acceso privado no autorizado.' }, 401);
-      if (url.pathname === '/api/admin/reports' && request.method === 'GET') return json(await (await reportsRequest(env, '/list')).json());
+      if (url.pathname === '/api/admin/reports' && request.method === 'GET') {
+        const listed = await (await reportsRequest(env, '/list')).json();
+        const { blocked } = await (await authRequest(env, '/blocked', { ids: listed.reports.map(report => report.content?.authorToken).filter(Boolean) })).json();
+        for (const report of listed.reports) report.authorBlocked = blocked.includes(report.content?.authorToken);
+        return json(listed);
+      }
       if (url.pathname === '/api/admin/reports/act' && request.method === 'POST') {
         const body = await request.json();
         const { report } = await (await reportsRequest(env, '/get', { id: body.id })).json();
         if (!report) return json({ error: 'Denuncia no encontrada.' }, 404);
+        // Bloquear la cuenta de quien lo escribió: se cierran sus chats y avisos y se oculta su muro, sin borrar nada.
+        if (body.action === 'block' || body.action === 'unblock') {
+          const accountId = report.content?.authorToken, on = body.action === 'block';
+          if (!accountId) return json({ error: 'No se sabe de qué cuenta es.' }, 409);
+          const answer = await authRequest(env, '/block', { accountId, on }), result = await answer.json();
+          if (!answer.ok) return json(result, answer.status);
+          await wallOrder(env, 'cuenta', { account: accountId, on });
+          if (on) { await pushRequest(env, '/forget', { accountId }); await Promise.allSettled(result.groups.map(groupId => chatOrder(env, groupId, 'cortar', { token: accountId }))); }
+          return json(await (await reportsRequest(env, '/update', { id: report.id, action: on ? 'Cuenta bloqueada mientras se revisa.' : 'Cuenta desbloqueada.' })).json());
+        }
         const onWall = report.kind === 'post' || report.kind === 'profile', about = { kind: report.kind, id: report.targetId };
         if (body.action === 'foto' && onWall) return secure(await wallOrder(env, 'foto', { ...about, n: body.n }));
         if (body.action === 'dismiss' && onWall) await wallOrder(env, 'resolver', { ...about, remove: false });
@@ -224,7 +240,7 @@ export default {
     if (url.pathname === '/api/avisos' && (request.method === 'GET' || request.method === 'POST')) {
       const owner = session ? (await (await authRequest(env, '/resolve', { session })).json()).account : null;
       if (!owner) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
-      if (!owner.consent) return json({ error: 'Antes de seguir tienes que aceptar las condiciones de privacidad.', consent: true }, 403);
+      if (!owner.consent) return json(denied(owner), 403);
       if (request.method === 'GET') return json(await (await pushRequest(env, '/key')).json());
       const body = await request.json().catch(() => ({}));
       const answer = await pushRequest(env, body.subscription ? '/subscribe' : '/unsubscribe', { accountId: owner.id, subscription: body.subscription, endpoint: body.endpoint });
@@ -233,7 +249,7 @@ export default {
     if (url.pathname.startsWith('/api/muro/')) {
       const owner = session ? (await (await authRequest(env, '/resolve', { session })).json()).account : null;
       if (!owner) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
-      if (!owner.consent) return json({ error: 'Antes de seguir tienes que aceptar las condiciones de privacidad.', consent: true }, 403);
+      if (!owner.consent) return json(denied(owner), 403);
       return wallRoute(request, env, url, owner);
     }
     const match = url.pathname.match(/^\/api\/groups\/([a-f0-9-]{36})(?:\/.*)?$/);
@@ -241,7 +257,7 @@ export default {
     // Registro obligatorio: sin sesión no se puede ver, crear ni modificar ningún grupo.
     const auth = session ? await (await authRequest(env, '/resolve', { session })).json() : null;
     if (!auth?.account?.id) return json({ error: 'Inicia sesión para continuar.', login: true }, 401);
-    if (!auth.account.consent) return json({ error: 'Antes de seguir tienes que aceptar las condiciones de privacidad.', consent: true }, 403);
+    if (!auth.account.consent) return json(denied(auth.account), 403);
     if (['chat-access', 'event-card'].includes(url.pathname.split('/')[4])) return json({ error: 'Ruta no encontrada.' }, 404); // Solo la usa el servidor.
     if (url.pathname.split('/')[4] === 'chat') return chatRoute(request, env, url, match[1], auth.account);
     if (request.method === 'POST' && url.pathname === `/api/groups/${match[1]}`) {

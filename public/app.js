@@ -1,5 +1,5 @@
-import { createChat, syncPush, pushEndpoint } from './chat.js?v=app-17';
-import { createWall, isWallRoute } from './wall.js?v=app-17';
+import { createChat, syncPush, pushEndpoint } from './chat.js?v=app-18';
+import { createWall, isWallRoute } from './wall.js?v=app-18';
 const $ = selector => document.querySelector(selector);
 const categories = { cena: ['Cena','M4 3v7m4-7v7M6 3v18M3 10h6M17 3v18m0-18c-5 5-5 10 0 10'], comida: ['Comida','M3 12a9 9 0 0 1 18 0M2 16h20M12 3v2M5 20h14'], cafe: ['Café','M4 8h12v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 9h2a3 3 0 0 1 0 6h-2M7 2v3m5-3v3'], concierto: ['Concierto','M9 18V5l11-2v13M9 8l11-2M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3'], ruta: ['Ruta','m2 20 7-14 5 9 3-5 5 10ZM14 4h5m-3-3v6'], motos: ['Club de motos','M8 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M5 17l5-7h5l4 7M8 17h6l3-5M14 6h3l2 5M8 10H5'], fiestas: ['Fiestas','m3 21 5-14 9 9ZM10 3v2m7-2-2 4m6 2-4 2M5 14l5 5'], teatro: ['Teatro','M3 4l8 2v6c0 4-4 6-4 6s-4-2-4-6ZM13 7l8-3v8c0 4-4 6-4 6M5 9h1m2 1h1M5 13q2 2 4 0m6-3h1m2-1h1m-4 5q2-2 4 0'], cine: ['Cine','M3 8h18v13H3ZM3 8V3h18v5M7 3l-3 5m9-5-3 5m9-5-3 5m-6 4 5 3-5 3Z'], viaje: ['Viaje','m3 10 7 2 6-8c2-2 4-1 3 1l-5 9 5 4-2 2-6-3-4 4-2-1 2-6-5-2Z'], otro: ['Otro plan','m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z'] };
 const categoryEmoji = {cena:'🍽️',comida:'🥗',cafe:'☕',concierto:'🎵',ruta:'🥾',motos:'🏍️',fiestas:'🎉',teatro:'🎭',cine:'🎬',viaje:'✈️',otro:'⭐'};
@@ -59,7 +59,7 @@ async function loadMyGroups() {
   const response = await fetch('/api/me/groups');
   if (response.status === 401) { account = null; return showLogin(); }
   const data = await response.json();
-  if (data.consent) return showConsent();
+  if (data.consent) return showConsent(data);
   saved = Object.fromEntries((data.groups || []).map(item => [item.id, item.name]));
   pendingRequests = Object.fromEntries((data.groups || []).map(item => [item.id, item.pending]));
 }
@@ -78,7 +78,7 @@ async function api(path = '', method = 'GET', body) {
   if (!response.ok) {
     if (data.alternatives) $('#slug-alternatives').innerHTML = data.alternatives.map(slug => `<button type="button" class="secondary" data-slug="${esc(slug)}">${esc(slug)}</button>`).join('');
     if (data.login) { account = null; showLogin(); }
-    if (data.consent) showConsent();
+    if (data.consent) showConsent(data);
     if (data.deleted) { forgetGroup(id); $('#group').hidden = true; $('#members-section').hidden = true; $('#locked').hidden = true; }
     if (data.locked) { showEntry(data.preview); if (!data.preview) forgetGroup(id); }
     const error = new Error(data.error || 'No se pudo completar.'); error.data = data; throw error;
@@ -205,7 +205,7 @@ function planFromText(text) {
 // El muro y las quedadas son los dos apartados de la pantalla principal; el chat está solo dentro de cada grupo.
 let pendingPlan = null;
 const wall = createWall({
-  esc, notice, report: showReport, onLogin() { account = null; showLogin(); }, onConsent: () => showConsent(),
+  esc, notice, report: showReport, onLogin() { account = null; showLogin(); }, onConsent: data => showConsent(data),
   // Crear una quedada desde una publicación: se elige el grupo y el texto pasa al formulario.
   createEvent: text => action(async () => {
     await loadMyGroups(); if (!account?.consent) return;
@@ -715,12 +715,13 @@ async function loadReports(key) {
   if (!response.ok) throw new Error(data.error || 'No se pudieron cargar las denuncias.');
   const actionLabel = { group: 'Cerrar el grupo', event: 'Eliminar la quedada', comment: 'Eliminar el comentario', member: 'Expulsar del grupo', message: 'Eliminar el mensaje', post: 'Eliminar la publicación', profile: 'Suspender el perfil' };
   const kindLabel = { group: 'Grupo', event: 'Quedada', comment: 'Comentario', member: 'Persona', message: 'Mensaje del chat', post: 'Publicación del muro', profile: 'Perfil del muro' };
-  $('#dashboard-reports').innerHTML = `<div class="toolbar"><h2>Denuncias <span class="muted">${data.pending === 1 ? '1 pendiente' : `${data.pending} pendientes`}</span></h2></div>${data.reports.length ? `<div class="agenda-list">${data.reports.map(report => `<article class="card report-card report-${esc(report.status)}"><p class="eyebrow">${esc(kindLabel[report.kind] || report.kind)} · ${esc(report.reasonLabel)} · ${esc(report.status)}</p><h3>${esc(report.content?.title || '')}</h3>${report.content?.detail ? `<p>${esc(report.content.detail)}</p>` : ''}${report.content?.eventTitle ? `<p class="muted">En la quedada: ${esc(report.content.eventTitle)}</p>` : ''}${Array.from({ length: Number(report.content?.photos) || 0 }, (item, index) => `<button type="button" class="secondary" data-report-photo="${esc(report.id)}" data-n="${index}">Ver foto ${index + 1}</button>`).join(' ')}${report.content?.photo ? `<p><button type="button" class="secondary" data-report-photo="${esc(report.id)}">Ver la foto denunciada</button></p>` : ''}${report.content?.hasImage ? '<p class="muted">La quedada tiene imagen: revísala en el grupo.</p>' : ''}${report.note ? `<p><strong>Nota:</strong> ${esc(report.note)}</p>` : ''}<p class="muted">Grupo «${esc(report.groupName)}»${report.slug ? ` · <a href="/${esc(report.slug)}" target="_blank" rel="noopener">abrir</a>` : ''} · Denuncia de ${esc(report.reporterName)} (${esc(report.reporterEmail)}) · ${esc(dateTimeLabel(new Date(report.createdAt)))}</p>${report.action ? `<p class="muted">Acción: ${esc(report.action)}</p>` : ''}${report.status === 'pendiente' ? `<div class="actions"><button type="button" data-report-act="moderate" data-report-id="${esc(report.id)}">${actionLabel[report.kind]}</button><button type="button" class="secondary" data-report-act="dismiss" data-report-id="${esc(report.id)}">Descartar</button></div>` : ''}</article>`).join('')}</div>` : '<p class="muted">No hay denuncias.</p>'}`;
+  $('#dashboard-reports').innerHTML = `<div class="toolbar"><h2>Denuncias <span class="muted">${data.pending === 1 ? '1 pendiente' : `${data.pending} pendientes`}</span></h2></div>${data.reports.length ? `<div class="agenda-list">${data.reports.map(report => `<article class="card report-card report-${esc(report.status)}"><p class="eyebrow">${esc(kindLabel[report.kind] || report.kind)} · ${esc(report.reasonLabel)} · ${esc(report.status)}</p><h3>${esc(report.content?.title || '')}</h3>${report.content?.detail ? `<p>${esc(report.content.detail)}</p>` : ''}${report.content?.eventTitle ? `<p class="muted">En la quedada: ${esc(report.content.eventTitle)}</p>` : ''}${Array.from({ length: Number(report.content?.photos) || 0 }, (item, index) => `<button type="button" class="secondary" data-report-photo="${esc(report.id)}" data-n="${index}">Ver foto ${index + 1}</button>`).join(' ')}${report.content?.photo ? `<p><button type="button" class="secondary" data-report-photo="${esc(report.id)}">Ver la foto denunciada</button></p>` : ''}${report.content?.hasImage ? '<p class="muted">La quedada tiene imagen: revísala en el grupo.</p>' : ''}${report.note ? `<p><strong>Nota:</strong> ${esc(report.note)}</p>` : ''}<p class="muted">Grupo «${esc(report.groupName)}»${report.slug ? ` · <a href="/${esc(report.slug)}" target="_blank" rel="noopener">abrir</a>` : ''} · Denuncia de ${esc(report.reporterName)} (${esc(report.reporterEmail)}) · ${esc(dateTimeLabel(new Date(report.createdAt)))}</p>${report.action ? `<p class="muted">Acción: ${esc(report.action)}</p>` : ''}${report.content?.authorToken ? `<p><button type="button" class="secondary danger" data-report-act="${report.authorBlocked ? 'unblock' : 'block'}" data-report-id="${esc(report.id)}">${report.authorBlocked ? 'Desbloquear la cuenta' : 'Bloquear la cuenta entera'}</button></p>` : ''}${report.status === 'pendiente' ? `<div class="actions"><button type="button" data-report-act="moderate" data-report-id="${esc(report.id)}">${actionLabel[report.kind]}</button><button type="button" class="secondary" data-report-act="dismiss" data-report-id="${esc(report.id)}">Descartar</button></div>` : ''}</article>`).join('')}</div>` : '<p class="muted">No hay denuncias.</p>'}`;
   $('#dashboard-reports').onclick = event => {
     const picture = event.target.closest('[data-report-photo]');
     if (picture) { action(async () => { const result = await fetch('/api/admin/reports/act', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key }, body: JSON.stringify({ id: picture.dataset.reportPhoto, action: 'foto', n: Number(picture.dataset.n) || 0 }) }); if (!result.ok) throw new Error('La foto ya no está disponible.'); const reader = new FileReader(); reader.onload = () => { $('#chat-photo-big').src = reader.result; $('#chat-photo-dialog').showModal(); }; reader.readAsDataURL(await result.blob()); }); return; }
     const button = event.target.closest('[data-report-act]');
     if (!button) return;
+    if (button.dataset.reportAct === 'block' && !confirm('¿Bloquear la cuenta entera? No podrá usar nada de Quedario y su muro dejará de verse. No se borra nada y puedes desbloquearla después.')) return;
     if (button.dataset.reportAct === 'moderate' && !confirm(`¿${button.textContent}? No se puede deshacer.`)) return;
     action(async () => {
       const result = await fetch('/api/admin/reports/act', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key }, body: JSON.stringify({ id: button.dataset.reportId, action: button.dataset.reportAct }) });
@@ -943,8 +944,10 @@ function showLogin() {
   renderLoginButton();
 }
 // Con sesión pero sin permiso: solo se puede aceptar, salir o borrar la cuenta.
-function showConsent() {
-  if (account) account.consent = false;
+function showConsent(data) {
+  if (account) { account.consent = false; if (data?.blocked) account.blocked = true; }
+  const blocked = !!account?.blocked;
+  $('#consent-ask').hidden = blocked; $('#consent-blocked').hidden = !blocked;
   renderAccount();
   closedView();
   $('#login').hidden = true; $('#consent').hidden = false;
@@ -964,7 +967,7 @@ $('#consent-form').onsubmit = event => { event.preventDefault(); action(async ()
   if (!response.ok) { status.textContent = data.error || 'No se ha podido guardar. Inténtalo de nuevo.'; return; }
   form.reset(); $('#consent').hidden = true; await signedIn(data.account);
 }); };
-$('#consent-leave').onclick = () => $('#logout').click();
+$('#blocked-leave').onclick = $('#consent-leave').onclick = () => $('#logout').click();
 $('#consent-delete').onclick = () => $('#delete-account').click();
 let googleReady = false;
 function renderLoginButton() {

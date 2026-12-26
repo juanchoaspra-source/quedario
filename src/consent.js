@@ -3,6 +3,10 @@
 export const CONSENT_VERSION = 1, MIN_AGE = 18;
 export const hasConsent = account => account?.consent?.version === CONSENT_VERSION && !account.consent.withdrawnAt;
 
+// Lo que se responde a una cuenta que no puede usar Quedario, o null si puede.
+export const BLOCKED = 'Hemos bloqueado esta cuenta mientras revisamos una denuncia. Si crees que es un error, escríbenos.';
+export const denied = account => account.blocked || account.blockedAt ? { error: BLOCKED, consent: true, blocked: true } : { error: 'Antes de seguir tienes que aceptar las condiciones de privacidad.', consent: true };
+
 // Día (AAAA-MM-DD) en que se cumplen los 18, o null si la fecha no es válida.
 export function adultOn(birthDate, now = new Date()) {
   const match = typeof birthDate === 'string' && birthDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -15,6 +19,7 @@ export function adultOn(birthDate, now = new Date()) {
 // Decide sobre la cuenta. No guarda la fecha completa: solo el año o, si es menor, hasta cuándo no puede entrar.
 export function giveConsent(account, { birthDate, accept }, now = new Date()) {
   const today = now.toISOString().slice(0, 10), minor = { error: 'Quedario es solo para personas de 18 años o más. No puedes usar esta cuenta.', minor: true, status: 403 };
+  if (account.blockedAt) return { ...denied(account), status: 403 };
   if (account.minorUntil > today) return minor;
   const adult = adultOn(birthDate, now);
   if (!adult) return { error: 'Indica tu fecha de nacimiento.', status: 400 };

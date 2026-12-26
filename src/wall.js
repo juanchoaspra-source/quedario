@@ -257,6 +257,11 @@ export class Wall {
 
   // Órdenes del propio servidor: denuncias y borrado de cuenta. No son accesibles desde fuera.
   async internal(order, body) {
+    // 2 = oculto por bloqueo de la cuenta; así, al desbloquear no se levanta una suspensión del perfil (1).
+    if (order === 'cuenta') {
+      this.sql.exec('UPDATE profiles SET suspended = ? WHERE account = ? AND suspended = ?', body.on ? 2 : 0, body.account, body.on ? 0 : 2);
+      return json({ ok: true });
+    }
     if (order === 'olvidar') {
       const { account } = body, me = this.profile(account);
       for (const post of this.rows('SELECT * FROM posts WHERE account = ?', account)) this.removePost(post, true);
