@@ -47,6 +47,8 @@ export class Wall {
       "CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, source TEXT NOT NULL, url TEXT NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', again INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pendiente', at INTEGER, post INTEGER, created INTEGER NOT NULL)",
       'CREATE TABLE IF NOT EXISTS news_batches (id TEXT PRIMARY KEY)',
     ]) this.sql.exec(query);
+    // La cuenta oficial ya creada toma siempre la presentación vigente.
+    this.sql.exec('UPDATE profiles SET bio = ? WHERE account = ? AND bio <> ?', OFFICIAL_PROFILE.bio, OFFICIAL, OFFICIAL_PROFILE.bio);
   }
   rows(query, ...params) { return this.sql.exec(query, ...params).toArray(); }
   row(query, ...params) { return this.rows(query, ...params)[0]; }
