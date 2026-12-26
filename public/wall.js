@@ -1,5 +1,5 @@
 // Muro: «Para ti», «Siguiendo», publicaciones, perfiles, buscar y actividad.
-import { compressChatPhoto, linkTags } from './chat.js?v=app-24';
+import { compressChatPhoto, linkTags } from './chat.js?v=app-25';
 const $ = selector => document.querySelector(selector);
 const LIMIT = 500, WALL_HASH = /^#(?:muro|siguiendo|actividad|buscar(?:=.*)?|p=\d{1,15}|u=[a-z0-9_]{3,20}(?:&respuestas)?)$/i;
 export const isWallRoute = hash => !hash || hash === '#' || WALL_HASH.test(hash);

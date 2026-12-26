@@ -110,3 +110,18 @@ header .tagline{margin-left:22px}.hero-actions{gap:10px}
 footer .values{margin:0 0 12px;gap:10px;font-size:14px;color:#2b1719}
 @media(max-width:600px){header .values{gap:6px;margin-right:10px}header .values img{width:24px;height:24px}}
 .post-suggest,.wall-tags{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.post-suggest[hidden]{display:none}.post-suggest button{white-space:nowrap;min-height:38px;padding:7px 12px}.post-suggest span{margin-left:6px}.post-suggest span,.wall-tags span{color:#745a5b;font-weight:400}.wall-tags{flex-wrap:wrap}.wall-tags a{background:#fff;border:1px solid #eed3d5;border-radius:18px;padding:9px 13px;color:#6a1b9a;font-weight:600;text-decoration:none}.comment-edit textarea{width:100%}
+
+/* Fecha de nacimiento con ruedas: la fila del centro es la elegida. */
+.birth-title{margin:18px 0 8px;font-weight:650}
+.wheels{position:relative;display:grid;grid-template-columns:1fr 1.7fr 1.2fr;max-width:420px;border:1px solid #dfb4b8;border-radius:16px;background:#fff;overflow:hidden}
+.wheels::before{content:'';position:absolute;left:0;right:0;top:88px;height:44px;background:#fbe6e7;border-block:1px solid #c1121f}
+.wheel{position:relative;height:220px;padding:88px 0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;cursor:pointer;text-align:center;-webkit-mask-image:linear-gradient(transparent,#000 40%,#000 60%,transparent);mask-image:linear-gradient(transparent,#000 40%,#000 60%,transparent)}
+.wheel::-webkit-scrollbar{display:none}
+.wheel>div{height:44px;line-height:44px;scroll-snap-align:center;font-size:18px;color:#745a5b;user-select:none;-webkit-user-select:none}
+.wheel>div[hidden]{display:none}
+.wheel>.on{color:#7d1a23;font-weight:750;font-size:20px}
+.wheel:focus-visible{outline:3px solid #c1121f;outline-offset:-3px;border-radius:12px}
+.decades{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:420px;margin-top:10px}
+.decades button{min-height:44px;padding:6px 4px;font-size:15px}
+.decades [aria-pressed=true]{background:#c1121f;color:#fff}
+.birth-result{min-height:1.6em;margin:10px 0 4px;font-weight:650}

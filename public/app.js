@@ -1,5 +1,6 @@
-import { createChat, syncPush, pushEndpoint, linkTags } from './chat.js?v=app-24';
-import { createWall, isWallRoute } from './wall.js?v=app-24';
+import { createChat, syncPush, pushEndpoint, linkTags } from './chat.js?v=app-25';
+import { createWall, isWallRoute } from './wall.js?v=app-25';
+import { birthPicker } from './fecha.js?v=app-25';
 const $ = selector => document.querySelector(selector);
 const categories = { cena: ['Cena','M4 3v7m4-7v7M6 3v18M3 10h6M17 3v18m0-18c-5 5-5 10 0 10'], comida: ['Comida','M3 12a9 9 0 0 1 18 0M2 16h20M12 3v2M5 20h14'], cafe: ['Café','M4 8h12v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 9h2a3 3 0 0 1 0 6h-2M7 2v3m5-3v3'], concierto: ['Concierto','M9 18V5l11-2v13M9 8l11-2M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3'], ruta: ['Ruta','m2 20 7-14 5 9 3-5 5 10ZM14 4h5m-3-3v6'], motos: ['Club de motos','M8 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M5 17l5-7h5l4 7M8 17h6l3-5M14 6h3l2 5M8 10H5'], fiestas: ['Fiestas','m3 21 5-14 9 9ZM10 3v2m7-2-2 4m6 2-4 2M5 14l5 5'], teatro: ['Teatro','M3 4l8 2v6c0 4-4 6-4 6s-4-2-4-6ZM13 7l8-3v8c0 4-4 6-4 6M5 9h1m2 1h1M5 13q2 2 4 0m6-3h1m2-1h1m-4 5q2-2 4 0'], cine: ['Cine','M3 8h18v13H3ZM3 8V3h18v5M7 3l-3 5m9-5-3 5m9-5-3 5m-6 4 5 3-5 3Z'], viaje: ['Viaje','m3 10 7 2 6-8c2-2 4-1 3 1l-5 9 5 4-2 2-6-3-4 4-2-1 2-6-5-2Z'], otro: ['Otro plan','m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z'] };
 const categoryEmoji = {cena:'🍽️',comida:'🥗',cafe:'☕',concierto:'🎵',ruta:'🥾',motos:'🏍️',fiestas:'🎉',teatro:'🎭',cine:'🎬',viaje:'✈️',otro:'⭐'};
@@ -978,7 +979,7 @@ function showConsent(data) {
   $('#consent-ask').hidden = blocked; $('#consent-blocked').hidden = !blocked;
   renderAccount();
   closedView();
-  $('#login').hidden = true; $('#consent').hidden = false;
+  $('#login').hidden = true; $('#consent').hidden = false; typeBirth(false);
   $('#consent-status').textContent = '';
 }
 function closedView() {
@@ -988,8 +989,12 @@ function closedView() {
   const target = location.pathname + location.hash;
   if (target !== '/') sessionStorage.setItem('quedario.afterLogin', target);
 }
+const birth = birthPicker($('#birth-wheels'), $('#consent-form').elements.birthDate);
+function typeBirth(on) { $('#birth-wheels').hidden = on; $('#birth-typed').hidden = !on; $('#birth-switch').textContent = on ? 'Usar las ruedas' : 'Prefiero escribirla'; birth.reset(); }
+$('#birth-switch').onclick = () => typeBirth(!$('#birth-wheels').hidden);
 $('#consent-form').onsubmit = event => { event.preventDefault(); action(async () => {
   const form = event.target, status = $('#consent-status');
+  if (!form.elements.birthDate.value) { status.textContent = 'Elige el día, el mes y el año en que naciste.'; return; }
   const response = await fetch('/api/auth/consentimiento', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ birthDate: form.elements.birthDate.value, accept: form.elements.accept.checked }) }), data = await response.json().catch(() => ({}));
   if (data.login) { account = null; renderAccount(); return showLogin(); }
   if (!response.ok) { status.textContent = data.error || 'No se ha podido guardar. Inténtalo de nuevo.'; return; }
