@@ -1,4 +1,5 @@
 import { denied } from './consent.js';
+import dailyNews from './noticias.json' with { type: 'json' };
 import { text, eventInput, enroll, addComment, publicGroup, ageFits } from './domain.js';
 import { CAPITALS, cityCoords } from './cities.js';
 import { migrate, isAdmin, isMember, canRead, ensureMember, linkLegacyIdentity, setAccess, groupPreview, createInvite, requestEntry, resolveRequest, leaveGroup } from './access.js';
@@ -40,6 +41,8 @@ function secure(response) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 export default {
+  // Cada diez minutos se entrega la tanda de noticias al muro, que la publica una sola vez.
+  async scheduled(event, env) { await wallOrder(env, 'tanda', dailyNews); },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/.well-known/assetlinks.json') return new Response(JSON.stringify(assetLinks()), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
@@ -194,6 +197,10 @@ export default {
       const results = await Promise.allSettled(ids.map(groupId => env.GROUPS.get(env.GROUPS.idFromName(groupId)).fetch(new Request(`https://groups/api/groups/${groupId}/dashboard-sync`, { method: 'POST', headers: { 'X-Admin-Key': env.ADMIN_DASHBOARD_KEY } }))));
       const synced = results.filter(result => result.status === 'fulfilled' && result.value.ok).length;
       return json({ ok: true, found: ids.length, synced });
+    }
+    if (url.pathname === '/api/admin/noticias' && request.method === 'POST') {
+      if (!env.ADMIN_DASHBOARD_KEY || request.headers.get('X-Admin-Key') !== env.ADMIN_DASHBOARD_KEY) return json({ error: 'Acceso privado no autorizado.' }, 401);
+      return secure(await wallOrder(env, 'noticias', await request.json().catch(() => ({}))));
     }
     if (url.pathname.startsWith('/api/admin/reports')) {
       if (!env.ADMIN_DASHBOARD_KEY || request.headers.get('X-Admin-Key') !== env.ADMIN_DASHBOARD_KEY) return json({ error: 'Acceso privado no autorizado.' }, 401);

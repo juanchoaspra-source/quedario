@@ -1,5 +1,5 @@
 // Muro: «Para ti», «Siguiendo», publicaciones, perfiles, buscar y actividad.
-import { compressChatPhoto } from './chat.js?v=app-18';
+import { compressChatPhoto } from './chat.js?v=app-19';
 const $ = selector => document.querySelector(selector);
 const LIMIT = 500, WALL_HASH = /^#(?:muro|siguiendo|actividad|buscar(?:=.*)?|p=\d{1,15}|u=[a-z0-9_]{3,20}(?:&respuestas)?)$/i;
 export const isWallRoute = hash => !hash || hash === '#' || WALL_HASH.test(hash);
@@ -22,7 +22,7 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   }
   const attempt = async fn => { try { await fn(); } catch (error) { notice(error.message); } };
   const ago = value => { const minutes = Math.floor((Date.now() - value) / 60000); return minutes < 1 ? 'ahora' : minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${Math.floor(minutes / 60)} h` : minutes < 10080 ? `${Math.floor(minutes / 1440)} d` : new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', ...(Date.now() - value > 3e10 ? { year: 'numeric' } : {}) }); };
-  const avatar = (who, css = '') => who.photo ? `<img class="avatar ${css}" src="/api/muro/fotos/${who.photo}" alt="" loading="lazy">` : `<span class="avatar ${css}" aria-hidden="true">${esc([...who.name][0]?.toUpperCase() || '?')}</span>`;
+  const avatar = (who, css = '') => who.official ? `<img class="avatar ${css}" src="/icons/icon-192.png" alt="">` : who.photo ? `<img class="avatar ${css}" src="/api/muro/fotos/${who.photo}" alt="" loading="lazy">` : `<span class="avatar ${css}" aria-hidden="true">${esc([...who.name][0]?.toUpperCase() || '?')}</span>`;
   // Primero se neutraliza el texto; después se marcan enlaces, @usuarios y #temas.
   const rich = text => esc(text).split(/(https?:\/\/[^\s<]+)/g).map((part, index) => {
     if (index % 2) { const [, url, rest] = part.match(/^(.*?)((?:[.,;:!?)]|&quot;|&#39;)*)$/); return `<a href="${url}" target="_blank" rel="noopener noreferrer nofollow ugc">${url.replace(/^https?:\/\/(?:www\.)?/, '').slice(0, 45)}${url.length > 55 ? '…' : ''}</a>${rest}`; }
@@ -30,7 +30,7 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   }).join('');
   const pictures = post => post.photos?.length ? `<div class="post-photos n${post.photos.length}">${post.photos.map((id, index) => `<button type="button" class="post-photo" data-big="${id}" aria-label="Ampliar foto ${index + 1}"><img src="/api/muro/fotos/${id}" alt="Foto ${index + 1} de ${esc(post.author.name)}" loading="lazy"></button>`).join('')}</div>` : '';
   const eventMark = event => event ? `<a class="post-event" href="#g=${esc(event.groupId)}&e=${esc(event.eventId)}"><span>📅 Quedada en ${esc(event.group)}</span><strong>${esc(event.title)}</strong><span>${esc(new Date(event.date).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))} · ${esc(event.place)}</span><b>${new Date(event.date) > new Date() ? 'Ver y apuntarme →' : 'Ya ha pasado'}</b></a>` : '';
-  const head = post => `<div class="post-head"><a href="#u=${esc(post.author.handle)}"><strong>${esc(post.author.name)}</strong> <span>@${esc(post.author.handle)}</span></a><a class="post-time" href="#p=${post.id}" title="${esc(new Date(post.createdAt).toLocaleString('es-ES'))}">${ago(post.createdAt)}</a></div>`;
+  const head = post => `<div class="post-head"><a href="#u=${esc(post.author.handle)}"><strong>${esc(post.author.name)}</strong>${post.author.official ? ' <b class="official">Oficial</b>' : ''} <span>@${esc(post.author.handle)}</span></a><a class="post-time" href="#p=${post.id}" title="${esc(new Date(post.createdAt).toLocaleString('es-ES'))}">${ago(post.createdAt)}</a></div>`;
   function card(post, css = '') {
     if (post.gone) return '<article class="post gone"><p>Esta publicación ya no está disponible.</p></article>';
     store.set(post.id, post);

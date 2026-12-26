@@ -1,5 +1,5 @@
-import { createChat, syncPush, pushEndpoint } from './chat.js?v=app-18';
-import { createWall, isWallRoute } from './wall.js?v=app-18';
+import { createChat, syncPush, pushEndpoint } from './chat.js?v=app-19';
+import { createWall, isWallRoute } from './wall.js?v=app-19';
 const $ = selector => document.querySelector(selector);
 const categories = { cena: ['Cena','M4 3v7m4-7v7M6 3v18M3 10h6M17 3v18m0-18c-5 5-5 10 0 10'], comida: ['Comida','M3 12a9 9 0 0 1 18 0M2 16h20M12 3v2M5 20h14'], cafe: ['Café','M4 8h12v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 9h2a3 3 0 0 1 0 6h-2M7 2v3m5-3v3'], concierto: ['Concierto','M9 18V5l11-2v13M9 8l11-2M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3'], ruta: ['Ruta','m2 20 7-14 5 9 3-5 5 10ZM14 4h5m-3-3v6'], motos: ['Club de motos','M8 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M5 17l5-7h5l4 7M8 17h6l3-5M14 6h3l2 5M8 10H5'], fiestas: ['Fiestas','m3 21 5-14 9 9ZM10 3v2m7-2-2 4m6 2-4 2M5 14l5 5'], teatro: ['Teatro','M3 4l8 2v6c0 4-4 6-4 6s-4-2-4-6ZM13 7l8-3v8c0 4-4 6-4 6M5 9h1m2 1h1M5 13q2 2 4 0m6-3h1m2-1h1m-4 5q2-2 4 0'], cine: ['Cine','M3 8h18v13H3ZM3 8V3h18v5M7 3l-3 5m9-5-3 5m9-5-3 5m-6 4 5 3-5 3Z'], viaje: ['Viaje','m3 10 7 2 6-8c2-2 4-1 3 1l-5 9 5 4-2 2-6-3-4 4-2-1 2-6-5-2Z'], otro: ['Otro plan','m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z'] };
 const categoryEmoji = {cena:'🍽️',comida:'🥗',cafe:'☕',concierto:'🎵',ruta:'🥾',motos:'🏍️',fiestas:'🎉',teatro:'🎭',cine:'🎬',viaje:'✈️',otro:'⭐'};
@@ -709,6 +709,25 @@ $('#report-form').onsubmit = event => {
   const body = Object.fromEntries(new FormData(event.currentTarget));
   action(async () => { const result = ['post', 'profile'].includes(body.kind) ? await wall.sendReport(body) : await api(body.kind === 'message' ? '/chat/report' : '/report', 'POST', body); $('#report-dialog').close(); notice(result.message || 'Denuncia enviada.'); });
 };
+// Noticias de @quedario: se carga el archivo del día, se revisa cada una y se aprueba.
+async function loadNews(key) {
+  const send = async body => { const response = await fetch('/api/admin/noticias', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key }, body: JSON.stringify(body) }), data = await response.json(); if (!response.ok) throw new Error(data.error || 'No se pudo completar.'); return data; };
+  const { waiting, planned, published } = await send({ action: 'ver' }), box = $('#dashboard-news');
+  const kinds = { izquierdas: 'Izquierdas y avances sociales', derechas: 'PP y Vox', cultura: 'Cultura y convocatorias' }, when = at => esc(dateTimeLabel(new Date(at)));
+  const source = item => `<p class="muted">${esc(item.source)} · ${esc(item.date.split('-').reverse().join('/'))}${item.again ? ' · repetida' : ''} · <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Abrir la fuente</a></p>`;
+  const row = (item, label, act) => `<article class="card news-item"><p class="eyebrow">${label}</p><p>${esc(item.text)}</p>${source(item)}<button type="button" class="secondary danger" data-news="${act}" data-id="${item.id}">${act === 'retirar' ? 'Retirar del muro' : 'No publicar'}</button></article>`;
+  box.innerHTML = `<div class="toolbar"><h2>Noticias de @quedario <span class="muted">${waiting.length} por revisar</span></h2></div><p class="muted">La tanda diaria sale sola. Aquí puedes retirar una ya publicada o evitar que salga una programada.</p><label>Cargar otras noticias a mano<input type="file" id="news-file" accept=".json,application/json"></label>${waiting.length ? `<div class="actions"><button type="button" data-news="aprobar">Aprobar las ${waiting.length}</button></div><div class="agenda-list">${waiting.map(item => `<article class="card news-item" data-item="${item.id}"><p class="eyebrow">${esc(kinds[item.kind])}</p><textarea maxlength="400" aria-label="Texto de la noticia">${esc(item.text)}</textarea>${source(item)}${item.note ? `<p class="news-note"><strong>Ojo:</strong> ${esc(item.note)}</p>` : ''}<div class="actions"><button type="button" data-news="aprobar" data-id="${item.id}">Aprobar</button><button type="button" class="secondary" data-news="descartar" data-id="${item.id}">Descartar</button></div></article>`).join('')}</div>` : '<p class="muted">No hay noticias por revisar.</p>'}${planned.length ? `<details open><summary>Programadas (${planned.length})</summary><div class="agenda-list">${planned.map(item => row(item, 'Saldrá el ' + when(item.at), 'descartar')).join('')}</div></details>` : ''}${published.length ? `<details open><summary>Publicadas (${published.length})</summary><div class="agenda-list">${published.map(item => row(item, 'Publicada el ' + when(item.at), 'retirar')).join('')}</div></details>` : ''}`;
+  const run = body => action(async () => { const result = await send(body); await loadNews(key); notice(result.done); });
+  $('#news-file').onchange = event => action(async () => { let items; try { items = JSON.parse(await event.target.files[0].text()); } catch { throw new Error('Ese archivo no es de noticias.'); } const result = await send({ action: 'cargar', items }); await loadNews(key); notice(result.done); });
+  box.onclick = event => {
+    const button = event.target.closest('[data-news]'); if (!button) return;
+    const { news, id } = button.dataset;
+    if (news !== 'aprobar') { if (news !== 'retirar' || confirm('¿Retirar esta noticia del muro?')) run({ action: news, id }); return; }
+    const cards = [...box.querySelectorAll('[data-item]')].filter(card => !id || card.dataset.item === id);
+    if (!id && !confirm(`¿Aprobar las ${cards.length} noticias? Saldrán repartidas durante el día.`)) return;
+    run({ action: 'aprobar', items: cards.map(card => ({ id: card.dataset.item, text: card.querySelector('textarea').value })) });
+  };
+}
 async function loadReports(key) {
   const response = await fetch('/api/admin/reports', { headers: { 'X-Admin-Key': key } });
   const data = await response.json();
@@ -736,6 +755,7 @@ $('#dashboard-form').onsubmit = event => { event.preventDefault(); action(async 
   const key = event.currentTarget.elements.key.value;
   const result = await refreshDashboard(key);
   await loadDashboard(key);
+  await loadNews(key);
   await loadReports(key);
   $('#dashboard-status').textContent = `Cifras reales actualizadas: ${result.synced} de ${result.found} grupos sincronizados.`;
 }); };

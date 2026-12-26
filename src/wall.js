@@ -3,6 +3,7 @@
 // Hacia fuera solo salen el @usuario y lo que cada persona pone en su perfil: nunca el identificador de cuenta, el correo ni el nombre de Google.
 import { photoInput } from './chat.js';
 import { pushRequest } from './push.js';
+import { OFFICIAL, OFFICIAL_PROFILE, newsInput, newsPost, newsTimes } from './news.js';
 const PAGE = 20, CANDIDATES = 300, MAX_TEXT = 500, MAX_PHOTOS = 4, HOUR = 3600000;
 const json = (data, status = 200) => Response.json(data, { status });
 const fail = (error, status = 400, extra = {}) => json({ error, ...extra }, status);
@@ -43,6 +44,8 @@ export class Wall {
       'CREATE TABLE IF NOT EXISTS follows (account TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY (account, target))', 'CREATE INDEX IF NOT EXISTS follows_target ON follows (target)',
       'CREATE TABLE IF NOT EXISTS hides (account TEXT NOT NULL, target TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (account, target))', 'CREATE INDEX IF NOT EXISTS hides_target ON hides (target)',
       'CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT NOT NULL, actor TEXT NOT NULL, kind TEXT NOT NULL, post INTEGER, created INTEGER NOT NULL)', 'CREATE INDEX IF NOT EXISTS activity_account ON activity (account, id)', 'CREATE INDEX IF NOT EXISTS activity_actor ON activity (actor)',
+      "CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, source TEXT NOT NULL, url TEXT NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', again INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pendiente', at INTEGER, post INTEGER, created INTEGER NOT NULL)",
+      'CREATE TABLE IF NOT EXISTS news_batches (id TEXT PRIMARY KEY)',
     ]) this.sql.exec(query);
   }
   rows(query, ...params) { return this.sql.exec(query, ...params).toArray(); }
@@ -54,7 +57,7 @@ export class Wall {
     const blocked = new Set([...this.rows("SELECT target AS a FROM hides WHERE account = ? AND kind = 'bloqueo'", account), ...this.rows("SELECT account AS a FROM hides WHERE target = ? AND kind = 'bloqueo'", account)].map(item => item.a));
     return { blocked, all: new Set([...blocked, ...this.rows("SELECT target AS a FROM hides WHERE account = ? AND kind = 'silencio'", account).map(item => item.a)]) };
   }
-  person(profile) { return { handle: profile.handle, name: profile.name, ...(profile.photo ? { photo: profile.photo } : {}) }; }
+  person(profile) { return { handle: profile.handle, name: profile.name, ...(profile.account === OFFICIAL ? { official: true } : {}), ...(profile.photo ? { photo: profile.photo } : {}) }; }
   view(post, me, blocked, { nested = false, by } = {}) {
     const author = post && this.profile(post.account);
     if (!post || post.deleted || !author || author.suspended || blocked.has(post.account)) return { id: post?.id ?? 0, gone: true };
@@ -255,8 +258,72 @@ export class Wall {
     return fail('Ruta no encontrada.', 404);
   }
 
+  // La tanda diaria llega con la web y sale sola, una única vez. Una noticia mal escrita se salta sin frenar las demás.
+  async batch({ tanda, items }) {
+    if (typeof tanda !== 'string' || !tanda || this.row('SELECT 1 AS x FROM news_batches WHERE id = ?', tanda)) return json({ ok: true, repeated: true });
+    this.sql.exec('INSERT INTO news_batches (id) VALUES (?)', tanda);
+    const good = (Array.isArray(items) ? items : []).filter(item => { try { return newsInput(item); } catch (error) { console.error('Noticia saltada:', error.message); return false; } });
+    const from = this.row('SELECT COALESCE(MAX(id), 0) AS id FROM news').id;
+    if (good.length) this.news({ action: 'cargar', items: good });
+    const fresh = this.rows("SELECT id, text FROM news WHERE id > ? AND status = 'pendiente' ORDER BY id", from);
+    return fresh.length ? this.news({ action: 'aprobar', items: fresh }) : json({ ok: true, done: 'Sin noticias nuevas.' });
+  }
+  // --- Noticias de la cuenta oficial, desde el tablero ---
+  news(body) {
+    const pick = status => this.row(`SELECT * FROM news WHERE id = ? AND status = '${status}'`, Number(body.id) || 0);
+    if (body.action === 'cargar') {
+      if (!Array.isArray(body.items) || !body.items.length || body.items.length > 40) return fail('El archivo no contiene noticias.');
+      let items; try { items = body.items.map(item => newsInput(item)); } catch (error) { return fail(error.message); }
+      let added = 0;
+      for (const item of items) {
+        // El mismo enlace no se repite por despiste: solo si viene marcado como repetición y ya se publicó. Lo retirado no vuelve.
+        const known = this.rows('SELECT status FROM news WHERE url = ?', item.url);
+        if (known.length && !(item.again && known.every(old => old.status === 'publicada'))) continue;
+        this.sql.exec('INSERT INTO news (text, source, url, date, kind, note, again, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', item.text, item.source, item.url, item.date, item.kind, item.note, item.again, Date.now());
+        added++;
+      }
+      return json({ ok: true, done: `${added} noticias cargadas${added < items.length ? `; ${items.length - added} ya estaban` : ''}.` });
+    }
+    if (body.action === 'aprobar') {
+      const sent = (Array.isArray(body.items) ? body.items : []).slice(0, 40), ready = [];
+      try {
+        for (const { id, text } of sent) { const item = this.row("SELECT * FROM news WHERE id = ? AND status = 'pendiente'", Number(id) || 0); if (item) ready.push({ id: item.id, ...newsInput({ ...item, text }) }); }
+      } catch (error) { return fail(error.message); }
+      if (!ready.length) return fail('No queda ninguna por aprobar.', 409);
+      if (!this.profile(OFFICIAL)) this.sql.exec('INSERT INTO profiles (account, id, handle, name, plain, bio, notify, created) VALUES (?, ?, ?, ?, ?, ?, 0, ?)', OFFICIAL, crypto.randomUUID(), OFFICIAL_PROFILE.handle, OFFICIAL_PROFILE.name, plain(OFFICIAL_PROFILE.name), OFFICIAL_PROFILE.bio, Date.now());
+      const times = newsTimes(ready.length, Date.now(), this.row("SELECT MAX(at) AS at FROM news WHERE status = 'programada'").at || 0);
+      ready.forEach((item, index) => this.sql.exec("UPDATE news SET text = ?, status = 'programada', at = ? WHERE id = ?", item.text, times[index], item.id));
+      return this.alarm().then(() => json({ ok: true, done: `${ready.length === 1 ? 'Noticia aprobada' : `${ready.length} noticias aprobadas`}.` }));
+    }
+    if (body.action === 'descartar') {
+      if (!pick('pendiente') && !pick('programada')) return fail('Esa noticia ya no se puede descartar.', 409);
+      this.sql.exec("UPDATE news SET status = 'descartada' WHERE id = ?", Number(body.id));
+      return json({ ok: true, done: 'Noticia descartada.' });
+    }
+    if (body.action === 'retirar') {
+      const item = pick('publicada'), post = item && this.post(item.post);
+      if (!item) return fail('Esa noticia no está publicada.', 409);
+      if (post && !post.deleted) this.removePost(post);
+      this.sql.exec("UPDATE news SET status = 'descartada' WHERE id = ?", item.id);
+      return json({ ok: true, done: 'Noticia retirada del muro.' });
+    }
+    if (body.action !== 'ver') return fail('Acción no válida.');
+    return json({ waiting: this.rows("SELECT * FROM news WHERE status = 'pendiente' ORDER BY id"), planned: this.rows("SELECT * FROM news WHERE status = 'programada' ORDER BY at"), published: this.rows("SELECT * FROM news WHERE status = 'publicada' ORDER BY at DESC LIMIT 30") });
+  }
+  // Publica las que ya tocan y programa la siguiente.
+  async alarm() {
+    for (const item of this.rows("SELECT * FROM news WHERE status = 'programada' AND at <= ? ORDER BY at", Date.now())) {
+      const text = newsPost(item), { id } = this.row("INSERT INTO posts (account, text, plain, created) VALUES (?, ?, ?, ?) RETURNING id", OFFICIAL, text, plain(text), Date.now());
+      this.sql.exec("UPDATE news SET status = 'publicada', post = ?, at = ? WHERE id = ?", id, Date.now(), item.id);
+    }
+    const next = this.row("SELECT MIN(at) AS at FROM news WHERE status = 'programada'").at;
+    if (next) await this.ctx.storage.setAlarm(next);
+  }
+
   // Órdenes del propio servidor: denuncias y borrado de cuenta. No son accesibles desde fuera.
   async internal(order, body) {
+    if (order === 'noticias') return this.news(body);
+    if (order === 'tanda') return this.batch(body);
     // 2 = oculto por bloqueo de la cuenta; así, al desbloquear no se levanta una suspensión del perfil (1).
     if (order === 'cuenta') {
       this.sql.exec('UPDATE profiles SET suspended = ? WHERE account = ? AND suspended = ?', body.on ? 2 : 0, body.account, body.on ? 0 : 2);

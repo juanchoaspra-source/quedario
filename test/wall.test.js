@@ -7,7 +7,7 @@ const JPEG = 'data:image/jpeg;base64,' + Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1,
 async function makeWall(...people) {
   const db = new DatabaseSync(':memory:'), waiting = [], pushed = [];
   const sql = { exec: (query, ...params) => { const s = db.prepare(query), rows = /^\s*SELECT|RETURNING/i.test(query) ? s.all(...params) : (s.run(...params), []); return { toArray: () => rows }; } };
-  const wall = new Wall({ storage: { sql }, waitUntil: p => waiting.push(p) }, { PUSH: { idFromName: () => 'x', get: () => ({ fetch: async r => { pushed.push(await r.json()); return Response.json({}); } }) } });
+  const wall = new Wall({ storage: { sql, setAlarm: async at => { db.alarm = at; } }, waitUntil: p => waiting.push(p) }, { PUSH: { idFromName: () => 'x', get: () => ({ fetch: async r => { pushed.push(await r.json()); return Response.json({}); } }) } });
   const read = async r => { await Promise.all(waiting.splice(0)); return { status: r.status, data: r.headers.get('Content-Type')?.includes('json') ? await r.json() : r }; };
   const as = name => async (path, method = 'GET', body) => read(await wall.fetch(new Request('https://wall/' + path, { method, headers: { 'X-Account': 'cuenta-' + name }, ...(body ? { body: JSON.stringify(body) } : {}) })));
   const order = async (name, body) => read(await wall.fetch(new Request('https://wall/interno/' + name, { method: 'POST', body: JSON.stringify(body) })));
@@ -139,4 +139,28 @@ test('«Para ti»: reciente, con conversación y repartido entre autores', () =>
   assert.ok(score(post(1, 'a', 5, { replies: 10 }), { now }) > score(post(2, 'a', 5), { now }));
   const order = rank([post(1, 'a', 1), post(2, 'a', 1.1), post(3, 'a', 1.2), post(4, 'b', 2)], () => ({ now })).map(item => item.id);
   assert.ok(order.indexOf(4) < 3, 'Otro autor se cuela entre los seguidos de uno solo');
+});
+test('noticias de la cuenta oficial: solo salen aprobadas, repartidas, con fuente, y se pueden retirar', async () => {
+  const { ana, order, db } = await makeWall('ana'), news = body => order('noticias', body);
+  const item = n => ({ text: 'Noticia ' + n, source: 'Medio', url: 'https://medio.example/' + n, date: '2026-12-20', kind: 'izquierdas' });
+  for (const bad of [{ url: 'javascript:alert(1)' }, { url: 'http://medio.example/1' }, { source: '' }, { date: '' }, { kind: 'x' }, { text: '' }]) assert.equal((await news({ action: 'cargar', items: [{ ...item(1), ...bad }] })).status, 400, JSON.stringify(bad));
+  assert.match((await news({ action: 'cargar', items: [item(1), item(2), item(3)] })).data.done, /^3 noticias/);
+  assert.match((await news({ action: 'cargar', items: [item(1), { ...item(2), again: true }] })).data.done, /^0 .*2 ya estaban/);
+  assert.equal((await ana('feed')).data.posts.length, 0, 'Sin aprobar no sale nada');
+  const { waiting } = (await news({ action: 'ver' })).data;
+  await news({ action: 'descartar', id: waiting[2].id });
+  assert.equal((await news({ action: 'aprobar', items: waiting.map(({ id, text }) => ({ id, text: text + ' corregida' })) })).status, 200);
+  let { data } = await ana('feed');
+  assert.deepEqual(data.posts.map(post => post.text), ['Noticia 1 corregida\n\nMedio · 20/12/2026\nhttps://medio.example/1']);
+  assert.deepEqual([data.posts[0].author.official, data.posts[0].author.handle], [true, 'quedario']);
+  const { planned, published } = (await news({ action: 'ver' })).data;
+  assert.equal(planned.length, 1); assert.equal(db.alarm, planned[0].at);
+  assert.ok(planned[0].at - published[0].at >= 14 * 60000);
+  assert.match((await news({ action: 'cargar', items: [{ ...item(1), again: true }] })).data.done, /^1 /, 'Ya publicada y marcada como repetida: se admite');
+  await news({ action: 'retirar', id: published[0].id });
+  assert.equal((await ana('feed')).data.posts.length, 0);
+  const daily = { tanda: '2026-12-21', items: [item(1), { text: 'Mal' }, item(7), item(8)] };
+  assert.match((await order('tanda', daily)).data.done, /^2 noticias aprobadas/, 'Salta la mal escrita y la que ya se retiró');
+  assert.equal((await order('tanda', daily)).data.repeated, true, 'Cada tanda sale una sola vez');
+  assert.throws(() => handleInput('quedario'), 'Nadie puede hacerse pasar por la cuenta oficial');
 });
