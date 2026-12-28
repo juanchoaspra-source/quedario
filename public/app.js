@@ -1,6 +1,6 @@
-import { createChat, syncPush, pushEndpoint, linkTags } from './chat.js?v=app-25';
-import { createWall, isWallRoute } from './wall.js?v=app-25';
-import { birthPicker } from './fecha.js?v=app-25';
+import { createChat, syncPush, pushEndpoint, linkTags } from './chat.js?v=app-26';
+import { createWall, isWallRoute } from './wall.js?v=app-26';
+import { birthPicker } from './fecha.js?v=app-26';
 const $ = selector => document.querySelector(selector);
 const categories = { cena: ['Cena','M4 3v7m4-7v7M6 3v18M3 10h6M17 3v18m0-18c-5 5-5 10 0 10'], comida: ['Comida','M3 12a9 9 0 0 1 18 0M2 16h20M12 3v2M5 20h14'], cafe: ['Café','M4 8h12v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 9h2a3 3 0 0 1 0 6h-2M7 2v3m5-3v3'], concierto: ['Concierto','M9 18V5l11-2v13M9 8l11-2M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3M20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3'], ruta: ['Ruta','m2 20 7-14 5 9 3-5 5 10ZM14 4h5m-3-3v6'], motos: ['Club de motos','M8 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M22 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M5 17l5-7h5l4 7M8 17h6l3-5M14 6h3l2 5M8 10H5'], fiestas: ['Fiestas','m3 21 5-14 9 9ZM10 3v2m7-2-2 4m6 2-4 2M5 14l5 5'], teatro: ['Teatro','M3 4l8 2v6c0 4-4 6-4 6s-4-2-4-6ZM13 7l8-3v8c0 4-4 6-4 6M5 9h1m2 1h1M5 13q2 2 4 0m6-3h1m2-1h1m-4 5q2-2 4 0'], cine: ['Cine','M3 8h18v13H3ZM3 8V3h18v5M7 3l-3 5m9-5-3 5m9-5-3 5m-6 4 5 3-5 3Z'], viaje: ['Viaje','m3 10 7 2 6-8c2-2 4-1 3 1l-5 9 5 4-2 2-6-3-4 4-2-1 2-6-5-2Z'], otro: ['Otro plan','m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z'] };
 const categoryEmoji = {cena:'🍽️',comida:'🥗',cafe:'☕',concierto:'🎵',ruta:'🥾',motos:'🏍️',fiestas:'🎉',teatro:'🎭',cine:'🎬',viaje:'✈️',otro:'⭐'};
@@ -230,7 +230,7 @@ function showMain(part) {
 }
 function openPlan(eventId) { focusedEventId = eventId; showView('plans'); render(); requestAnimationFrame(() => document.getElementById('event-' + eventId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
 $('#leave-group').onclick = () => { if (!confirm(`¿Salir de «${group.name}»? Dejarás de ver sus quedadas y su chat, y se quitarán tus inscripciones pendientes.`)) return; action(async () => { const name = group.name; await api('/leave', 'POST', {}); forgetGroup(id); leaveView(); group = null; history.replaceState(null, '', '/#quedadas'); await route(); notice(`Has salido de «${name}».`); }); };
-navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type !== 'abrir' || !/^\/#(?:g=[a-f0-9-]{36}&chat|p=\d+|actividad)$/.test(event.data.url)) return; if (id && event.data.url.includes(id) && group) showView('chat'); else { history.replaceState(null, '', event.data.url); route(); } });
+navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type !== 'abrir' || !/^\/#(?:g=[a-f0-9-]{36}&chat|p=\d+|m=[a-z0-9_]{3,20}|actividad)$/.test(event.data.url)) return; if (id && event.data.url.includes(id) && group) showView('chat'); else { history.replaceState(null, '', event.data.url); route(); } });
 const accessNotes = {
   abierto: 'Grupo abierto: aparece en «Grupos abiertos» y cualquiera con cuenta puede entrar.',
   solicitud: 'Grupo con solicitud: aparece en «Grupos abiertos», pero un administrador aprueba cada entrada.',
@@ -705,7 +705,7 @@ async function loadDashboard(key) {
   $('#dashboard-locations').innerHTML = `<div class="toolbar"><h2>Fichas de locales</h2><button type="button" class="secondary" id="enrich-places">Completar fichas pendientes</button></div><p class="muted">Consulta hasta 20 locales sin ficha en cada actualización. Las personas apuntadas reflejan inscripciones; podrás confirmar asistencia real cuando incorporemos ese paso.</p>${data.locations.length ? `<div class="agenda-list">${data.locations.map(location => `<article class="card location-card"><div><h3>${esc(location.google?.name || location.place)}</h3><p>${esc(location.city)}</p></div>${locationCounts(location)}${googlePlaceDetails(location)}<a class="map-link" href="${esc(location.google?.mapsUrl || mapsUrl(`${location.place}, ${location.city}`, location.location))}" target="_blank" rel="noopener noreferrer">Abrir ficha en Google Maps ↗</a></article>`).join('')}</div>` : '<p class="muted">Aún no hay locales registrados.</p>'}`;
   renderDashboardMap(data.locations);
 }
-const reportKinds = { group: 'este grupo', event: 'esta quedada', comment: 'este comentario', member: 'esta persona', message: 'este mensaje', post: 'esta publicación', profile: 'este perfil' };
+const reportKinds = { group: 'este grupo', event: 'esta quedada', comment: 'este comentario', member: 'esta persona', message: 'este mensaje', post: 'esta publicación', profile: 'este perfil', dm: 'este mensaje privado' };
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-report]');
   if (!button || !group) return;
@@ -715,7 +715,7 @@ $('#report-close').onclick = () => $('#report-dialog').close();
 $('#report-form').onsubmit = event => {
   event.preventDefault();
   const body = Object.fromEntries(new FormData(event.currentTarget));
-  action(async () => { const result = ['post', 'profile'].includes(body.kind) ? await wall.sendReport(body) : await api(body.kind === 'message' ? '/chat/report' : '/report', 'POST', body); $('#report-dialog').close(); notice(result.message || 'Denuncia enviada.'); });
+  action(async () => { const result = ['post', 'profile', 'dm'].includes(body.kind) ? await wall.sendReport(body) : await api(body.kind === 'message' ? '/chat/report' : '/report', 'POST', body); $('#report-dialog').close(); notice(result.message || 'Denuncia enviada.'); });
 };
 // Noticias de @quedario: se carga el archivo del día, se revisa cada una y se aprueba.
 async function loadNews(key) {
@@ -742,7 +742,7 @@ async function loadReports(key) {
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'No se pudieron cargar las denuncias.');
   const actionLabel = { group: 'Cerrar el grupo', event: 'Eliminar la quedada', comment: 'Eliminar el comentario', member: 'Expulsar del grupo', message: 'Eliminar el mensaje', post: 'Eliminar la publicación', profile: 'Suspender el perfil' };
-  const kindLabel = { group: 'Grupo', event: 'Quedada', comment: 'Comentario', member: 'Persona', message: 'Mensaje del chat', post: 'Publicación del muro', profile: 'Perfil del muro' };
+  const kindLabel = { group: 'Grupo', event: 'Quedada', comment: 'Comentario', member: 'Persona', message: 'Mensaje del chat', post: 'Publicación del muro', profile: 'Perfil del muro', dm: 'Mensaje privado' };
   $('#dashboard-reports').innerHTML = `<div class="toolbar"><h2>Denuncias <span class="muted">${data.pending === 1 ? '1 pendiente' : `${data.pending} pendientes`}</span></h2></div>${data.reports.length ? `<div class="agenda-list">${data.reports.map(report => `<article class="card report-card report-${esc(report.status)}"><p class="eyebrow">${esc(kindLabel[report.kind] || report.kind)} · ${esc(report.reasonLabel)} · ${esc(report.status)}</p><h3>${esc(report.content?.title || '')}</h3>${report.content?.detail ? `<p>${esc(report.content.detail)}</p>` : ''}${report.content?.eventTitle ? `<p class="muted">En la quedada: ${esc(report.content.eventTitle)}</p>` : ''}${Array.from({ length: Number(report.content?.photos) || 0 }, (item, index) => `<button type="button" class="secondary" data-report-photo="${esc(report.id)}" data-n="${index}">Ver foto ${index + 1}</button>`).join(' ')}${report.content?.photo ? `<p><button type="button" class="secondary" data-report-photo="${esc(report.id)}">Ver la foto denunciada</button></p>` : ''}${report.content?.hasImage ? '<p class="muted">La quedada tiene imagen: revísala en el grupo.</p>' : ''}${report.note ? `<p><strong>Nota:</strong> ${esc(report.note)}</p>` : ''}<p class="muted">Grupo «${esc(report.groupName)}»${report.slug ? ` · <a href="/${esc(report.slug)}" target="_blank" rel="noopener">abrir</a>` : ''} · Denuncia de ${esc(report.reporterName)} (${esc(report.reporterEmail)}) · ${esc(dateTimeLabel(new Date(report.createdAt)))}</p>${report.action ? `<p class="muted">Acción: ${esc(report.action)}</p>` : ''}${report.content?.authorToken ? `<p><button type="button" class="secondary danger" data-report-act="${report.authorBlocked ? 'unblock' : 'block'}" data-report-id="${esc(report.id)}">${report.authorBlocked ? 'Desbloquear la cuenta' : 'Bloquear la cuenta entera'}</button></p>` : ''}${report.status === 'pendiente' ? `<div class="actions"><button type="button" data-report-act="moderate" data-report-id="${esc(report.id)}">${actionLabel[report.kind]}</button><button type="button" class="secondary" data-report-act="dismiss" data-report-id="${esc(report.id)}">Descartar</button></div>` : ''}</article>`).join('')}</div>` : '<p class="muted">No hay denuncias.</p>'}`;
   $('#dashboard-reports').onclick = event => {
     const picture = event.target.closest('[data-report-photo]');

@@ -212,7 +212,7 @@ test('noticias: llevan sus etiquetas, también las antiguas, y se pueden corregi
     const [left, right] = texts(await ana('perfil/quedario'));
     assert.match(right, /1\n\n#liosPPVOX #NosRobanElFuturo$/); assert.match(left, /2\n\n#AvancesSociales$/);
     // Como estaban antes de las etiquetas.
-    db.exec("UPDATE posts SET text = 'sin nada', plain = 'sin nada'; DELETE FROM news_batches WHERE id = 'etiquetas-1'"); wall.tagOldNews();
+    db.exec("UPDATE posts SET text = 'sin nada', plain = 'sin nada'; DELETE FROM news_batches WHERE id = 'etiquetas-2'"); wall.tagOldNews();
     assert.deepEqual(texts(await ana('perfil/quedario')), [left, right]);
     const { id } = (await order('noticias', { action: 'ver' })).data.published.find(news => news.kind === 'derechas');
     assert.equal((await order('noticias', { action: 'editar', id, text: 'Corregida' })).status, 200);

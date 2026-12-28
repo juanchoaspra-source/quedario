@@ -57,3 +57,14 @@ export function cityCoords(city) {
   const found = COORDS[ALIASES[key] || key];
   return found ? { lat: found[0], lon: found[1] } : null;
 }
+
+// Ciudades y municipios que se marcan con su etiqueta en las noticias. Quedan fuera los que se confunden con otra cosa (Ronda, Lorca, Linares…).
+const TAGGED = [...CAPITALS.map(([city]) => city), 'Vigo', 'Gijón', 'Elche', 'Cartagena', 'Jerez de la Frontera', "L'Hospitalet", 'Badalona', 'Terrassa', 'Sabadell', 'Móstoles', 'Alcalá de Henares', 'Fuenlabrada', 'Leganés', 'Getafe', 'Alcorcón', 'Marbella', 'Algeciras', 'Santiago de Compostela', 'Ferrol', 'Torrejón de Ardoz', 'Reus', 'Dos Hermanas', 'Benidorm', 'Ponferrada', 'Avilés', 'Getxo', 'Torrevieja', 'Mataró', 'Talavera de la Reina', 'Mérida', 'Irún', 'Las Rozas', 'Pozuelo de Alarcón', 'Alcobendas', 'Majadahonda', 'La Laguna', 'Telde', 'Ibiza', 'Calahorra', 'Jaca',
+  'Rivas', 'Navalcarnero', 'Santa Coloma de Gramenet', 'Gavà', 'Molins de Rei', 'Sant Feliu', 'Sant Just', 'Sant Vicenç dels Horts', 'Tiana', 'Corbera', 'Armilla', 'Motril', 'Barbate', 'Barbastro', 'Arrecife', 'La Vila Joiosa', 'La Nucía', 'Picassent', 'Tarancón', 'Horcajo de Santiago', 'Valverde de Júcar', 'Ocaña', 'Ribeira', 'Ruesga', 'San Javier', 'Pilar de la Horadada', 'Los Realejos', 'Valencia de Don Juan', 'Torrelavega', 'Sanabria'];
+// Otras formas de escribirlas llevan la misma etiqueta, para que se encuentren juntas.
+const SPELLINGS = { 'València': 'Valencia', 'Alacant': 'Alicante', 'Castelló': 'Castellón', 'La Coruña': 'A Coruña', 'Coruña': 'A Coruña', 'Donostia': 'San Sebastián', 'Vitoria': 'Vitoria-Gasteiz', 'Gerona': 'Girona', 'Lérida': 'Lleida', 'Orense': 'Ourense', 'Iruña': 'Pamplona', 'Las Palmas': 'Las Palmas de Gran Canaria', 'Talavera': 'Talavera de la Reina', 'L’Hospitalet': "L'Hospitalet", 'Jerez': 'Jerez de la Frontera', 'Compostela': 'Santiago de Compostela' };
+const FORMS = [...TAGGED.map(city => [city, city]), ...Object.entries(SPELLINGS)].sort((a, b) => b[0].length - a[0].length);
+// Los nombres largos van antes: «Valencia de Don Juan» no es Valencia. «Castilla y León» es una comunidad, «Banco Santander» una empresa y «Más Madrid» un partido.
+const CITY = new RegExp(`(?<![\\p{L}\\d#@]|Castilla y |Banco |Más |Álvarez de )(?:${FORMS.map(([form]) => form).join('|')})(?![\\p{L}\\d])`, 'gu'), CITY_OF = new Map(FORMS);
+const cityTag = city => '#' + city.split(/[^\p{L}\d]+/u).map(word => word[0].toUpperCase() + word.slice(1)).join('');
+export const cityTags = (text, limit = 3) => [...new Set([...text.matchAll(CITY)].map(match => cityTag(CITY_OF.get(match[0]))))].slice(0, limit);

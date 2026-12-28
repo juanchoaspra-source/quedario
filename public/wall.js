@@ -1,13 +1,13 @@
 // Muro: «Para ti», «Siguiendo», publicaciones, perfiles, buscar y actividad.
-import { compressChatPhoto, linkTags } from './chat.js?v=app-25';
+import { compressChatPhoto, linkTags, enablePush, pushEndpoint, pushSupported } from './chat.js?v=app-26';
 const $ = selector => document.querySelector(selector);
-const LIMIT = 500, WALL_HASH = /^#(?:muro|siguiendo|actividad|buscar(?:=.*)?|p=\d{1,15}|u=[a-z0-9_]{3,20}(?:&respuestas)?)$/i;
+const LIMIT = 500, WALL_HASH = /^#(?:muro|siguiendo|actividad|mensajes|m=[a-z0-9_]{3,20}|buscar(?:=.*)?|p=\d{1,15}|u=[a-z0-9_]{3,20}(?:&respuestas)?)$/i;
 export const isWallRoute = hash => !hash || hash === '#' || WALL_HASH.test(hash);
 
 export function createWall({ esc, notice, onLogin, onConsent, report, createEvent }) {
   const feed = $('#wall-feed'), top = $('#wall-top'), composer = $('#post-dialog'), form = $('#post-form'), profileForm = $('#wall-profile-form');
   const store = new Map(); // Publicaciones en pantalla, para los botones.
-  let me = null, unseen = 0, loaded = false, turn = 0, more = null, draft = {}, photos = [], afterProfile = null, newPhoto = '', removePhoto = false, person = null;
+  let me = null, unseen = 0, letters = 0, talk = null, loaded = false, turn = 0, more = null, draft = {}, photos = [], afterProfile = null, newPhoto = '', removePhoto = false, person = null;
 
   async function call(path, method = 'GET', body) {
     let response;
@@ -45,11 +45,12 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   // --- Pantallas ---
   const paint = () => {
     $('#wall-badge').textContent = unseen > 99 ? '99+' : unseen; $('#wall-badge').hidden = !unseen;
+    $('#wall-dm-badge').textContent = letters > 99 ? '99+' : letters; $('#wall-dm-badge').hidden = !letters;
     $('#wall-me').innerHTML = me ? avatar(me, 'small') : '<span class="avatar small" aria-hidden="true">＋</span>'; $('#wall-me').href = me ? '#u=' + me.handle : '#muro';
     $('#wall-me').setAttribute('aria-label', me ? 'Mi perfil' : 'Crear mi perfil');
     $('#wall-ask').innerHTML = `${me ? avatar(me) : '<span class="avatar" aria-hidden="true">✏️</span>'}<span>${me ? '¿Qué te apetece hacer?' : 'Crea tu perfil para publicar'}</span>`;
   };
-  async function loadMe() { const data = await call('yo'); me = data.profile; unseen = data.unseen; me && Object.assign(me, { blocked: data.blocked, muted: data.muted }); loaded = true; paint(); }
+  async function loadMe() { const data = await call('yo'); me = data.profile; unseen = data.unseen; letters = data.messages || 0; me && Object.assign(me, { blocked: data.blocked, muted: data.muted }); loaded = true; paint(); }
   async function pages(path, key = 'posts', first) {
     const mine = turn, join = path.includes('?') ? '&' : '?';
     const page = first || await call(path);
@@ -62,10 +63,11 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   const append = posts => feed.insertAdjacentHTML('beforeend', posts.map(post => card(post)).join(''));
   async function show(hash = '') {
     const mine = ++turn, name = hash.replace(/^#/, ''), [area, value = ''] = [name.split('=')[0], name.slice(name.indexOf('=') + 1)];
-    $('#wall').hidden = false; more = null; store.clear(); person = null;
+    $('#wall').hidden = false; more = null; store.clear(); person = null; talk = null;
     const main = !name || ['muro', 'siguiendo'].includes(name);
     const chosen = name === 'siguiendo' ? 'siguiendo' : 'muro';
     for (const tab of document.querySelectorAll('[data-wall-tab]')) tab.setAttribute('aria-current', main && tab.dataset.wallTab === chosen ? 'page' : area === tab.dataset.wallTab ? 'page' : 'false');
+    $('#wall-write').hidden = area === 'm' || area === 'mensajes'; if (area === 'm') $('[data-wall-tab=mensajes]').setAttribute('aria-current', 'page');
     $('#wall-ask').hidden = !main; $('#wall-search').hidden = area !== 'buscar'; $('#wall-more').hidden = true;
     top.innerHTML = main || area === 'buscar' ? '' : '<button type="button" class="secondary wall-back" data-back>← Volver</button>';
     feed.innerHTML = '<p class="muted wall-loading">Cargando…</p>';
@@ -106,14 +108,74 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
       } else if (area === 'actividad') {
         const { items } = await call('actividad');
         if (mine !== turn) return;
-        unseen = 0; paint();
+        unseen = 0; paint(); offerPush();
         const words = { gusta: 'le gusta tu publicación', republica: 'ha republicado tu publicación', sigue: 'ha empezado a seguirte', responde: 'te ha respondido', menciona: 'te ha mencionado', cita: 'ha citado tu publicación' };
         feed.innerHTML = items.length ? items.map(item => `<a class="activity${item.fresh ? ' fresh' : ''}" href="${item.post ? '#p=' + item.post : '#u=' + esc(item.actor.handle)}">${avatar(item.actor)}<span><strong>${esc(item.actor.name)}</strong> ${words[item.kind] || ''} · <small>${ago(item.createdAt)}</small>${item.text ? `<em>${esc(item.text)}</em>` : ''}</span></a>`).join('') : empty('Aquí verás quién te sigue, te responde o te menciona.');
-      }
+      } else if (area === 'mensajes') {
+        const { items } = await call('mensajes');
+        if (mine !== turn) return;
+        const row = item => `<a class="activity${item.unread ? ' fresh' : ''}" href="#m=${esc(item.person.handle)}">${avatar(item.person)}<span><strong>${esc(item.person.name)}</strong> · <small>${ago(item.createdAt)}</small><em>${item.mine ? 'Tú: ' : ''}${esc(item.text)}</em></span>${item.unread ? `<b class="chat-badge" aria-label="${item.unread} sin leer">${item.unread}</b>` : ''}</a>`;
+        const asked = items.filter(item => item.request), open = items.filter(item => !item.request);
+        feed.innerHTML = `${asked.length ? `<h2 class="wall-title">Solicitudes</h2>${asked.map(row).join('')}` : ''}${asked.length && open.length ? '<h2 class="wall-title">Conversaciones</h2>' : ''}${open.map(row).join('')}` || empty('Todavía no tienes mensajes. Entra en el perfil de alguien y pulsa «📩 Mensaje». <a href="#buscar">Buscar gente</a>');
+        offerPush();
+      } else if (area === 'm') await openTalk(value, mine);
     } catch (error) { if (mine === turn) feed.innerHTML = empty(esc(error.message)); }
   }
+  // Ofrece los avisos en este dispositivo mientras no estén puestos.
+  async function offerPush() {
+    const mine = turn;
+    if (!pushSupported() || Notification.permission === 'granted' && await pushEndpoint()) return;
+    if (mine === turn) top.insertAdjacentHTML('beforeend', '<div class="push-offer"><span>¿Te avisamos en este dispositivo cuando te escriban, te respondan o te sigan?</span><button type="button" data-push>🔔 Activar avisos</button></div>');
+  }
+
+  // --- Mensajes privados ---
+  async function openTalk(handle, mine) {
+    const data = await call('mensajes/' + handle);
+    if (mine !== turn) return;
+    talk = { handle: data.person.handle, person: data.person, list: new Map(), more: data.more, drawn: '' };
+    top.innerHTML = '';
+    feed.innerHTML = `<section class="dm"><header class="dm-head"><button type="button" class="secondary" data-back aria-label="Volver">←</button><a href="#u=${esc(handle)}">${avatar(data.person, 'small')}<span><strong>${esc(data.person.name)}</strong><small>@${esc(handle)}</small></span></a><button type="button" class="secondary" data-talk-menu aria-label="Opciones de la conversación">⋯</button></header><div id="dm-list" class="chat-list" role="log" aria-live="polite"></div><div id="dm-note"></div><form id="dm-form" class="chat-form"><textarea name="text" maxlength="1000" rows="1" placeholder="Escribe un mensaje" aria-label="Mensaje"></textarea><button aria-label="Enviar">➤</button></form></section>`;
+    $('#dm-form').onsubmit = event => { event.preventDefault(); attempt(sendTalk); };
+    $('#dm-form').elements.text.onkeydown = event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && matchMedia('(hover: hover)').matches) { event.preventDefault(); attempt(sendTalk); } };
+    drawTalk(data); loadMe().catch(() => {});
+  }
+  function drawTalk(data, older) {
+    const box = $('#dm-list'), end = box.scrollHeight - box.scrollTop - box.clientHeight < 80, height = box.scrollHeight;
+    for (const item of data.messages) talk.list.set(item.id, item);
+    const items = [...talk.list.values()].sort((a, b) => a.id - b.id), day = value => new Date(value).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+    const html = `${talk.more ? '<button type="button" class="secondary chat-older" data-older>Ver anteriores</button>' : ''}${items.map((item, index) => `${index && day(items[index - 1].createdAt) === day(item.createdAt) ? '' : `<div class="chat-day"><span>${day(item.createdAt)}</span></div>`}<div class="msg${item.mine ? ' mine' : ''}${item.deleted ? ' deleted' : ''}"><p>${item.deleted ? 'Mensaje eliminado' : rich(item.text)}</p><footer><time>${new Date(item.createdAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</time>${item.deleted ? '' : `<button type="button" class="more" data-letter="${item.id}" aria-label="Opciones del mensaje">⋯</button>`}</footer></div>`).join('') || '<p class="chat-empty">Saluda y cuéntale qué plan tienes.<br>Si no te sigue, tu primer mensaje le llegará como solicitud.</p>'}`;
+    if (html !== talk.drawn) { box.innerHTML = talk.drawn = html; if (older) box.scrollTop = box.scrollHeight - height; else if (end || !height || items.at(-1)?.mine) box.scrollTop = box.scrollHeight; }
+    const note = data.request ? `<div class="dm-request"><p><strong>${esc(talk.person.name)}</strong> quiere escribirte. Hasta que aceptes no podrá mandarte más mensajes.</p><div class="actions"><button type="button" data-talk="acepta">Aceptar</button><button type="button" class="secondary" data-talk="borra">Eliminar</button><button type="button" class="secondary danger" data-talk="bloqueo">Bloquear</button></div></div>` : data.closed ? `<p class="dm-request">${esc(data.closed)}</p>` : '';
+    if ($('#dm-note').innerHTML !== note) $('#dm-note').innerHTML = note;
+    $('#dm-form').hidden = !!data.closed || !!data.request;
+  }
+  async function readTalk() {
+    const mine = turn, data = await call('mensajes/' + talk.handle);
+    if (mine === turn && talk) drawTalk(data);
+  }
+  async function sendTalk() {
+    const input = $('#dm-form').elements.text, button = $('#dm-form button'), mine = turn, text = input.value.trim();
+    if (!text || button.disabled) return;
+    button.disabled = true;
+    try { const data = await call('mensajes/' + talk.handle, 'POST', { text }); if (mine !== turn) return; input.value = ''; drawTalk({ messages: [data.message], closed: data.closed }); if (!data.closed) input.focus(); }
+    finally { button.disabled = false; }
+  }
+  const dropTalk = async () => { await call(`mensajes/${talk.handle}/borra`, 'POST'); location.hash = 'mensajes'; };
+  function talkClick(button) {
+    const { handle, person: who } = talk, item = talk.list.get(Number(button.dataset.letter));
+    if (button.dataset.older !== undefined) return attempt(async () => { const mine = turn, data = await call(`mensajes/${handle}?antes=${Math.min(...talk.list.keys())}`); if (mine !== turn) return; talk.more = data.more; drawTalk(data, true); });
+    if (item) return menu(item.mine ? 'Tu mensaje' : `Mensaje de @${handle}`, [item.mine ? ['🗑️ Eliminar para los dos', async () => { await call(`mensajes/${handle}/${item.id}`, 'DELETE'); talk.list.set(item.id, { ...item, deleted: true, text: '' }); await readTalk(); }, 'danger'] : ['🚩 Denunciar', () => report('dm', String(item.id)), 'danger']]);
+    if (button.dataset.talk === 'acepta') return attempt(async () => { await call(`mensajes/${handle}/acepta`, 'POST'); await readTalk(); loadMe().catch(() => {}); });
+    if (button.dataset.talk === 'borra') return attempt(dropTalk);
+    if (button.dataset.talk === 'bloqueo') return attempt(() => hide(handle, 'bloqueo', true));
+    if (button.dataset.talkMenu !== undefined) menu(`${esc(who.name)}`, [['👤 Ver perfil', () => { location.hash = 'u=' + handle; }], ['🗑️ Eliminar conversación', async () => { if (confirm('¿Eliminar esta conversación? Solo se borra para ti.')) await dropTalk(); }], ['🔇 Silenciar', () => hide(handle, 'silencio', true)], ['🚫 Bloquear', () => hide(handle, 'bloqueo', true), 'danger'], ['🚩 Denunciar perfil', () => report('profile', handle), 'danger']]);
+  }
+  // Con la conversación abierta se mira a menudo; el resto del tiempo, solo los números de la campana y el sobre.
+  setInterval(() => { if (talk && !document.hidden && navigator.onLine) readTalk().catch(() => {}); }, 4000);
+  setInterval(() => { if (me && !talk && !document.hidden && navigator.onLine && !$('#wall').hidden) loadMe().catch(() => {}); }, 45000);
+
   function showPerson(who, answers) {
-    top.innerHTML = `<button type="button" class="secondary wall-back" data-back>← Volver</button><section class="wall-person">${avatar(who, 'big')}<div><h1>${esc(who.name)}</h1><p class="muted">@${esc(who.handle)}${who.followsMe ? ' · <span class="badge">Te sigue</span>' : ''}</p></div>${who.bio ? `<p class="wall-bio">${rich(who.bio)}</p>` : ''}<p class="muted">${who.city ? `📍 ${esc(who.city)} · ` : ''}<strong>${who.followers}</strong> ${who.followers === 1 ? 'seguidor' : 'seguidores'} · <strong>${who.following}</strong> siguiendo</p><div class="actions">${who.mine ? '<button type="button" class="secondary" data-edit>Editar perfil</button>' : who.blocked ? `<button type="button" class="secondary" data-hide="bloqueo" data-on="false">Desbloquear</button>` : `<button type="button" class="${who.followed ? 'secondary' : ''}" data-follow="${esc(who.handle)}" data-on="${!who.followed}">${who.followed ? 'Siguiendo' : 'Seguir'}</button><button type="button" class="secondary" data-person-menu aria-label="Más opciones de ${esc(who.name)}">⋯</button>`}</div></section>${who.blocked ? '' : `<nav class="wall-sub" aria-label="Contenido del perfil"><a href="#u=${esc(who.handle)}" aria-current="${answers ? 'false' : 'page'}">Publicaciones</a><a href="#u=${esc(who.handle)}&respuestas" aria-current="${answers ? 'page' : 'false'}">Respuestas</a></nav>`}`;
+    top.innerHTML = `<button type="button" class="secondary wall-back" data-back>← Volver</button><section class="wall-person">${avatar(who, 'big')}<div><h1>${esc(who.name)}</h1><p class="muted">@${esc(who.handle)}${who.followsMe ? ' · <span class="badge">Te sigue</span>' : ''}</p></div>${who.bio ? `<p class="wall-bio">${rich(who.bio)}</p>` : ''}<p class="muted">${who.city ? `📍 ${esc(who.city)} · ` : ''}<strong>${who.followers}</strong> ${who.followers === 1 ? 'seguidor' : 'seguidores'} · <strong>${who.following}</strong> siguiendo</p><div class="actions">${who.mine ? '<button type="button" class="secondary" data-edit>Editar perfil</button>' : who.blocked ? `<button type="button" class="secondary" data-hide="bloqueo" data-on="false">Desbloquear</button>` : `<button type="button" class="${who.followed ? 'secondary' : ''}" data-follow="${esc(who.handle)}" data-on="${!who.followed}">${who.followed ? 'Siguiendo' : 'Seguir'}</button>${who.official ? '' : '<button type="button" class="secondary" data-write>📩 Mensaje</button>'}<button type="button" class="secondary" data-person-menu aria-label="Más opciones de ${esc(who.name)}">⋯</button>`}</div></section>${who.blocked ? '' : `<nav class="wall-sub" aria-label="Contenido del perfil"><a href="#u=${esc(who.handle)}" aria-current="${answers ? 'false' : 'page'}">Publicaciones</a><a href="#u=${esc(who.handle)}&respuestas" aria-current="${answers ? 'page' : 'false'}">Respuestas</a></nav>`}`;
   }
 
   // --- Escribir ---
@@ -186,7 +248,7 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   function openProfile(next) {
     afterProfile = typeof next === 'function' ? next : null; newPhoto = ''; removePhoto = false; profileForm.reset(); $('#wall-profile-status').textContent = '';
     for (const key of ['handle', 'name', 'bio', 'city']) profileForm.elements[key].value = me?.[key] || '';
-    profileForm.elements.notify.checked = me?.notify !== false;
+    profileForm.elements.notify.checked = me?.notify !== false; profileForm.elements.dm.checked = me?.dm !== false;
     $('#wall-profile-title').textContent = me ? 'Editar perfil' : 'Crea tu perfil del muro';
     $('#wall-profile-photo').innerHTML = me?.photo ? `${avatar(me, 'big')}<button type="button" class="secondary" id="wall-photo-remove">Quitar foto</button>` : '';
     const hidden = [...(me?.blocked || []).map(who => ({ ...who, word: 'Bloqueado' })), ...(me?.muted || []).map(who => ({ ...who, word: 'Silenciado' }))];
@@ -201,7 +263,7 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
     event.preventDefault();
     const field = profileForm.elements;
     try {
-      await call('yo', 'PUT', { handle: field.handle.value, name: field.name.value, bio: field.bio.value, city: field.city.value, notify: field.notify.checked, ...(newPhoto ? { photo: newPhoto } : {}), ...(removePhoto && !newPhoto ? { removePhoto } : {}) });
+      await call('yo', 'PUT', { handle: field.handle.value, name: field.name.value, bio: field.bio.value, city: field.city.value, notify: field.notify.checked, dm: field.dm.checked, ...(newPhoto ? { photo: newPhoto } : {}), ...(removePhoto && !newPhoto ? { removePhoto } : {}) });
       await loadMe(); $('#wall-profile-dialog').close();
       if (afterProfile) afterProfile(); else if (person?.mine) { location.hash === '#u=' + me.handle ? show(location.hash) : location.hash = 'u=' + me.handle; } else notice('Perfil guardado.');
     } catch (error) { $('#wall-profile-status').textContent = error.message; }
@@ -232,12 +294,15 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   // Si aún no hay perfil, se crea y se sigue con lo que se quería hacer.
   const need = fn => { if (me) return fn(); openProfile(() => attempt(fn)); };
   const toggle = (post, act) => need(async () => { const key = act === 'gusta' ? 'liked' : 'reposted'; refresh((await call(`posts/${post.id}/${act}`, 'POST', { on: !post[key] })).post); });
-  const hide = (handle, kind, on) => need(async () => { if (on && kind === 'bloqueo' && !confirm(`¿Bloquear a @${handle}? No veréis nada el uno del otro en el muro y dejaréis de seguiros.`)) return; await call(`perfil/${handle}/${kind}`, 'POST', { on }); await loadMe(); notice(on ? (kind === 'bloqueo' ? 'Perfil bloqueado.' : 'Perfil silenciado: no verás sus publicaciones en el muro.') : 'Hecho.'); show(location.hash); });
+  const hide = (handle, kind, on) => need(async () => { if (on && kind === 'bloqueo' && !confirm(`¿Bloquear a @${handle}? No veréis nada el uno del otro en el muro, no podréis escribiros y dejaréis de seguiros.`)) return; await call(`perfil/${handle}/${kind}`, 'POST', { on }); await loadMe(); notice(on ? (kind === 'bloqueo' ? 'Perfil bloqueado.' : 'Perfil silenciado: no verás sus publicaciones en el muro.') : 'Hecho.'); if (on && kind === 'bloqueo' && talk) location.hash = 'mensajes'; else show(location.hash); });
   async function follow(button) { need(async () => { const on = button.dataset.on === 'true'; await call(`perfil/${button.dataset.follow}/sigue`, 'POST', { on }); if (person?.handle === button.dataset.follow) { person.followed = on; person.followers += on ? 1 : -1; showPerson(person, location.hash.endsWith('&respuestas')); return; } button.dataset.on = !on; button.textContent = on ? 'Siguiendo' : 'Seguir'; button.classList.toggle('secondary', on); }); }
   $('#wall').addEventListener('click', event => {
     const target = event.target, post = store.get(Number(target.closest('[data-post]')?.dataset.post)), button = target.closest('button');
     if (target.closest('[data-back]')) { if (history.length > 1) history.back(); else location.hash = 'muro'; return; }
     if (target.closest('[data-edit]')) return openProfile();
+    if (button?.dataset.write !== undefined) return need(() => { location.hash = 'm=' + person.handle; });
+    if (button?.dataset.push !== undefined) return attempt(async () => { await enablePush(); button.parentElement.remove(); notice('Avisos activados en este dispositivo.'); });
+    if (talk && button && target.closest('.dm')) return button.closest('form') ? undefined : talkClick(button);
     if (button?.dataset.follow) return attempt(() => follow(button));
     if (button?.dataset.hide) return attempt(() => hide(person.handle, button.dataset.hide, button.dataset.on === 'true'));
     if (button?.dataset.personMenu !== undefined) return menu(`@${person.handle}`, [person.muted ? ['Dejar de silenciar', () => hide(person.handle, 'silencio', false)] : ['🔇 Silenciar', () => hide(person.handle, 'silencio', true)], ['🚫 Bloquear', () => hide(person.handle, 'bloqueo', true), 'danger'], ['🚩 Denunciar perfil', () => report('profile', person.handle), 'danger']]);
@@ -280,5 +345,5 @@ export function createWall({ esc, notice, onLogin, onConsent, report, createEven
   document.addEventListener('visibilitychange', () => { if (document.hidden) leftAt = Date.now(); else comeBack(); });
   addEventListener('pageshow', event => { if (event.persisted) comeBack(); });
 
-  return { show, compose, hide() { turn++; $('#wall').hidden = true; }, forget() { me = null; loaded = false; unseen = 0; store.clear(); feed.innerHTML = ''; top.innerHTML = ''; }, sendReport: body => call('report', 'POST', body) };
+  return { show, compose, hide() { turn++; talk = null; $('#wall').hidden = true; }, forget() { me = null; loaded = false; unseen = 0; letters = 0; talk = null; store.clear(); feed.innerHTML = ''; top.innerHTML = ''; }, sendReport: body => call('report', 'POST', body) };
 }

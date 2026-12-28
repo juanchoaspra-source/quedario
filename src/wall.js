@@ -3,6 +3,7 @@
 // Hacia fuera solo salen el @usuario y lo que cada persona pone en su perfil: nunca el identificador de cuenta, el correo ni el nombre de Google.
 import { photoInput } from './chat.js';
 import { pushRequest } from './push.js';
+import { MESSAGE_TABLES, Messages } from './mensajes.js';
 import { OFFICIAL, OFFICIAL_PROFILE, newsInput, newsPost, newsTimes } from './news.js';
 const PAGE = 20, CANDIDATES = 300, MAX_TEXT = 500, MAX_PHOTOS = 4, HOUR = 3600000;
 const json = (data, status = 200) => Response.json(data, { status });
@@ -36,7 +37,7 @@ export function handleInput(value) {
 }
 
 export class Wall {
-  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.sql = ctx.storage.sql; this.recent = new Map(); this.init(); }
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.sql = ctx.storage.sql; this.recent = new Map(); this.messages = new Messages(this); this.init(); }
   init() {
     for (const query of [
       "CREATE TABLE IF NOT EXISTS profiles (account TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, handle TEXT NOT NULL UNIQUE, name TEXT NOT NULL, plain TEXT NOT NULL, bio TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '', photo INTEGER, notify INTEGER NOT NULL DEFAULT 1, seen INTEGER NOT NULL DEFAULT 0, suspended INTEGER NOT NULL DEFAULT 0, followers INTEGER NOT NULL DEFAULT 0, following INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)",
@@ -49,21 +50,24 @@ export class Wall {
       'CREATE TABLE IF NOT EXISTS hides (account TEXT NOT NULL, target TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (account, target))', 'CREATE INDEX IF NOT EXISTS hides_target ON hides (target)',
       'CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT NOT NULL, actor TEXT NOT NULL, kind TEXT NOT NULL, post INTEGER, created INTEGER NOT NULL)', 'CREATE INDEX IF NOT EXISTS activity_account ON activity (account, id)', 'CREATE INDEX IF NOT EXISTS activity_actor ON activity (actor)',
       "CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, source TEXT NOT NULL, url TEXT NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', again INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pendiente', at INTEGER, post INTEGER, created INTEGER NOT NULL)",
-      'CREATE TABLE IF NOT EXISTS news_batches (id TEXT PRIMARY KEY)',
+      'CREATE TABLE IF NOT EXISTS news_batches (id TEXT PRIMARY KEY)', ...MESSAGE_TABLES,
     ]) this.sql.exec(query);
     try { this.sql.exec('ALTER TABLE posts ADD COLUMN edited INTEGER'); } catch { /* La columna ya existe. */ }
+    // Quién puede escribirte en privado: 1 = cualquiera (llega como solicitud), 0 = solo gente a la que sigues.
+    try { this.sql.exec('ALTER TABLE profiles ADD COLUMN dm INTEGER NOT NULL DEFAULT 1'); } catch { /* La columna ya existe. */ }
     this.tagOldNews();
     // La cuenta oficial ya creada toma siempre la presentación vigente.
     this.sql.exec('UPDATE profiles SET bio = ? WHERE account = ? AND bio <> ?', OFFICIAL_PROFILE.bio, OFFICIAL, OFFICIAL_PROFILE.bio);
   }
-  // Una sola vez: pone las etiquetas a las noticias que se publicaron antes de que existieran.
+  // Una sola vez: pone las etiquetas (también las de ciudades) a las noticias ya publicadas. No cuenta como edición.
   tagOldNews() {
-    if (this.row("SELECT 1 AS x FROM news_batches WHERE id = 'etiquetas-1'")) return;
-    for (const item of this.rows("SELECT n.* FROM news n JOIN posts p ON p.id = n.post WHERE n.status = 'publicada' AND p.deleted = 0")) this.rewrite(item.post, newsPost(item));
-    this.sql.exec("INSERT INTO news_batches (id) VALUES ('etiquetas-1')");
+    if (this.row("SELECT 1 AS x FROM news_batches WHERE id = 'etiquetas-2'")) return;
+    for (const item of this.rows("SELECT n.* FROM news n JOIN posts p ON p.id = n.post WHERE n.status = 'publicada' AND p.deleted = 0")) { const text = newsPost(item); this.sql.exec('UPDATE posts SET text = ?, plain = ? WHERE id = ?', text, plain(text), item.post); }
+    this.sql.exec("INSERT INTO news_batches (id) VALUES ('etiquetas-2')");
   }
   rewrite(id, text) { this.sql.exec('UPDATE posts SET text = ?, plain = ?, edited = ? WHERE id = ? AND text <> ?', text, plain(text), Date.now(), id, text); }
   rows(query, ...params) { return this.sql.exec(query, ...params).toArray(); }
+  clean(value, size) { return clean(value, size); }
   row(query, ...params) { return this.rows(query, ...params)[0]; }
   profile(account) { return this.row('SELECT * FROM profiles WHERE account = ?', account); }
   byHandle(handle) { return this.row('SELECT * FROM profiles WHERE handle = ? AND suspended = 0', String(handle).toLowerCase()); }
@@ -90,18 +94,23 @@ export class Wall {
     times.push(now); if (this.recent.size > 5000) this.recent.clear(); this.recent.set(key, times);
     return false;
   }
-  // Deja constancia en «Actividad» y, si procede, avisa en el móvil. Los me gusta no envían aviso.
+  push(target, groupId, notice) {
+    if (target.notify && this.env?.PUSH) this.ctx.waitUntil(pushRequest(this.env, '/queue', { accounts: [target.account], groupId, notice }).catch(() => {}));
+  }
+  // Deja constancia en «Actividad» y avisa en el móvil. De me gusta y republicaciones, como mucho un aviso por hora.
   notify(account, actor, kind, post = null) {
     if (account === actor.account) return;
     const target = this.profile(account), { all } = this.hidden(account);
     if (!target || target.suspended || all.has(actor.account)) return;
     // Quitar y volver a poner un me gusta (o dejar de seguir y seguir) no repite la actividad.
     if (['gusta', 'sigue', 'republica'].includes(kind) && this.row('SELECT 1 AS x FROM activity WHERE account = ? AND actor = ? AND kind = ? AND post IS ?', account, actor.account, kind, post)) return;
+    const light = kind === 'gusta' || kind === 'republica';
+    const quiet = light && this.row("SELECT 1 AS x FROM activity WHERE account = ? AND kind IN ('gusta', 'republica') AND created > ?", account, Date.now() - HOUR);
     this.sql.exec('INSERT INTO activity (account, actor, kind, post, created) VALUES (?, ?, ?, ?, ?)', account, actor.account, kind, post, Date.now());
-    if (kind === 'gusta' || kind === 'republica' || !target.notify || !this.env?.PUSH) return;
+    if (quiet) return;
     const text = post ? this.post(post)?.text.slice(0, 120) : '';
-    const body = { sigue: `${actor.name} ha empezado a seguirte.`, responde: `${actor.name} te ha respondido: ${text}`, menciona: `${actor.name} te ha mencionado: ${text}`, cita: `${actor.name} ha citado tu publicación: ${text}` }[kind];
-    this.ctx.waitUntil(pushRequest(this.env, '/queue', { accounts: [account], groupId: 'muro', notice: { title: 'Quedario', body, many: 'novedades en el muro', url: post ? `/#p=${post}` : '/#actividad', tag: 'muro' } }).catch(() => {}));
+    const body = { gusta: `A ${actor.name} le gusta tu publicación: ${text}`, republica: `${actor.name} ha republicado: ${text}`, sigue: `${actor.name} ha empezado a seguirte.`, responde: `${actor.name} te ha respondido: ${text}`, menciona: `${actor.name} te ha mencionado: ${text}`, cita: `${actor.name} ha citado tu publicación: ${text}` }[kind];
+    this.push(target, 'muro', { title: 'Quedario', body, many: 'novedades en el muro', url: post ? `/#p=${post}` : '/#actividad', tag: 'muro' });
   }
   toggle(table, column, id, account, on) {
     const had = !!this.row(`SELECT 1 AS x FROM ${table} WHERE post = ? AND account = ?`, id, account);
@@ -139,7 +148,7 @@ export class Wall {
     if (area === 'yo' && method === 'GET') {
       if (!me) return json({ profile: null, unseen: 0 });
       const list = kind => this.rows('SELECT p.handle, p.name FROM hides h JOIN profiles p ON p.account = h.target WHERE h.account = ? AND h.kind = ?', account, kind);
-      return json({ profile: { ...this.person(me), bio: me.bio, city: me.city, notify: !!me.notify, suspended: !!me.suspended }, unseen: this.row('SELECT COUNT(*) AS n FROM (SELECT id FROM activity WHERE account = ? AND id > ? LIMIT 100)', account, me.seen).n, blocked: list('bloqueo'), muted: list('silencio') });
+      return json({ profile: { ...this.person(me), bio: me.bio, city: me.city, notify: !!me.notify, dm: !!me.dm, suspended: !!me.suspended }, unseen: this.row('SELECT COUNT(*) AS n FROM (SELECT id FROM activity WHERE account = ? AND id > ? LIMIT 100)', account, me.seen).n, messages: this.messages.waiting(account, blocked), blocked: list('bloqueo'), muted: list('silencio') });
     }
     if (area === 'yo' && method === 'PUT') {
       if (me?.suspended) return fail('Tu perfil del muro está suspendido por incumplir las normas.', 403);
@@ -155,8 +164,10 @@ export class Wall {
       const words = plain(`${handle} ${name}`);
       if (me) this.sql.exec('UPDATE profiles SET handle = ?, name = ?, plain = ?, bio = ?, city = ?, photo = ?, notify = ? WHERE account = ?', handle, name, words, bio, city, photoId, body.notify === false ? 0 : 1, account);
       else this.sql.exec('INSERT INTO profiles (account, id, handle, name, plain, bio, city, photo, notify, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', account, crypto.randomUUID(), handle, name, words, bio, city, photoId, body.notify === false ? 0 : 1, Date.now());
+      if (typeof body.dm === 'boolean') this.sql.exec('UPDATE profiles SET dm = ? WHERE account = ?', body.dm ? 1 : 0, account);
       return json({ ok: true });
     }
+    if (area === 'mensajes') return this.messages.handle({ method, me, account, handle: id, act, body, url, hide });
     if (area === 'fotos' && method === 'GET') {
       // Se ve si es la foto de un perfil activo o de una publicación que sigue en pie.
       const found = this.row('SELECT type, data, post FROM photos WHERE id = ?', Number(id) || 0);
@@ -317,7 +328,9 @@ export class Wall {
     if (!fresh.length) return json({ ok: true, done: 'Sin noticias nuevas.' });
     const answer = await this.news({ action: 'aprobar', items: fresh });
     if (Number.isInteger(cada) && cada >= 5 && cada <= 240) {
-      const planned = this.rows("SELECT id FROM news WHERE status = 'programada' ORDER BY date DESC, at, id");
+      // Primero lo más reciente; las repetidas se reparten entre las demás.
+      const waiting = this.rows("SELECT id, again FROM news WHERE status = 'programada' ORDER BY date DESC, at, id"), place = again => waiting.filter(item => !!item.again === again).map((item, index, all) => ({ id: item.id, at: (index + 0.5) / all.length }));
+      const planned = [...place(false), ...place(true)].sort((a, b) => a.at - b.at);
       const times = newsTimes(planned.length, Date.now(), this.row("SELECT MAX(at) AS at FROM news WHERE status = 'publicada'").at || 0, cada, noche === true);
       planned.forEach((item, index) => this.sql.exec('UPDATE news SET at = ? WHERE id = ?', times[index], item.id));
       await this.alarm();
@@ -404,9 +417,15 @@ export class Wall {
       for (const item of this.rows('SELECT account FROM follows WHERE target = ?', account)) this.setFollow(item.account, account, false);
       this.sql.exec('DELETE FROM hides WHERE account = ? OR target = ?', account, account);
       this.sql.exec('DELETE FROM activity WHERE account = ? OR actor = ?', account, account);
+      this.messages.forget(account);
       if (me?.photo) this.sql.exec('DELETE FROM photos WHERE id = ?', me.photo);
       this.sql.exec('DELETE FROM profiles WHERE account = ?', account);
       return json({ ok: true });
+    }
+    if (body.kind === 'dm') {
+      if (order === 'copia') return this.messages.report(body.id, body.reader);
+      if (order === 'resolver') { if (body.remove) this.messages.erase(Number(body.id) || 0); return json({ ok: true, done: 'Mensaje eliminado.' }); }
+      return fail('La foto ya no está disponible.', 404);
     }
     if (body.kind === 'profile') {
       const who = order === 'copia' ? this.byHandle(body.id) : this.row('SELECT * FROM profiles WHERE id = ?', String(body.id));

@@ -48,9 +48,13 @@ El muro lo puede leer cualquier persona con cuenta en Quedario. Para publicar cr
 
 El chat de cada grupo solo lo ven sus miembros. En un grupo abierto puede unirse cualquiera con cuenta y leerlo. Se guardan los mensajes, las fotos, las respuestas, las menciones, las reacciones y hasta dónde has leído. Los mensajes viajan cifrados por internet, pero no llevan cifrado de extremo a extremo: están guardados en los servidores de Quedario. No leemos los chats; solo se revisa un mensaje cuando un miembro lo denuncia. Puedes borrar tus mensajes para todos, y los administradores pueden borrar cualquiera de su grupo. Se conservan los últimos 20.000 mensajes y las últimas 400 fotos de cada grupo, y todo se borra al borrar el grupo. Si sales del grupo o eliminas tu cuenta, los mensajes que no hayas borrado siguen en el chat con tu nombre.
 
+## Mensajes privados
+
+Los mensajes privados del muro solo los ven las dos personas que hablan. Se guardan el texto, la fecha y hasta dónde has leído. Viajan cifrados por internet, pero no llevan cifrado de extremo a extremo: están guardados en los servidores de Quedario. No los leemos; solo se revisa un mensaje cuando quien lo recibió lo denuncia. Si te escribe alguien a quien no sigues, te llega como solicitud, y en tu perfil puedes elegir que solo te escriba la gente a la que sigues. Puedes borrar tus mensajes para los dos, o la conversación solo para ti. Al eliminar tu cuenta o retirar tu permiso se borran tus conversaciones.
+
 ## Avisos en el móvil
 
-Son opcionales. Si los activas, se guarda la dirección que tu navegador crea para recibir avisos en ese dispositivo. El aviso, con el nombre del grupo y el principio del mensaje, se envía cifrado a través del servicio de avisos de tu navegador (Google, Mozilla, Apple o Microsoft). Puedes silenciar cada grupo o quitarlos en los ajustes de tu dispositivo. Esa dirección se borra al cerrar sesión o eliminar la cuenta.
+Son opcionales. Si los activas, se guarda la dirección que tu navegador crea para recibir avisos en ese dispositivo. El aviso, con el nombre del grupo o de la persona y el principio del mensaje, se envía cifrado a través del servicio de avisos de tu navegador (Google, Mozilla, Apple o Microsoft). Puedes silenciar cada grupo o quitarlos en los ajustes de tu dispositivo. Esa dirección se borra al cerrar sesión o eliminar la cuenta.
 
 ## Eliminar la cuenta
 

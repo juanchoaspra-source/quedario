@@ -230,7 +230,7 @@ export default {
           if (on) { await pushRequest(env, '/forget', { accountId }); await Promise.allSettled(result.groups.map(groupId => chatOrder(env, groupId, 'cortar', { token: accountId }))); }
           return json(await (await reportsRequest(env, '/update', { id: report.id, action: on ? 'Cuenta bloqueada mientras se revisa.' : 'Cuenta desbloqueada.' })).json());
         }
-        const onWall = report.kind === 'post' || report.kind === 'profile', about = { kind: report.kind, id: report.targetId };
+        const onWall = ['post', 'profile', 'dm'].includes(report.kind), about = { kind: report.kind, id: report.targetId };
         if (body.action === 'foto' && onWall) return secure(await wallOrder(env, 'foto', { ...about, n: body.n }));
         if (body.action === 'dismiss' && onWall) await wallOrder(env, 'resolver', { ...about, remove: false });
         if (body.action === 'foto' && report.kind === 'message') return secure(await chatOrder(env, report.groupId, 'foto', { id: report.targetId }));
@@ -312,13 +312,13 @@ async function wallRoute(request, env, url, account) {
     const limit = await rateLimit(env, 'report', account.id, 20, 86400000);
     if (!limit.allowed) return json({ error: 'Has enviado muchas denuncias hoy. Inténtalo mañana.' }, 429);
     const body = await request.json().catch(() => ({}));
-    if (!Object.hasOwn(REPORT_REASONS, body.reason) || !['post', 'profile'].includes(body.kind)) return json({ error: 'Elige el motivo.' }, 400);
-    const copy = await wallOrder(env, 'copia', { kind: body.kind, id: body.targetId }), { content, targetId, error } = await copy.json();
+    if (!Object.hasOwn(REPORT_REASONS, body.reason) || !['post', 'profile', 'dm'].includes(body.kind)) return json({ error: 'Elige el motivo.' }, 400);
+    const copy = await wallOrder(env, 'copia', { kind: body.kind, id: body.targetId, reader: account.id }), { content, targetId, error } = await copy.json();
     if (!copy.ok) return json({ error }, copy.status);
-    await reportsRequest(env, '/add', { report: { kind: body.kind, targetId, reason: body.reason, reasonLabel: REPORT_REASONS[body.reason], note: typeof body.note === 'string' ? body.note.trim().slice(0, 500) : '', groupName: 'Muro', slug: '', content, groupId: '', reporterId: account.id, reporterName: account.name || '', reporterEmail: account.email || '' } });
+    await reportsRequest(env, '/add', { report: { kind: body.kind, targetId, reason: body.reason, reasonLabel: REPORT_REASONS[body.reason], note: typeof body.note === 'string' ? body.note.trim().slice(0, 500) : '', groupName: body.kind === 'dm' ? 'Mensajes privados' : 'Muro', slug: '', content, groupId: '', reporterId: account.id, reporterName: account.name || '', reporterEmail: account.email || '' } });
     return json({ ok: true, message: 'Gracias. Hemos recibido la denuncia y la revisaremos lo antes posible.' });
   }
-  if (!/^\/(?:yo|feed|buscar|sugerir|actividad|fotos\/\d{1,15}|posts(?:\/\d{1,15}(?:\/(?:gusta|republica))?)?|perfil\/[a-z0-9_]{3,20}(?:\/(?:sigue|bloqueo|silencio))?)$/i.test(path)) return json({ error: 'Ruta no encontrada.' }, 404);
+  if (!/^\/(?:yo|feed|buscar|sugerir|actividad|fotos\/\d{1,15}|posts(?:\/\d{1,15}(?:\/(?:gusta|republica))?)?|mensajes(?:\/[a-z0-9_]{3,20}(?:\/(?:acepta|borra|\d{1,15}))?)?|perfil\/[a-z0-9_]{3,20}(?:\/(?:sigue|bloqueo|silencio))?)$/i.test(path)) return json({ error: 'Ruta no encontrada.' }, 404);
   let body;
   if (request.method !== 'GET') {
     let data; try { data = JSON.parse(await request.text() || '{}'); } catch { return json({ error: 'Datos no válidos.' }, 400); }
